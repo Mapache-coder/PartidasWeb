@@ -4,13 +4,13 @@ Sistema web institucional para la gestion, emision y verificacion con firma digi
 
 ## Caracteristicas principales
 
-- Gestion ciudadana: busqueda indexada de actas civiles y solicitudes de copias certificadas en linea.
-- Pasarela de pagos municipal: integracion con el sistema de recaudacion (SAT) para conciliar tasas administrativas.
+- Gestion ciudadana: busqueda indexada de actas y solicitudes de copias certificadas.
+- Pasarela de pagos municipal: integracion con el sistema de recaudacion SAT.
 - Verificacion y validacion: revision de expedientes por operadores de Mesa de Partes.
-- Firma digital PKI: emision de copias certificadas en PDF/A con firma digital y codigo QR.
+- Firma digital PKI: emision de PDF/A con firma digital y codigo QR.
 - Trazabilidad y auditoria: registro de eventos sobre consultas y modificaciones.
 
-## Arquitectura y tecnologias
+## Arquitectura y tecnologias de referencia
 
 - Backend: ASP.NET Core MVC sobre .NET 9.
 - Persistencia: Entity Framework Core 9.0.0 y SQL Server 2025 (`AuditoriaDB`).
@@ -18,9 +18,11 @@ Sistema web institucional para la gestion, emision y verificacion con firma digi
 - Infraestructura: Microsoft Azure.
 - Frontend: Razor Views y Bootstrap.
 
+La arquitectura documentada es descriptiva y no sustituye la implementacion. Las vistas se encuentran en [arquitectura/](arquitectura/).
+
 ## Metodologia de desarrollo
 
-El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaciones y el analisis se gestionan como Markdown; la solucion ASP.NET Core se compila y ejecuta desde Visual Studio o Visual Studio Code.
+El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaciones, el analisis y la arquitectura se gestionan como Markdown; la solucion ASP.NET Core se compila y ejecuta desde Visual Studio o Visual Studio Code.
 
 ## Estructura del repositorio
 
@@ -33,14 +35,19 @@ El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaci
 │   ├── 04-atributos-de-calidad.md
 │   ├── 05-restricciones.md
 │   ├── 06-drivers-arquitectonicos.md
-│   └── 07-requisitos-no-funcionales.md
+│   ├── 07-requisitos-no-funcionales.md
+│   └── 08-casos-de-uso.md
+├── arquitectura/
+│   ├── arquitectura-inicial.md
+│   ├── enfoque-arquitectonico.md
+│   └── estilo-arquitectonico.md
 ├── PartidasWeb/
 └── README.md
 ```
 
-## Validacion del analisis del sistema
+## Validacion documental
 
-La documentacion oficial esta compuesta por los siete archivos Markdown de `analisis-de-sistema/`. Para comprobar que existen, mantienen tablas, identificadores y referencias validas, ejecute desde la raiz:
+La documentacion oficial esta compuesta por ocho archivos de analisis y tres archivos arquitectonicos. Para comprobar tablas, identificadores, referencias y diagramas Mermaid, ejecute desde la raiz:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validate-analisis-sistema.ps1

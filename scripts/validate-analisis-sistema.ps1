@@ -8,98 +8,129 @@ $scriptDirectory = Split-Path -Parent $MyInvocation.MyCommand.Definition
 if ([string]::IsNullOrWhiteSpace($RootPath)) {
     $RootPath = (Resolve-Path (Join-Path $scriptDirectory "..")).Path
 }
+
+$errors = [System.Collections.Generic.List[string]]::new()
+$knownIds = [System.Collections.Generic.HashSet[string]]::new()
+$contents = @{}
 $analysisPath = Join-Path $RootPath "analisis-de-sistema"
-$expectedFiles = @(
+$architecturePath = Join-Path $RootPath "arquitectura"
+
+$analysisFiles = @(
     "01-actores.md",
     "02-historias-de-usuario.md",
     "03-requisitos-funcionales.md",
     "04-atributos-de-calidad.md",
     "05-restricciones.md",
     "06-drivers-arquitectonicos.md",
-    "07-requisitos-no-funcionales.md"
+    "07-requisitos-no-funcionales.md",
+    "08-casos-de-uso.md"
+)
+$architectureFiles = @(
+    "arquitectura-inicial.md",
+    "enfoque-arquitectonico.md",
+    "estilo-arquitectonico.md"
 )
 $idPatterns = @{
-    "01-actores.md" = "\bACT-\d+\b"
-    "02-historias-de-usuario.md" = "\bHU-\d+\b"
-    "03-requisitos-funcionales.md" = "\bRF-\d+\b"
-    "04-atributos-de-calidad.md" = "\bAC-\d+\b"
-    "05-restricciones.md" = "\bRC-\d+\b"
-    "06-drivers-arquitectonicos.md" = "\bDA-\d+\b"
-    "07-requisitos-no-funcionales.md" = "\bRNF-\d+\b"
+    "01-actores.md" = "ACT-\d+"
+    "02-historias-de-usuario.md" = "HU-\d+"
+    "03-requisitos-funcionales.md" = "RF-\d+"
+    "04-atributos-de-calidad.md" = "AC-\d+"
+    "05-restricciones.md" = "RC-\d+"
+    "06-drivers-arquitectonicos.md" = "DA-\d+"
+    "07-requisitos-no-funcionales.md" = "RNF-\d+"
+    "08-casos-de-uso.md" = "CU-\d+"
 }
-$errors = [System.Collections.Generic.List[string]]::new()
-$knownIds = [System.Collections.Generic.HashSet[string]]::new()
-$fileContents = @{}
 
 function Add-ValidationError {
     param([string]$Message)
     [void]$errors.Add($Message)
 }
 
-if (-not (Test-Path -LiteralPath $analysisPath -PathType Container)) {
-    Add-ValidationError "analisis-de-sistema: falta el directorio requerido."
-}
-else {
-    $actualFiles = @(Get-ChildItem -LiteralPath $analysisPath -File -Filter "*.md" | Select-Object -ExpandProperty Name)
-    foreach ($file in $expectedFiles) {
+function Test-DocumentSet {
+    param(
+        [string]$Directory,
+        [string[]]$ExpectedFiles,
+        [bool]$RequireMermaid
+    )
+
+    if (-not (Test-Path -LiteralPath $Directory -PathType Container)) {
+        Add-ValidationError "$Directory`: falta el directorio requerido."
+        return
+    }
+
+    $actualFiles = @(Get-ChildItem -LiteralPath $Directory -File -Filter "*.md" | Select-Object -ExpandProperty Name)
+    foreach ($file in $ExpectedFiles) {
         if ($file -notin $actualFiles) {
             Add-ValidationError "$($file): falta el documento requerido."
         }
     }
-
     foreach ($file in $actualFiles) {
-        if ($file -notin $expectedFiles) {
-            Add-ValidationError "$($file): documento inesperado; conserve exactamente los siete archivos definidos."
+        if ($file -notin $ExpectedFiles) {
+            Add-ValidationError "$($file): documento inesperado en $Directory."
         }
     }
 
-    foreach ($file in $expectedFiles) {
-        $path = Join-Path $analysisPath $file
+    foreach ($file in $ExpectedFiles) {
+        $path = Join-Path $Directory $file
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             continue
         }
 
         $content = Get-Content -LiteralPath $path -Raw
-        $fileContents[$file] = $content
+        $contents[$file] = $content
         $tableRows = [regex]::Matches($content, "(?m)^\|.*\|\r?$")
         if ($tableRows.Count -lt 3) {
-            Add-ValidationError "$($file): debe contener una tabla Markdown con encabezado, separador y al menos una fila."
+            Add-ValidationError ("{0}: requiere una tabla Markdown con encabezado, separador y fila." -f $file)
+        }
+        if ($RequireMermaid -and $content -notmatch '(?ms)```mermaid\s+.+?```') {
+            Add-ValidationError ("{0}: requiere al menos un bloque Mermaid cerrado." -f $file)
         }
 
-        $ids = [regex]::Matches($content, "(?m)^\|\s*($($idPatterns[$file]))\s*\|") | ForEach-Object { $_.Groups[1].Value }
-        if ($ids.Count -eq 0) {
-            Add-ValidationError "$($file): no contiene identificadores con el formato esperado."
-        }
-        foreach ($id in $ids) {
-            if (-not $knownIds.Add($id)) {
-                Add-ValidationError "$($file): identificador duplicado '$id'."
+        if ($idPatterns.ContainsKey($file)) {
+            $idPattern = $idPatterns[$file]
+            $ids = [regex]::Matches($content, "(?m)^\|\s*\**($idPattern)\**\s*\|") |
+                ForEach-Object { $_.Groups[1].Value } |
+                Select-Object -Unique
+            if ($ids.Count -eq 0) {
+                Add-ValidationError ("{0}: no contiene identificadores en la primera columna." -f $file)
+            }
+            foreach ($id in $ids) {
+                if (-not $knownIds.Add($id)) {
+                    Add-ValidationError ("{0}: identificador duplicado '{1}'." -f $file, $id)
+                }
             }
         }
     }
 }
 
-foreach ($entry in $fileContents.GetEnumerator()) {
-    $references = [regex]::Matches($entry.Value, "\b(?:ACT|HU|RF|AC|RC|DA|RNF)-\d+\b") | ForEach-Object Value
-    foreach ($reference in ($references | Select-Object -Unique)) {
+Test-DocumentSet -Directory $analysisPath -ExpectedFiles $analysisFiles -RequireMermaid $false
+Test-DocumentSet -Directory $architecturePath -ExpectedFiles $architectureFiles -RequireMermaid $true
+
+foreach ($entry in $contents.GetEnumerator()) {
+    $references = [regex]::Matches($entry.Value, "\b(?:ACT|HU|RF|AC|RC|DA|RNF|CU)-\d+\b") |
+        ForEach-Object Value |
+        Select-Object -Unique
+    foreach ($reference in $references) {
         if (-not $knownIds.Contains($reference)) {
-            Add-ValidationError "$($entry.Key): referencia '$reference' no apunta a un identificador existente."
+            Add-ValidationError ("{0}: referencia '{1}' no apunta a un identificador de análisis existente." -f $entry.Key, $reference)
         }
     }
 }
 
-if ($fileContents.ContainsKey("07-requisitos-no-funcionales.md") -and $fileContents.ContainsKey("02-historias-de-usuario.md")) {
-    $matrix = $fileContents["07-requisitos-no-funcionales.md"]
-    foreach ($story in ([regex]::Matches($fileContents["02-historias-de-usuario.md"], "\bHU-\d+\b") | ForEach-Object Value | Select-Object -Unique)) {
-        if ($matrix -notmatch "(?m)^\|\s*$story\s*\|") {
-            Add-ValidationError "07-requisitos-no-funcionales.md: la matriz de cobertura no incluye '$story'."
+if ($contents.ContainsKey("07-requisitos-no-funcionales.md") -and $contents.ContainsKey("02-historias-de-usuario.md")) {
+    foreach ($story in ([regex]::Matches($contents["02-historias-de-usuario.md"], "\bHU-\d+\b") |
+        ForEach-Object Value |
+        Select-Object -Unique)) {
+        if ($contents["07-requisitos-no-funcionales.md"] -notmatch "(?m)^\|\s*$story\s*\|") {
+            Add-ValidationError ("07-requisitos-no-funcionales.md: la matriz de cobertura no incluye '{0}'." -f $story)
         }
     }
 }
 
 if ($errors.Count -gt 0) {
-    Write-Error ("Validación documental fallida:`n - " + ($errors -join "`n - "))
+    Write-Error ("Validacion documental fallida:`n - " + ($errors -join "`n - "))
     exit 1
 }
 
-Write-Output "Validación documental exitosa: $($expectedFiles.Count) archivos, tablas, identificadores y referencias verificadas."
+Write-Output "Validacion documental exitosa: $($analysisFiles.Count) documentos de analisis y $($architectureFiles.Count) documentos arquitectonicos verificados."
 exit 0
