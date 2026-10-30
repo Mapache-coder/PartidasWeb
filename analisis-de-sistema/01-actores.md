@@ -22,3 +22,14 @@ Define los roles y usuarios que interactuarán directa o indirectamente con la p
 
 5. **Pasarela de Pagos (SAT / Municipalidad):**
    * **Descripción:** Servicio externo o módulo de recaudación municipal que valida las tasas por derechos de trámite.
+
+
+# Actores del Sistema - MuniHuamanga
+
+| Actor | Descripción | Acciones Principales |
+| :--- | :--- | :--- |
+| **Ciudadano / Solicitante** | Persona natural que requiere gestionar copias certificadas de actas de Nacimiento, Matrimonio o Defunción. | Registro, inicio de sesión, búsqueda de actas, solicitud, pago en línea y descarga de documentos. |
+| **Operador de Mesa de Partes** | Funcionario municipal encargado de revisar y validar las solicitudes ingresadas. | Verificación en el padrón municipal, aprobación o rechazo de expedientes. |
+| **Registrador Civil** | Funcionario con facultades legales para dar fe de los actos civiles. | Aplicación de firma digital PKI avanzada sobre las partidas electrónicas generadas. |
+| **Administrador del Sistema** | Personal de TI de la municipalidad. | Gestión de cuentas de trabajadores, asignación de roles y auditoría de logs. |
+| **Pasarela de Pagos (SAT)** | Módulo de recaudación municipal o servicio externo. | Validación de tasas administrativas por derechos de trámite. |
