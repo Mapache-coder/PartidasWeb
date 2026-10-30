@@ -1,23 +1,11 @@
-# 03. Requisitos Funcionales - MuniHuamanga
-
-Especificación detallada de las capacidades operativas del sistema.
-
-* **RF-01: Gestión de Cuentas y Soft Delete:** El sistema permitirá el registro, actualización y baja lógica (soft delete) tanto para cuentas de trabajadores como de ciudadanos, asegurando la trazabilidad de los datos históricos.
-* **RF-02: Emisión de Actas y Partidas:** El sistema automatizará la generación de partidas de Nacimiento, Matrimonio y Defunción a partir de las bases de datos registrales de la municipalidad.
-* **RF-03: Integración con Pasarela de Pagos:** El flujo de solicitud exigirá la validación de un comprobante de pago emitido por el SAT o la caja municipal antes de iniciar la revisión administrativa.
-* **RF-04: Control de Vigencia Temporal:** Los documentos emitidos contendrán marcas de tiempo y un periodo de validez preestablecido, pasado el cual requerirán una revalidación.
-* **RF-05: Firma Digital (PKI):** Implementación de infraestructura de clave pública para firmar digitalmente los documentos PDF finales de los actos civiles.
-* **RF-06: Asistente Virtual Ciudadano:** Incorporación de un chatbot RAG acotado estrictamente a orientar al ciudadano sobre los requisitos, costos y estados de sus trámites de partidas.
-
 # Requisitos Funcionales (RF) - MuniHuamanga
 
-| Código | Módulo | Descripción del Requisito Funcional | Prioridad |
-| :--- | :--- | :--- | :--- |
-| **RF-01** | Autenticación | El sistema debe permitir el registro e inicio de sesión de ciudadanos mediante DNI/CE y contraseña con opción de recuperación. | Alta |
-| **RF-02** | Buscador | El sistema debe implementar un motor de búsqueda indexado para localizar actas por múltiples criterios de filtrado. | Alta |
-| **RF-03** | Trámites | El sistema debe gestionar el ciclo de vida completo de la solicitud: Borrador, Pendiente Pago, En Revisión, Firmado y Entregado. | Alta |
-| **RF-04** | Pagos | El sistema debe integrarse con la Pasarela de Pagos (SAT) mediante webhooks/servicios seguros para conciliar transacciones. | Alta |
-| **RF-05** | Validación | El sistema debe permitir al operador adjuntar observaciones detalladas en caso de denegar un trámite. | Media |
-| **RF-06** | Firma Digital | El sistema debe ofrecer interfaz para la firma en lote o individual mediante certificado PKI para el Registrador Civil. | Alta |
-| **RF-07** | Descarga / QR | El sistema debe generar un PDF dinámico codificado con sello de agua y código QR único de verificación pública. | Alta |
-
+| ID | Módulo | Descripción | Prioridad | Actores | Atributos / restricciones |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RF-01 | Autenticación | Permitir registro, inicio de sesión y recuperación para ciudadanos mediante DNI/CE y contraseña, además de baja lógica de cuentas. | Alta | ACT-01, ACT-04 | AC-01, RC-01, RC-04 |
+| RF-02 | Buscador | Localizar actas mediante búsqueda indexada por múltiples criterios de filtrado. | Alta | ACT-01 | AC-02, AC-03 |
+| RF-03 | Trámites | Gestionar el ciclo Borrador, Pendiente de Pago, En Revisión, Firmado y Entregado. | Alta | ACT-01, ACT-02 | AC-01, AC-03 |
+| RF-04 | Pagos | Integrarse con SAT mediante servicios seguros o webhooks para validar y conciliar transacciones. | Alta | ACT-01, ACT-05 | AC-01, AC-03, RC-02 |
+| RF-05 | Validación | Permitir al operador adjuntar observaciones detalladas al denegar o solicitar subsanación. | Media | ACT-02 | AC-01, AC-04 |
+| RF-06 | Firma Digital | Ofrecer firma individual o en lote mediante certificado PKI para el Registrador Civil. | Alta | ACT-03 | AC-01, AC-04, RC-04 |
+| RF-07 | Descarga / QR | Generar PDF dinámico con sello de agua y código QR único de verificación pública. | Alta | ACT-01, ACT-03 | AC-01, AC-03, RC-04 |

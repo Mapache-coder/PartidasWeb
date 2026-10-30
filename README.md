@@ -1,54 +1,49 @@
-# 🏛️ Plataforma Digital de Trámites de Partidas - MuniHuamanga
+# Plataforma Digital de Tramites de Partidas - MuniHuamanga
 
-Sistema web institucional para la gestión, emisión y verificación con firma digital de copias certificadas de actas del estado civil (Nacimiento, Matrimonio y Defunción) para la Municipalidad Provincial de Huamanga, Ayacucho.
+Sistema web institucional para la gestion, emision y verificacion con firma digital de copias certificadas de actas del estado civil para la Municipalidad Provincial de Huamanga, Ayacucho.
 
----
+## Caracteristicas principales
 
-## 📌 Características Principales
+- Gestion ciudadana: busqueda indexada de actas civiles y solicitudes de copias certificadas en linea.
+- Pasarela de pagos municipal: integracion con el sistema de recaudacion (SAT) para conciliar tasas administrativas.
+- Verificacion y validacion: revision de expedientes por operadores de Mesa de Partes.
+- Firma digital PKI: emision de copias certificadas en PDF/A con firma digital y codigo QR.
+- Trazabilidad y auditoria: registro de eventos sobre consultas y modificaciones.
 
-- **Gestión Ciudadana:** Búsqueda indexada de actas civiles y solicitudes de copias certificadas en línea.
-- **Pasarela de Pagos Municipal:** Integración con el sistema de recaudación (SAT) para la conciliación en tiempo real de tasas administrativas.
-- **Verificación y Validación:** Módulo para operadores de Mesa de Partes para el cotejo de datos y revisión de expedientes.
-- **Firma Digital PKI:** Emisión de copias certificadas en PDF/A firmadas digitalmente por el Registrador Civil con incorporación de código QR de autenticidad pública.
-- **Trazabilidad y Auditoría:** Registro pormenorizado de eventos sobre las operaciones de consulta y modificación.
+## Arquitectura y tecnologias
 
----
+- Backend: ASP.NET Core MVC sobre .NET 9.
+- Persistencia: Entity Framework Core 9.0.0 y SQL Server 2025 (`AuditoriaDB`).
+- Cache y sesiones: Redis.
+- Infraestructura: Microsoft Azure.
+- Frontend: Razor Views y Bootstrap.
 
-## 🛠️ Arquitectura y Tecnologías
+## Metodologia de desarrollo
 
-El proyecto sigue una arquitectura monolítica modular en **ASP.NET Core MVC** apoyada en microservicios auxiliares y almacenamiento en caché.
+El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaciones y el analisis se gestionan como Markdown; la solucion ASP.NET Core se compila y ejecuta desde Visual Studio o Visual Studio Code.
 
-- **Framework Backend:** .NET 9 (C#) / ASP.NET Core MVC
-- **Persistencia de Datos:** Entity Framework Core 9.0.0
-- **Motor de Base de Datos:** SQL Server 2025 (`AuditoriaDB`)
-- **Caché y Sesiones:** Redis
-- **Infraestructura Cloud:** Microsoft Azure
-- **Frontend:** Razor Views + Bootstrap (Bootswatch Darkly)
-
----
-
-## 📐 Metodología de Desarrollo: Spec-Driven Development (SDD)
-
-El desarrollo de este proyecto se rige estrictamente bajo **Spec-Driven Development (SDD)** utilizando **OpenSpec**, lo que garantiza que todo código fuente esté previamente definido por especificaciones funcionales y criterios de aceptación formalizados.
-
-### Flujo de Trabajo Dual (IDE)
-- **Visual Studio Code ("El Azul"):** Gestión de especificaciones en Markdown (`.openspec/` y `analisis-de-sistema/`), control del ciclo SDD y documentación técnica.
-- **Visual Studio 2025 ("El Morado"):** Compilación del backend, modelado del `DbContext`, migraciones con EF Core y ejecución del servidor.
-
----
-
-## 📂 Estructura del Repositorio
+## Estructura del repositorio
 
 ```text
-├── .openspec/              # Configuración y estado de especificaciones SDD
-├── analisis-de-sistema/    # Documentación conceptual (Actores, HU, RF, RNF, CU)
+├── .openspec/
+├── analisis-de-sistema/
 │   ├── 01-actores.md
 │   ├── 02-historias-de-usuario.md
 │   ├── 03-requisitos-funcionales.md
-│   ├── 04-requisitos-no-funcionales.md
+│   ├── 04-atributos-de-calidad.md
 │   ├── 05-restricciones.md
-│   ├── 06-drivers.md
-│   ├── 07-casos-de-usuario.md
-│   └── 08-glosario.md
-├── PartidasWeb/            # Solución principal ASP.NET Core MVC .NET 9
-└── README.md               # Documentación general del proyecto
+│   ├── 06-drivers-arquitectonicos.md
+│   └── 07-requisitos-no-funcionales.md
+├── PartidasWeb/
+└── README.md
+```
+
+## Validacion del analisis del sistema
+
+La documentacion oficial esta compuesta por los siete archivos Markdown de `analisis-de-sistema/`. Para comprobar que existen, mantienen tablas, identificadores y referencias validas, ejecute desde la raiz:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validate-analisis-sistema.ps1
+```
+
+El validador devuelve codigo de salida distinto de cero y senala el archivo, la regla y la correccion esperada cuando encuentra un problema.

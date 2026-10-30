@@ -1,8 +1,8 @@
-# 04. Atributos de Calidad (ISO/IEC 25010)
+# Atributos de Calidad - MuniHuamanga
 
-Características no funcionales prioritarias para la arquitectura del sistema municipal.
-
-* **Seguridad (Security):** Garantizar la confidencialidad e integridad de la información ciudadana mediante cifrado en tránsito (HTTPS obligatorio) y en reposo, autenticación robusta y control de accesos basado en roles (RBAC).
-* **Fiabilidad y Disponibilidad (Reliability):** El sistema debe asegurar una disponibilidad continua (99.9%) desplegado en Microsoft Azure, soportando fallos transitorios mediante mecanismos de reintento y caché distribuida con Redis.
-* **Rendimiento y Eficiencia (Performance Efficiency):** Los tiempos de respuesta para consultas de partidas y carga de bandejas no deben superar los 2 segundos bajo carga normal, apoyados por optimización en Entity Framework Core y Redis Cache.
-* **Mantenibilidad (Maintainability):** Aplicación de un Monolito Modular bajo ASP.NET Core MVC con separación estricta de responsabilidades, facilitando futuras ampliaciones y refactorizaciones.
+| ID | Atributo (ISO/IEC 25010) | Descripción | Métrica / objetivo | Drivers / restricciones |
+| :--- | :--- | :--- | :--- | :--- |
+| AC-01 | Seguridad | Proteger confidencialidad e integridad mediante HTTPS, cifrado, autenticación robusta y RBAC. | HTTPS obligatorio, cifrado en tránsito y reposo, control por roles. | DA-02, RC-04 |
+| AC-02 | Rendimiento | Mantener ágiles las consultas de partidas y las bandejas operativas. | Respuesta menor a 2 segundos bajo carga normal. | DA-01 |
+| AC-03 | Disponibilidad y fiabilidad | Mantener el servicio operativo y tolerar fallos transitorios con caché y reintentos. | Disponibilidad objetivo del 99.5% y recuperación ante fallos transitorios. | DA-01, RC-02 |
+| AC-04 | Mantenibilidad | Facilitar ampliaciones mediante separación estricta de responsabilidades. | Monolito modular con módulos desacoplados y trazabilidad de cambios. | DA-03, RC-01 |
