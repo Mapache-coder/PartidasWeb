@@ -23,3 +23,14 @@ Listado priorizado de las historias de usuario bajo el formato estándar.
   * *Como* registrador civil, *quiero* aplicar mi firma digital al documento PDF generado *para* otorgarle validez legal automática.
 * **HU-08: Descarga y Verificación de Vigencia**
   * *Como* ciudadano, *quiero* descargar mi partida firmada digitalmente y dotada de un código QR de verificación *para* presentarla en cualquier entidad pública o privada.
+
+# Historias de Usuario - MuniHuamanga
+
+| ID | Rol | Quiero (Funcionalidad) | Para (Beneficio) | Criterio de Aceptación Principal |
+| :--- | :--- | :--- | :--- | :--- |
+| **HU-01** | Ciudadano | Buscar actas de nacimiento, matrimonio o defunción en el archivo digitalizado | Confirmar la existencia de mi documento antes de pagar la tasa | Búsqueda por DNI, nombres completos, fecha de evento o código de acta. |
+| **HU-02** | Ciudadano | Solicitar la expedición de una copia certificada e ingresar datos de entrega | Iniciar el trámite administrativo oficial de forma remota | Generación de número de expediente único y estado "Pendiente de Pago". |
+| **HU-03** | Ciudadano | Pagar la tasa administrativa correspondiente a través de la pasarela integrada | Completar el requisito financiero sin acudir presencialmente | Confirmación en tiempo real del pago y cambio de estado a "En Revisión". |
+| **HU-04** | Operador | Revisar las solicitudes pagadas y cotejar los datos del acta física digitalizada | Verificar la conformidad legal del documento | Aprobación con pase a firma digital o rechazo fundamentado con notificación. |
+| **HU-05** | Registrador | Firmar digitalmente con certificado PKI avanzado las partidas aprobadas | Dar validez legal a la copia certificada electrónica | Estampa de firma digital válida conforme a la normativa vigente. |
+| **HU-06** | Ciudadano | Descargar el documento PDF firmado digitalmente con código QR de verificación | Presentarlo ante las autoridades o trámites requeridos | PDF con representación visual de firma y QR que valida autenticidad en el portal. |
