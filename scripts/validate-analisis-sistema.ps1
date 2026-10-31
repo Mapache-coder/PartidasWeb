@@ -14,6 +14,7 @@ $knownIds = [System.Collections.Generic.HashSet[string]]::new()
 $contents = @{}
 $analysisPath = Join-Path $RootPath "analisis-de-sistema"
 $architecturePath = Join-Path $RootPath "arquitectura"
+$c4Path = Join-Path $architecturePath "C4"
 
 $analysisFiles = @(
     "01-actores.md",
@@ -30,6 +31,11 @@ $architectureFiles = @(
     "enfoque-arquitectonico.md",
     "estilo-arquitectonico.md"
 )
+$c4Files = @(
+    "c1-contexto.md",
+    "c2-contenedores.md",
+    "c3-componentes.md"
+)
 $idPatterns = @{
     "01-actores.md" = "ACT-\d+"
     "02-historias-de-usuario.md" = "HU-\d+"
@@ -39,6 +45,9 @@ $idPatterns = @{
     "06-drivers-arquitectonicos.md" = "DA-\d+"
     "07-requisitos-no-funcionales.md" = "RNF-\d+"
     "08-casos-de-uso.md" = "CU-\d+"
+    "c1-contexto.md" = "C4-C1-\d+"
+    "c2-contenedores.md" = "C4-C2-\d+"
+    "c3-componentes.md" = "C4-C3-\d+"
 }
 
 function Add-ValidationError {
@@ -105,9 +114,10 @@ function Test-DocumentSet {
 
 Test-DocumentSet -Directory $analysisPath -ExpectedFiles $analysisFiles -RequireMermaid $false
 Test-DocumentSet -Directory $architecturePath -ExpectedFiles $architectureFiles -RequireMermaid $true
+Test-DocumentSet -Directory $c4Path -ExpectedFiles $c4Files -RequireMermaid $true
 
 foreach ($entry in $contents.GetEnumerator()) {
-    $references = [regex]::Matches($entry.Value, "\b(?:ACT|HU|RF|AC|RC|DA|RNF|CU)-\d+\b") |
+    $references = [regex]::Matches($entry.Value, "\b(?:ACT|HU|RF|AC|RC|DA|RNF|CU)-\d+\b|\bC4-C[123]-\d+\b") |
         ForEach-Object Value |
         Select-Object -Unique
     foreach ($reference in $references) {
@@ -132,5 +142,5 @@ if ($errors.Count -gt 0) {
     exit 1
 }
 
-Write-Output "Validacion documental exitosa: $($analysisFiles.Count) documentos de analisis y $($architectureFiles.Count) documentos arquitectonicos verificados."
+Write-Output "Validacion documental exitosa: $($analysisFiles.Count) documentos de analisis, $($architectureFiles.Count) documentos arquitectonicos y $($c4Files.Count) vistas C4 verificados."
 exit 0

@@ -40,7 +40,11 @@ El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaci
 ├── arquitectura/
 │   ├── arquitectura-inicial.md
 │   ├── enfoque-arquitectonico.md
-│   └── estilo-arquitectonico.md
+│   ├── estilo-arquitectonico.md
+│   └── C4/
+│       ├── c1-contexto.md
+│       ├── c2-contenedores.md
+│       └── c3-componentes.md
 ├── PartidasWeb/
 └── README.md
 ```
