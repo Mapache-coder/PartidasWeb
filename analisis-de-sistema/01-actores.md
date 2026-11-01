@@ -2,8 +2,10 @@
 
 | ID | Actor | Tipo | Descripcion | Acciones principales |
 | :--- | :--- | :--- | :--- | :--- |
-| ACT-01 | Ciudadano / Solicitante | Principal | Persona natural que requiere copias certificadas de actas de nacimiento, matrimonio o defuncion. | Registro, inicio de sesion, busqueda, solicitud, pago y descarga. |
-| ACT-02 | Operador de Mesa de Partes / Registro Civil | Principal | Funcionario municipal que revisa, valida y aprueba solicitudes ciudadanas. | Verificacion en el padron, aprobacion, rechazo y derivacion de expedientes. |
-| ACT-03 | Registrador Civil | Principal | Funcionario con facultades legales para dar fe de los actos civiles. | Firma digital PKI de partidas electronicas aprobadas. |
-| ACT-04 | Administrador del Sistema | Soporte | Personal de TI de la municipalidad. | Gestion de cuentas, asignacion de roles, auditoria de logs y respaldos. |
-| ACT-05 | Pasarela de Pagos (SAT) | Externo | Servicio o modulo de recaudacion municipal que valida tasas administrativas. | Confirmacion y conciliacion de pagos. |
+| ACT-01 | Ciudadano / Solicitante | Principal | Persona que solicita copias certificadas de actas de nacimiento, matrimonio o defuncion. | Autoregistro, recuperacion de contraseña, busqueda, solicitud, pago, subsanacion y descarga. |
+| ACT-02 | Operador de Mesa de Partes / Registro Civil | Principal | Funcionario que recibe, digitaliza, escanea, procesa OCR y revisa actas fisicas de matrimonio y defuncion. | Validacion de expedientes, carga de imagenes, revision/correccion OCR, observaciones y reportes. |
+| ACT-03 | Registrador Civil | Principal | Funcionario con facultades legales para aprobar y firmar copias certificadas. | Firma digital PKI y autorizacion de entrega. |
+| ACT-04 | Administrador del Sistema | Soporte | Personal autorizado para administrar cuentas, roles, auditoria basica y respaldos. | Gestion de usuarios, roles, soporte y revision de eventos. |
+| ACT-05 | Pasarela de Pagos SAT | Frontera interoperable tercerizada | Servicio externo municipal que procesa y confirma tasas administrativas. | Ordenes, confirmaciones y conciliacion de pagos mediante contrato de integracion. |
+| ACT-06 | RENIEC | Frontera interoperable tercerizada | Servicio externo de validacion de identidad y datos minimos. | Consultas autorizadas y respuestas correlacionadas. |
+| ACT-07 | Servicio de Firma Digital | Frontera interoperable tercerizada | Servicio PKI externo que firma o valida documentos aprobados. | Firma, validacion de certificado y estado de operacion. |

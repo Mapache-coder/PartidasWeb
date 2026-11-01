@@ -16,6 +16,13 @@ $analysisPath = Join-Path $RootPath "analisis-de-sistema"
 $architecturePath = Join-Path $RootPath "arquitectura"
 $c4Path = Join-Path $architecturePath "C4"
 
+$architectureFiles = @(
+    "arquitectura-inicial.md",
+    "enfoque-arquitectonico.md",
+    "estilo-arquitectonico.md",
+    "almacenamiento-documental.md",
+    "integraciones-externas.md"
+)
 $analysisFiles = @(
     "01-actores.md",
     "02-historias-de-usuario.md",
@@ -24,12 +31,12 @@ $analysisFiles = @(
     "05-restricciones.md",
     "06-drivers-arquitectonicos.md",
     "07-requisitos-no-funcionales.md",
-    "08-casos-de-uso.md"
-)
-$architectureFiles = @(
-    "arquitectura-inicial.md",
-    "enfoque-arquitectonico.md",
-    "estilo-arquitectonico.md"
+    "08-casos-de-uso.md",
+    "09-gestion-de-errores.md",
+    "10-flujos-de-seguridad.md",
+    "11-respaldo-y-recuperacion.md",
+    "12-matriz-de-auditoria.md",
+    "requerimientos.md"
 )
 $c4Files = @(
     "c1-contexto.md",
@@ -45,9 +52,16 @@ $idPatterns = @{
     "06-drivers-arquitectonicos.md" = "DA-\d+"
     "07-requisitos-no-funcionales.md" = "RNF-\d+"
     "08-casos-de-uso.md" = "CU-\d+"
+    "09-gestion-de-errores.md" = "ERR-\d+"
+    "10-flujos-de-seguridad.md" = "SEG-\d+"
+    "11-respaldo-y-recuperacion.md" = "RCV-\d+"
+    "12-matriz-de-auditoria.md" = "AUD-\d+"
+    "requerimientos.md" = "REQ-(RC|NF)-\d+|INT-RC-\d+"
     "c1-contexto.md" = "C4-C1-\d+"
     "c2-contenedores.md" = "C4-C2-\d+"
     "c3-componentes.md" = "C4-C3-\d+"
+    "almacenamiento-documental.md" = "ALM-\d+"
+    "integraciones-externas.md" = "EXT-\d+"
 }
 
 function Add-ValidationError {
@@ -117,12 +131,22 @@ Test-DocumentSet -Directory $architecturePath -ExpectedFiles $architectureFiles 
 Test-DocumentSet -Directory $c4Path -ExpectedFiles $c4Files -RequireMermaid $true
 
 foreach ($entry in $contents.GetEnumerator()) {
-    $references = [regex]::Matches($entry.Value, "\b(?:ACT|HU|RF|AC|RC|DA|RNF|CU)-\d+\b|\bC4-C[123]-\d+\b") |
+    $references = [regex]::Matches($entry.Value, "\b(?:ACT|HU|RF|AC|RC|DA|RNF|CU|ERR|SEG|RCV|AUD|ALM|EXT)-\d+\b|\b(?:REQ-(?:RC|NF)|INT-RC)-\d+\b|\bC4-C[123]-\d+\b") |
         ForEach-Object Value |
         Select-Object -Unique
     foreach ($reference in $references) {
         if (-not $knownIds.Contains($reference)) {
             Add-ValidationError ("{0}: referencia '{1}' no apunta a un identificador de análisis existente." -f $entry.Key, $reference)
+        }
+    }
+
+}
+
+$excludedTerms = @("\bLicen", "\bITSE\b", "\bSUNAT\b", "\bZero Trust\b", "\bREQ-LIC-", "\bREQ-ITSE-", "\bINT-SUNAT-")
+foreach ($entry in $contents.GetEnumerator()) {
+    foreach ($term in $excludedTerms) {
+        if ($entry.Value -match $term) {
+            Add-ValidationError ("{0}: contiene rastro fuera del alcance limpio ('{1}')." -f $entry.Key, $term)
         }
     }
 }

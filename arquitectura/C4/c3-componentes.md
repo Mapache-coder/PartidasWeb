@@ -1,63 +1,66 @@
 # C4 - Nivel C3: Componentes
 
-Esta vista muestra componentes logicos dentro de la aplicacion de tramites. Los nombres representan responsabilidades y contratos documentales; no prescriben clases, namespaces ni cambios en codigo C#.
-
-## Componentes logicos
+Esta vista muestra componentes logicos de la aplicacion de Registro Civil. No prescribe clases ni cambios en codigo.
 
 | ID | Componente | Contenedor | Responsabilidad | Referencias |
 | :--- | :--- | :--- | :--- | :--- |
-| C4-C3-01 | Coordinador de expedientes | Aplicacion de tramites | Coordinar estados, transiciones, solicitudes y subsanaciones. | RF-03, RF-14 |
-| C4-C3-02 | Coordinador de pagos | Aplicacion de tramites | Crear ordenes, procesar confirmaciones y conciliar pagos SAT. | RF-04 |
-| C4-C3-03 | Validador documental | Aplicacion de tramites | Revisar actas, observaciones, evidencias y resultados OCR. | RF-05, RF-16 |
-| C4-C3-04 | Coordinador de firma y entrega | Aplicacion de tramites | Solicitar firma PKI, generar PDF/A, QR y habilitar descarga. | RF-06, RF-07 |
-| C4-C3-05 | Gestor de notificaciones | Aplicacion de tramites | Enviar comunicaciones de estado y registrar entregas o fallos. | RF-15 |
-| C4-C3-06 | Servicio de autorizacion contextual | Identidad y seguridad | Evaluar identidad, rol, sesion, contexto y alcance de la operacion. | RF-11, RF-12 |
-| C4-C3-07 | Registro de eventos de seguridad | Identidad y seguridad | Registrar decisiones de autenticacion, autorizacion y sesiones. | RF-13, RNF-02 |
-| C4-C3-08 | Generador de indicadores | Analitica y OCR | Calcular reportes con periodo, filtros y reglas de calculo visibles. | RF-08, RF-09 |
-| C4-C3-09 | Exportador controlado | Analitica y OCR | Generar exportaciones filtradas y registrar el alcance exportado. | RF-10 |
-| C4-C3-10 | Procesador OCR asistido | Analitica y OCR | Extraer campos, confianza, fuente y version de procesamiento. | RF-16 |
-| C4-C3-11 | Repositorio de expedientes | Persistencia transaccional | Persistir expedientes, estados, pagos y versiones de subsanacion. | RF-03, RF-14, RC-03 |
-| C4-C3-12 | Repositorio de auditoria y documentos | Auditoria y almacenamiento documental | Conservar eventos, archivos firmados, evidencias y revisiones OCR. | RF-07, RF-13, RF-16, RNF-02 |
+| C4-C3-01 | Coordinador de expedientes | Aplicacion | Coordinar estados, solicitudes y subsanaciones. | RF-03, RF-14 |
+| C4-C3-02 | Coordinador de pagos | Aplicacion | Crear ordenes, confirmar y conciliar pagos SAT. | RF-04 |
+| C4-C3-03 | Validador documental | Aplicacion | Revisar actas, observaciones y duplicidad. | RF-05, RF-17 |
+| C4-C3-04 | Coordinador de firma y entrega | Aplicacion | Solicitar firma, generar PDF/A, QR y descarga. | RF-06, RF-07 |
+| C4-C3-05 | Gestor de alertas | Aplicacion | Mostrar alertas de estado y acciones dentro de la plataforma. | RF-15 |
+| C4-C3-06 | Servicio de roles | Identidad y roles | Validar cuenta, sesion y rol. | RF-11, RF-12 |
+| C4-C3-07 | Registro de auditoria | Identidad y roles | Registrar accesos y decisiones basicas. | RF-13, RNF-02 |
+| C4-C3-08 | Generador de indicadores | Reportes y OCR | Calcular reportes con periodo y filtros. | RF-08, RF-09 |
+| C4-C3-09 | Exportador controlado | Reportes y OCR | Exportar resultados y registrar alcance. | RF-10 |
+| C4-C3-10 | Procesador OCR Azure Functions | Reportes y OCR | Extraer campos y confianza para revision humana. | RF-16, EXT-04 |
+| C4-C3-11 | Repositorio de expedientes | Persistencia | Persistir actas, estados, pagos y versiones. | RF-03, RF-17, RC-03 |
+| C4-C3-12 | Repositorio de auditoria y documentos | Auditoria y documentos | Conservar eventos, archivos, firmas y OCR. | RF-07, RF-13, RF-16 |
+| C4-C3-13 | Adaptador RENIEC | Adaptadores externos | Consultar identidad y normalizar errores. | EXT-01, ERR-03 |
+| C4-C3-14 | Adaptador SAT | Adaptadores externos | Confirmar y conciliar pagos. | RF-04, EXT-02 |
+| C4-C3-15 | Adaptador Firma Digital | Adaptadores externos | Solicitar firma y validar certificado. | RF-06, EXT-03 |
+| C4-C3-16 | Gestor de archivos | Auditoria y documentos | Validar formato, hash, metadatos y versionado. | ALM-01, ALM-06 |
+| C4-C3-17 | Gestor de respaldos | Auditoria y documentos | Incluir documentos y evidencias en copias. | RCV-03, RCV-07 |
 
-## Relaciones entre componentes
-
-| ID | Origen | Destino | Interaccion documentada |
+| ID | Origen | Destino | Interaccion |
 | :--- | :--- | :--- | :--- |
-| C4-C3-13 | Coordinador de expedientes | Validador documental | Solicita revision y recibe observaciones o aprobacion. |
-| C4-C3-14 | Coordinador de expedientes | Coordinador de pagos | Verifica que el pago habilite la revision. |
-| C4-C3-15 | Coordinador de expedientes | Gestor de notificaciones | Comunica cambios de estado y solicitudes de subsanacion. |
-| C4-C3-16 | Coordinador de expedientes | Repositorio de expedientes | Persiste estados, datos, evidencias y versiones. |
-| C4-C3-17 | Validador documental | Procesador OCR asistido | Solicita extraccion y recibe campos con confianza. |
-| C4-C3-18 | Aplicacion de tramites | Servicio de autorizacion contextual | Revalida el acceso antes de operaciones protegidas. |
-| C4-C3-19 | Servicio de autorizacion contextual | Registro de eventos de seguridad | Registra la decision y el contexto evaluado. |
-| C4-C3-20 | Generador de indicadores | Repositorio de expedientes | Consulta datos agregados con filtros operativos. |
-| C4-C3-21 | Exportador controlado | Repositorio de auditoria y documentos | Registra usuario, fecha, filtros y resultado de exportacion. |
-| C4-C3-22 | Coordinador de firma y entrega | Repositorio de auditoria y documentos | Conserva documento firmado, QR y evidencia de entrega. |
-
-## Diagrama C3
+| C4-C3-18 | Coordinador de expedientes | Validador documental | Solicita revision y recibe decision. |
+| C4-C3-19 | Coordinador de expedientes | Coordinador de pagos | Verifica que el pago habilite revision. |
+| C4-C3-20 | Validador documental | Procesador OCR | Solicita extraccion y recibe confianza. |
+| C4-C3-21 | Coordinador de expedientes | Gestor de alertas | Muestra estados y acciones requeridas. |
+| C4-C3-22 | Aplicacion | Servicio de roles | Valida rol antes de operaciones protegidas. |
+| C4-C3-23 | Servicio de roles | Registro de auditoria | Registra decision y resultado. |
+| C4-C3-24 | Coordinador de firma y entrega | Adaptador Firma Digital | Solicita y valida firma. |
+| C4-C3-25 | Coordinador de pagos | Adaptador SAT | Gestiona confirmacion y conciliacion. |
+| C4-C3-26 | Coordinador de expedientes | Adaptador RENIEC | Solicita validacion de identidad. |
+| C4-C3-27 | Validador documental | Gestor de archivos | Lee actas y evidencias con control. |
+| C4-C3-28 | Gestor de archivos | Repositorio de documentos | Conserva hash, versiones y metadatos. |
 
 ```mermaid
 flowchart LR
-    expedientes[ C4-C3-01 Coordinador de expedientes ]
-    pagos[ C4-C3-02 Coordinador de pagos ]
-    validador[ C4-C3-03 Validador documental ]
-    entrega[ C4-C3-04 Firma y entrega ]
-    notificaciones[ C4-C3-05 Notificaciones ]
-    autorizacion[ C4-C3-06 Autorizacion contextual ]
-    seguridad[ C4-C3-07 Eventos de seguridad ]
-    indicadores[ C4-C3-08 Indicadores ]
-    exportador[ C4-C3-09 Exportador ]
-    ocr[ C4-C3-10 Procesador OCR ]
-    repositorio[( C4-C3-11 Repositorio de expedientes )]
-    evidencias[( C4-C3-12 Auditoria y documentos )]
+    expedientes[C4-C3-01 Expedientes]
+    pagos[C4-C3-02 Pagos]
+    validador[C4-C3-03 Validador]
+    entrega[C4-C3-04 Firma y entrega]
+    alertas[C4-C3-05 Alertas]
+    roles[C4-C3-06 Roles]
+    auditoria[C4-C3-07 Auditoria]
+    ocr[C4-C3-10 OCR Azure Functions]
+    repo[(C4-C3-11 Expedientes)]
+    docs[(C4-C3-12 Documentos)]
+    reniec[C4-C3-13 RENIEC]
+    sat[C4-C3-14 SAT]
+    firma[C4-C3-15 Firma Digital]
     expedientes --> pagos
     expedientes --> validador
-    expedientes --> notificaciones
-    expedientes --> repositorio
+    expedientes --> alertas
+    expedientes --> repo
     validador --> ocr
-    expedientes --> autorizacion
-    autorizacion --> seguridad
-    indicadores --> repositorio
-    exportador --> evidencias
-    entrega --> evidencias
+    expedientes --> roles
+    roles --> auditoria
+    entrega --> firma
+    pagos --> sat
+    expedientes --> reniec
+    validador --> docs
+    entrega --> docs
 ```

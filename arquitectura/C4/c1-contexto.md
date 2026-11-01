@@ -1,41 +1,47 @@
 # C4 - Nivel C1: Contexto del sistema
 
-Esta vista documenta el sistema bajo analisis, sus actores y sistemas externos. Es una descripcion arquitectonica y no sustituye la implementacion C#.
-
-## Elementos del contexto
+Esta vista documenta el modulo de Registro Civil, sus actores y servicios externos.
 
 | ID | Elemento | Tipo | Responsabilidad / relacion | Limite |
 | :--- | :--- | :--- | :--- | :--- |
-| C4-C1-01 | Plataforma Digital de Tramites de Partidas | Sistema bajo analisis | Gestiona busqueda, solicitudes, pagos, validacion, firma, entrega y verificacion. | Dentro del alcance. |
-| C4-C1-02 | Ciudadano / Solicitante | Persona | Busca actas, inicia tramites, paga, subsana observaciones y descarga documentos. | Fuera del sistema. |
-| C4-C1-03 | Operador de Mesa de Partes | Persona | Revisa expedientes, registra observaciones, gestiona subsanaciones y consulta reportes. | Fuera del sistema. |
-| C4-C1-04 | Registrador Civil | Persona | Firma digitalmente las partidas aprobadas. | Fuera del sistema. |
-| C4-C1-05 | Administrador del Sistema | Persona | Administra cuentas, roles, auditoria, seguridad y respaldos. | Fuera del sistema. |
-| C4-C1-06 | Pasarela SAT | Sistema externo | Confirma y concilia los pagos de tasas administrativas. | Fuera del sistema. |
+| C4-C1-01 | Plataforma Digital de Tramites de Partidas | Sistema | Gestiona actas, expedientes, pagos, OCR, firma y entrega. | Dentro del alcance. |
+| C4-C1-02 | Ciudadano / Solicitante | Persona | Se registra, busca, solicita, paga, subsana y descarga. | Fuera del sistema. |
+| C4-C1-03 | Operador de Mesa de Partes | Persona | Digitaliza, escanea, revisa OCR y valida expedientes. | Fuera del sistema. |
+| C4-C1-04 | Registrador Civil | Persona | Firma documentos aprobados. | Fuera del sistema. |
+| C4-C1-05 | Administrador del Sistema | Persona | Administra cuentas, roles, auditoria y respaldos. | Fuera del sistema. |
+| C4-C1-06 | Pasarela SAT | Sistema externo tercerizado | Confirma y concilia pagos. | Fuera del sistema. |
+| C4-C1-07 | RENIEC | Sistema externo tercerizado | Valida identidad. | Fuera del sistema. |
+| C4-C1-08 | Firma Digital | Sistema externo tercerizado | Firma y valida documentos PKI. | Fuera del sistema. |
+| C4-C1-09 | Azure Functions | Servicio externo | Ejecuta procesamiento OCR. | Fuera del sistema. |
 
-## Relaciones de contexto
-
-| ID | Origen | Destino | Interaccion documentada | Referencias |
+| ID | Origen | Destino | Interaccion | Referencias |
 | :--- | :--- | :--- | :--- | :--- |
-| C4-C1-07 | Ciudadano / Solicitante | Plataforma | Busca actas, solicita copias, paga, subsana y descarga documentos. | RF-02, RF-03, RF-14, RF-15, RF-07 |
-| C4-C1-08 | Operador de Mesa de Partes | Plataforma | Valida expedientes, gestiona observaciones, reportes y OCR asistido. | RF-05, RF-08, RF-09, RF-16 |
-| C4-C1-09 | Registrador Civil | Plataforma | Firma documentos aprobados mediante certificado PKI. | RF-06 |
-| C4-C1-10 | Administrador del Sistema | Plataforma | Gestiona cuentas, permisos, auditoria y eventos de seguridad. | RF-01, RF-11, RF-12, RF-13 |
-| C4-C1-11 | Plataforma | Pasarela SAT | Intercambia ordenes, confirmaciones y conciliaciones de pago. | RF-04, RC-02 |
-
-## Diagrama C1
+| C4-C1-10 | Ciudadano | Plataforma | Registro, tramites, pago, subsanacion y descarga. | RF-01, RF-02, RF-03, RF-14, RF-15 |
+| C4-C1-11 | Operador | Plataforma | Validacion, reportes, digitalizacion y OCR. | RF-05, RF-08, RF-16, HU-07 |
+| C4-C1-12 | Registrador | Plataforma | Firma de documentos aprobados. | RF-06 |
+| C4-C1-13 | Administrador | Plataforma | Gestion de cuentas, roles, auditoria y respaldos. | RF-11, RF-12, RF-13 |
+| C4-C1-14 | Plataforma | SAT | Ordenes y confirmaciones de pago. | RF-04, EXT-02 |
+| C4-C1-15 | Plataforma | RENIEC | Consulta minimizada de identidad. | RF-01, EXT-01 |
+| C4-C1-16 | Plataforma | Firma Digital | Solicitud y validacion de firma. | RF-06, EXT-03 |
+| C4-C1-17 | Plataforma | Azure Functions | Procesamiento OCR. | RF-16, EXT-04 |
 
 ```mermaid
 flowchart LR
-    ciudadano[Ciudadano / Solicitante]
+    ciudadano[Ciudadano]
     operador[Operador de Mesa de Partes]
     registrador[Registrador Civil]
-    admin[Administrador del Sistema]
-    plataforma((Plataforma Digital de Tramites de Partidas))
-    sat[Pasarela SAT]
-    ciudadano -->|tramita, subsana y descarga| plataforma
-    operador -->|valida, reporta y revisa OCR| plataforma
-    registrador -->|firma partidas| plataforma
-    admin -->|administra y audita| plataforma
-    plataforma -->|paga y concilia| sat
+    admin[Administrador]
+    plataforma((Plataforma de Registro Civil))
+    sat[SAT]
+    reniec[RENIEC]
+    firma[Firma Digital]
+    azure[Azure Functions OCR]
+    ciudadano --> plataforma
+    operador --> plataforma
+    registrador --> plataforma
+    admin --> plataforma
+    plataforma --> sat
+    plataforma --> reniec
+    plataforma --> firma
+    plataforma --> azure
 ```

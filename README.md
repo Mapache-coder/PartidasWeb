@@ -36,11 +36,18 @@ El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaci
 │   ├── 05-restricciones.md
 │   ├── 06-drivers-arquitectonicos.md
 │   ├── 07-requisitos-no-funcionales.md
-│   └── 08-casos-de-uso.md
+│   ├── 08-casos-de-uso.md
+│   ├── 09-gestion-de-errores.md
+│   ├── 10-flujos-de-seguridad.md
+│   ├── 11-respaldo-y-recuperacion.md
+│   ├── 12-matriz-de-auditoria.md
+│   └── requerimientos.md
 ├── arquitectura/
 │   ├── arquitectura-inicial.md
 │   ├── enfoque-arquitectonico.md
 │   ├── estilo-arquitectonico.md
+│   ├── almacenamiento-documental.md
+│   ├── integraciones-externas.md
 │   └── C4/
 │       ├── c1-contexto.md
 │       ├── c2-contenedores.md
@@ -51,7 +58,7 @@ El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaci
 
 ## Validacion documental
 
-La documentacion oficial esta compuesta por ocho archivos de analisis y tres archivos arquitectonicos. Para comprobar tablas, identificadores, referencias y diagramas Mermaid, ejecute desde la raiz:
+La documentacion oficial esta compuesta por trece archivos de analisis, cinco archivos arquitectonicos y tres vistas C4. El archivo `requerimientos.md` consolida el alcance del modulo de Registro Civil para actas de nacimiento, matrimonio y defuncion, junto con OCR, pagos, firma, calidad e integraciones. Para comprobar tablas, identificadores, referencias y diagramas Mermaid, ejecute desde la raiz:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validate-analisis-sistema.ps1

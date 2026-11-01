@@ -1,68 +1,63 @@
 # Estilo arquitectonico - MuniHuamanga
 
-El estilo documentado es un monolito modular: una unidad de despliegue con modulos internos separados por responsabilidades y contratos. Esta descripcion no exige cambios en archivos C#.
+El estilo es un monolito modular para Registro Civil: una unidad de despliegue con responsabilidades separadas y contratos explicitos.
 
-## Modulos y responsabilidades
+## Modulos
 
-| ID | Modulo | Responsabilidad | Datos / eventos principales |
+| ID | Modulo | Responsabilidad | Datos principales |
 | :--- | :--- | :--- | :--- |
-| MOD-01 | Identidad y acceso | Gestionar cuentas, sesiones, roles y permisos. | Identidad, roles, accesos. |
-| MOD-02 | Catalogo y busqueda | Localizar actas y presentar resultados. | Criterios y resultados de busqueda. |
-| MOD-03 | Expedientes | Gestionar estados y datos del tramite. | Borrador, pago, revision, firma y entrega. |
-| MOD-04 | Pagos | Coordinar ordenes, confirmaciones y conciliacion SAT. | Ordenes, pagos y webhooks. |
-| MOD-05 | Validacion y firma | Revisar expedientes y generar firma PKI. | Observaciones, aprobaciones y documentos. |
-| MOD-06 | Entrega y verificacion | Publicar PDF/A y validar QR. | Documento, codigo y vigencia. |
-| MOD-07 | Auditoria | Registrar operaciones criticas y administrar soporte. | Eventos, respaldos y evidencias. |
+| MOD-01 | Identidad y acceso | Cuentas, sesiones, roles y recuperacion. | Identidad, roles, accesos. |
+| MOD-02 | Catalogo y busqueda | Localizar actas. | Criterios y resultados. |
+| MOD-03 | Expedientes | Gestionar estados y datos del tramite. | Solicitudes, estados y titulares. |
+| MOD-04 | Pagos | Coordinar ordenes y conciliacion SAT. | Ordenes, pagos y correlacion. |
+| MOD-05 | Validacion y OCR | Revisar, digitalizar y procesar actas. | Observaciones, OCR y duplicidad. |
+| MOD-06 | Firma y entrega | Generar firma, PDF/A y QR. | Documento, firma y descarga. |
+| MOD-07 | Auditoria | Registrar operaciones y respaldos. | Eventos y evidencias. |
+| MOD-08 | Integraciones | Encapsular SAT, RENIEC y Firma Digital. | Estados, errores y correlacion. |
+| MOD-09 | Documentos | Gestionar archivos, hashes y versiones. | Actas, OCR y firmas. |
 
 ## Dependencias permitidas
 
 | Origen | Puede depender de | Regla |
 | :--- | :--- | :--- |
-| Identidad y acceso | Auditoria | Todo acceso administrativo relevante deja evidencia. |
-| Catalogo y busqueda | Expedientes, Auditoria | Las consultas no modifican datos sin un flujo de expediente. |
-| Expedientes | Identidad, Catalogo, Pagos, Auditoria | El ciclo de vida es la coordinacion central del tramite. |
-| Pagos | Expedientes, Auditoria, Pasarela SAT | La pasarela se consume mediante contrato, no mediante persistencia compartida. |
-| Validacion y firma | Expedientes, Identidad, Auditoria | Solo roles autorizados validan o firman. |
-| Entrega y verificacion | Validacion y firma, Auditoria | Solo documentos aprobados se entregan. |
+| Identidad y acceso | Auditoria | Todo acceso administrativo deja evidencia. |
+| Catalogo y busqueda | Expedientes, Auditoria | Las consultas respetan permisos. |
+| Expedientes | Identidad, Catalogo, Pagos, Auditoria | Coordina el ciclo del tramite. |
+| Validacion y OCR | Expedientes, Identidad, Documentos | Solo roles autorizados procesan actas. |
+| Firma y entrega | Validacion, Integraciones, Auditoria | Solo documentos aprobados se entregan. |
+| Integraciones | Expedientes, Identidad, Auditoria | SAT, RENIEC y Firma pasan por adaptadores. |
+| Documentos | Expedientes, Validacion, Auditoria | Todo archivo tiene hash, acceso y retencion. |
 
-## Reglas de separacion
-
-| ID | Regla | Motivo | Cualidad protegida |
+| ID | Regla | Motivo | Cualidad |
 | :--- | :--- | :--- | :--- |
-| EST-01 | Cada modulo expone solo contratos necesarios. | Evitar acoplamiento accidental. | Mantenibilidad. |
-| EST-02 | Ningun modulo accede directamente a la persistencia interna de otro. | Preservar invariantes del dominio. | Integridad. |
-| EST-03 | Integraciones externas pasan por una frontera explicita. | Aislar cambios de proveedores. | Interoperabilidad. |
-| EST-04 | Auditoria se registra en operaciones criticas. | Mantener evidencia verificable. | Seguridad y trazabilidad. |
-
-## Vista modular
+| EST-01 | Cada modulo expone solo contratos necesarios. | Evitar acoplamiento. | Mantenibilidad. |
+| EST-02 | Ningun modulo accede a persistencia interna de otro. | Preservar invariantes. | Integridad. |
+| EST-03 | Integraciones externas pasan por frontera explicita. | Aislar proveedores. | Interoperabilidad. |
+| EST-04 | Operaciones criticas registran auditoria. | Mantener evidencia. | Seguridad. |
+| EST-05 | Respuestas externas se correlacionan antes de actualizar estados. | Evitar duplicados. | Fiabilidad. |
+| EST-06 | Archivos se almacenan con hash y version. | Preservar integridad. | Recuperabilidad. |
 
 ```mermaid
 flowchart TB
-    acceso[MOD-01 Identidad y acceso]
-    catalogo[MOD-02 Catalogo y busqueda]
+    acceso[MOD-01 Acceso]
+    catalogo[MOD-02 Busqueda]
     expedientes[MOD-03 Expedientes]
     pagos[MOD-04 Pagos]
-    firma[MOD-05 Validacion y firma]
-    entrega[MOD-06 Entrega y verificacion]
+    validacion[MOD-05 Validacion y OCR]
+    firma[MOD-06 Firma y entrega]
     auditoria[MOD-07 Auditoria]
-    sat[(Pasarela SAT)]
+    integraciones[MOD-08 Integraciones]
+    documentos[MOD-09 Documentos]
     acceso --> expedientes
     catalogo --> expedientes
     expedientes --> pagos
-    expedientes --> firma
-    firma --> entrega
-    pagos --> sat
-    acceso --> auditoria
+    expedientes --> validacion
+    validacion --> firma
+    expedientes --> documentos
+    firma --> documentos
+    integraciones --> pagos
+    integraciones --> validacion
+    integraciones --> firma
     expedientes --> auditoria
-    firma --> auditoria
-    entrega --> auditoria
+    documentos --> auditoria
 ```
-
-## Cualidades esperadas
-
-| Cualidad | Aplicacion del estilo | Indicador documental |
-| :--- | :--- | :--- |
-| Seguridad | Roles y fronteras para operaciones sensibles. | AC-01, RNF-02 |
-| Rendimiento | Separacion de busqueda, cache y ciclo de tramite. | AC-02, RNF-01 |
-| Disponibilidad | Modulos con fallos y reintentos aislables. | AC-03, RNF-03 |
-| Mantenibilidad | Responsabilidades y dependencias explicitas. | AC-04, RNF-04 |

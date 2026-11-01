@@ -2,19 +2,20 @@
 
 | ID | Modulo | Descripcion | Prioridad | Actores | Atributos / restricciones | Casos de uso |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| RF-01 | Autenticacion | Permitir registro, inicio de sesion, recuperacion y baja logica de cuentas mediante DNI/CE y contrasena. | Alta | ACT-01, ACT-04 | AC-01, RC-01, RC-04 | - |
-| RF-02 | Buscador | Localizar actas mediante busqueda indexada por multiples criterios de filtrado. | Alta | ACT-01 | AC-02, AC-03 | CU-01 |
-| RF-03 | Tramites | Gestionar el ciclo Borrador, Pendiente de Pago, En Revision, Firmado y Entregado. | Alta | ACT-01, ACT-02 | AC-01, AC-03 | CU-01 |
-| RF-04 | Pagos | Integrarse con SAT mediante servicios seguros o webhooks para validar y conciliar transacciones. | Alta | ACT-01, ACT-05 | AC-01, AC-03, RC-02 | CU-02 |
-| RF-05 | Validacion | Permitir al operador adjuntar observaciones detalladas al denegar o solicitar subsanacion. | Media | ACT-02 | AC-01, AC-04 | CU-03 |
-| RF-06 | Firma Digital | Ofrecer firma individual o en lote mediante certificado PKI para el Registrador Civil. | Alta | ACT-03 | AC-01, AC-04, RC-04 | CU-04 |
-| RF-07 | Descarga / QR | Generar PDF dinamico con sello de agua y codigo QR unico de verificacion publica. | Alta | ACT-01, ACT-03 | AC-01, AC-03, RC-04 | CU-04 |
-| RF-08 | Reportes | Consultar reportes operativos de volumen, estados, pagos, tiempos de atencion y entregas con filtros por periodo y tipo de tramite. | Alta | ACT-02, ACT-04 | AC-02, AC-04, RC-03 | CU-05 |
-| RF-09 | Analitica | Presentar indicadores de gestion con alcance, periodo, filtros y reglas de calculo explicitamente identificados. | Media | ACT-02, ACT-04 | AC-02, AC-04, DA-02 | CU-05 |
-| RF-10 | Exportacion | Permitir exportar resultados filtrados de reportes a un archivo y registrar usuario, fecha, reporte y filtros aplicados. | Media | ACT-02, ACT-04 | AC-01, AC-04, RC-03 | CU-05 |
-| RF-11 | Seguridad Zero Trust | Revalidar identidad, rol, sesion, contexto de dispositivo o red y recurso solicitado antes de operaciones protegidas. | Alta | ACT-01, ACT-02, ACT-03, ACT-04 | AC-01, RC-04 | CU-06 |
-| RF-12 | Autorizacion | Aplicar minimo privilegio a usuarios y servicios, denegando operaciones fuera del rol o alcance asignado. | Alta | ACT-02, ACT-03, ACT-04 | AC-01, AC-04, RC-04 | CU-06 |
-| RF-13 | Auditoria de Seguridad | Registrar decisiones de autenticacion, autorizacion, politicas y sesiones con actor, recurso, resultado, fecha y correlacion. | Alta | ACT-04 | AC-01, AC-04, RC-03, RC-04 | CU-06 |
-| RF-14 | Subsanacion | Permitir solicitar correcciones de un expediente indicando observaciones, evidencias requeridas y plazo de respuesta. | Alta | ACT-01, ACT-02 | AC-01, AC-04, RC-04 | CU-07 |
-| RF-15 | Notificaciones | Enviar notificaciones de estado y acciones por canales configurados, registrando intentos, entregas y fallos. | Media | ACT-01, ACT-02, ACT-04 | AC-01, AC-03, AC-04 | CU-07 |
-| RF-16 | OCR con IA | Extraer campos configurados de actas digitalizadas mediante OCR asistido, mostrando confianza y exigiendo validacion humana antes de confirmar datos. | Media | ACT-02, ACT-04 | AC-01, AC-04, RC-04 | CU-08 |
+| RF-01 | Autenticacion | Permitir autoregistro, inicio de sesion, recuperacion de contraseña y baja logica mediante DNI/CE y contraseña. | Alta | ACT-01, ACT-04 | AC-01, RC-01, RC-04 | CU-01 |
+| RF-02 | Buscador | Localizar actas de nacimiento, matrimonio y defuncion mediante criterios autorizados. | Alta | ACT-01, ACT-02 | AC-02, AC-03 | CU-01 |
+| RF-03 | Tramites | Gestionar el ciclo Borrador, Pendiente de Pago, En Revision, Subsanacion, Firmado y Entregado. | Alta | ACT-01, ACT-02 | AC-01, AC-03 | CU-01 |
+| RF-04 | Pagos | Integrarse con SAT mediante servicios interoperables para validar y conciliar transacciones. | Alta | ACT-01, ACT-05 | AC-01, AC-03, RC-02 | CU-02 |
+| RF-05 | Validacion | Permitir al operador revisar documentos y registrar observaciones detalladas. | Alta | ACT-02 | AC-01, AC-04 | CU-03 |
+| RF-06 | Firma Digital | Ofrecer firma mediante certificado PKI para el Registrador Civil. | Alta | ACT-03, ACT-07 | AC-01, AC-04, RC-04 | CU-04 |
+| RF-07 | Descarga / QR | Generar PDF/A firmado con codigo QR de verificacion publica. | Alta | ACT-01, ACT-03 | AC-01, AC-03, RC-04 | CU-04 |
+| RF-08 | Reportes | Consultar reportes operativos de volumen, estados, pagos y tiempos por periodo y tipo de acta. | Media | ACT-02, ACT-04 | AC-02, AC-04, RC-03 | CU-05 |
+| RF-09 | Indicadores | Presentar indicadores con periodo, filtros y reglas de calculo identificados. | Media | ACT-02, ACT-04 | AC-02, AC-04, DA-02 | CU-05 |
+| RF-10 | Exportacion | Exportar resultados filtrados y registrar usuario, fecha, reporte y filtros aplicados. | Media | ACT-02, ACT-04 | AC-01, AC-04, RC-03 | CU-05 |
+| RF-11 | Autenticacion estandar | Validar cuenta, credenciales, sesion y estado de usuario antes de operaciones protegidas. | Alta | ACT-01, ACT-02, ACT-03, ACT-04 | AC-01, RC-04 | CU-06 |
+| RF-12 | Autorizacion por roles | Permitir operaciones segun roles configurados, denegando acciones no asignadas. | Alta | ACT-02, ACT-03, ACT-04 | AC-01, AC-04, RC-04 | CU-06 |
+| RF-13 | Auditoria basica | Registrar autenticacion, cambios de estado, accesos a actas y decisiones con actor, fecha, recurso y resultado. | Alta | ACT-04 | AC-01, AC-04, RC-03, RC-04 | CU-06 |
+| RF-14 | Subsanacion | Permitir observaciones, evidencias requeridas, plazo y respuesta versionada. | Alta | ACT-01, ACT-02 | AC-01, AC-04, RC-04 | CU-07 |
+| RF-15 | Alertas en pantalla | Mostrar alertas de estado y acciones requeridas dentro de la plataforma, conservando el estado si el ciudadano no las consulta. | Media | ACT-01, ACT-02, ACT-04 | AC-01, AC-03, AC-04 | CU-07 |
+| RF-16 | OCR con Azure Functions | Enviar actas digitalizadas a Azure Functions para extraer campos configurados, mostrar confianza y exigir validacion humana antes de confirmar datos. | Media | ACT-02, ACT-04 | AC-01, AC-04, RC-04 | CU-08 |
+| RF-17 | Prevencion de duplicidad | Impedir duplicados exactos mediante indice unico `(TipoActa, NumeroActa, Anio)` y alertar coincidencias de titulares/DNI antes de confirmar un acta. | Alta | ACT-02, ACT-04 | AC-01, AC-04, RC-03 | CU-03, CU-08 |
