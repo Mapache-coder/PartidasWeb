@@ -2,6 +2,8 @@
 
 Este documento define fronteras logicas para servicios interoperables y tercerizados. No contiene endpoints, credenciales ni decisiones de proveedor.
 
+Los contratos de datos de OCR y SAT se detallan en [contratos-integracion-datos.md](contratos-integracion-datos.md); este documento conserva las reglas comunes de frontera, autenticación, correlación y errores.
+
 | ID | Sistema externo | Proposito | Datos intercambiados | Responsable interno |
 | :--- | :--- | :--- | :--- | :--- |
 | EXT-01 | RENIEC | Validar identidad y datos minimos. | Identificador, datos minimos, resultado y correlacion. | Acceso. |

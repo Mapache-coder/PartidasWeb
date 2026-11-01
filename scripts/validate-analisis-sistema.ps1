@@ -21,7 +21,10 @@ $architectureFiles = @(
     "enfoque-arquitectonico.md",
     "estilo-arquitectonico.md",
     "almacenamiento-documental.md",
-    "integraciones-externas.md"
+    "integraciones-externas.md",
+    "modelado-base-datos.md",
+    "mapeo-ef-core.md",
+    "contratos-integracion-datos.md"
 )
 $analysisFiles = @(
     "01-actores.md",

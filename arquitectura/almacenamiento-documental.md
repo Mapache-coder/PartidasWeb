@@ -2,6 +2,8 @@
 
 Esta especificacion describe el almacenamiento logico de actas y evidencias del Registro Civil. No fija proveedor ni requiere cambios de codigo.
 
+La persistencia estructurada de expedientes, actas, pagos y auditoria se detalla en [modelado-base-datos.md](modelado-base-datos.md) y su mapeo conceptual en [mapeo-ef-core.md](mapeo-ef-core.md).
+
 | ID | Tipo | Ejemplos | Metadatos minimos | Control |
 | :--- | :--- | :--- | :--- | :--- |
 | ALM-01 | Acta fuente | Imagen o documento digitalizado. | Expediente, tipo, origen, fecha, hash y formato. | Lectura restringida e integridad. |
