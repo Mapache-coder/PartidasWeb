@@ -20,6 +20,18 @@ Sistema web institucional para la gestion, emision y verificacion con firma digi
 
 La arquitectura documentada es descriptiva y no sustituye la implementacion. Las vistas se encuentran en [arquitectura/](arquitectura/).
 
+## Implementacion actual
+
+La primera vertical implementada se encuentra en `PartidasWeb/`: `Data/` contiene `AuditoriaDbContext`, `Models/` las entidades y view models, `Options/` la configuración validada por ambiente, `Services/` los casos de uso y adaptadores externos, y `Controllers/`/`Views/` los flujos de Ciudadano y Mesa de Partes. El tema visual usa Bootstrap 5 y Bootswatch Flatly.
+
+Las claves de OCR y SAT deben configurarse mediante User Secrets, variables de entorno o un proveedor seguro. La aplicación no ejecuta migraciones automáticamente; para aplicar la migración inicial de forma controlada:
+
+```powershell
+dotnet ef database update --project .\PartidasWeb\PartidasWeb.csproj
+```
+
+En entornos no locales se exige una API key externa y se rechaza el sandbox de firma. La prueba automatizada usa SQL Server LocalDB aislado y valida el índice único registral.
+
 ## Metodologia de desarrollo
 
 El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Las especificaciones, el analisis y la arquitectura se gestionan como Markdown; la solucion ASP.NET Core se compila y ejecuta desde Visual Studio o Visual Studio Code.

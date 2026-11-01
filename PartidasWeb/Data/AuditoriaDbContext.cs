@@ -1,0 +1,31 @@
+using Microsoft.EntityFrameworkCore;
+using PartidasWeb.Models;
+
+namespace PartidasWeb.Data;
+
+public sealed class AuditoriaDbContext(DbContextOptions<AuditoriaDbContext> options) : DbContext(options)
+{
+    public DbSet<Expediente> Expedientes => Set<Expediente>();
+    public DbSet<ActaRegistral> ActasRegistrales => Set<ActaRegistral>();
+    public DbSet<PagoSat> PagosSat => Set<PagoSat>();
+    public DbSet<AuditoriaLog> AuditoriaLogs => Set<AuditoriaLog>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema("dbo");
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AuditoriaDbContext).Assembly);
+    }
+}
+
+public sealed class AuditoriaDbContextFactory : Microsoft.EntityFrameworkCore.Design.IDesignTimeDbContextFactory<AuditoriaDbContext>
+{
+    public AuditoriaDbContext CreateDbContext(string[] args)
+    {
+        var connectionString = Environment.GetEnvironmentVariable("AUDITORIADB_MIGRATION_CONNECTION")
+            ?? "Server=(localdb)\\MSSQLLocalDB;Integrated Security=True;Database=PartidasWeb_AuditoriaDB_Design;TrustServerCertificate=True;Encrypt=False";
+        var options = new DbContextOptionsBuilder<AuditoriaDbContext>()
+            .UseSqlServer(connectionString)
+            .Options;
+        return new AuditoriaDbContext(options);
+    }
+}

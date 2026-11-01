@@ -1,0 +1,18 @@
+@model ActaSearchViewModel
+@{
+    ViewData["Title"] = "Buscar acta";
+}
+<h1>Buscar acta registral</h1>
+<p class="text-muted">Consulta una partida de nacimiento, matrimonio o defunción.</p>
+<form asp-action="Buscar" method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="col-md-4"><label asp-for="TipoActa" class="form-label"></label><select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select"><option value="">Seleccione</option></select><span asp-validation-for="TipoActa" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="NumeroActa" class="form-label"></label><input asp-for="NumeroActa" class="form-control" /><span asp-validation-for="NumeroActa" class="text-danger"></span></div>
+    <div class="col-md-4"><label asp-for="Anio" class="form-label"></label><input asp-for="Anio" class="form-control" /><span asp-validation-for="Anio" class="text-danger"></span></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Buscar</button></div>
+</form>
+@if (Model.Results.Count > 0)
+{
+    <section class="mt-4" aria-labelledby="resultados"><h2 id="resultados">Resultados</h2><div class="list-group">@foreach (var result in Model.Results) { <div class="list-group-item d-flex justify-content-between align-items-center"><span>@result.TipoActa · @result.NumeroActa/@result.Anio · @result.TitularPrincipal</span><a class="btn btn-outline-primary" asp-action="Solicitar">Solicitar</a></div> }</div></section>
+}
+@await Html.PartialAsync("_ValidationScriptsPartial")

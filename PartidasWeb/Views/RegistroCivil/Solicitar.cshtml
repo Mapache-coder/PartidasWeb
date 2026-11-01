@@ -1,0 +1,15 @@
+@model CreateExpedienteViewModel
+@{
+    ViewData["Title"] = "Solicitar acta";
+}
+<h1>Solicitar acta</h1>
+<form asp-action="Solicitar" method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="col-md-6"><label asp-for="TipoActa" class="form-label"></label><select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select"></select></div>
+    <div class="col-md-6"><label asp-for="CiudadanoId" class="form-label"></label><input asp-for="CiudadanoId" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="NumeroActa" class="form-label"></label><input asp-for="NumeroActa" class="form-control" /></div>
+    <div class="col-md-6"><label asp-for="Anio" class="form-label"></label><input asp-for="Anio" class="form-control" /></div>
+    <div class="col-md-8"><label asp-for="CorreoContacto" class="form-label"></label><input asp-for="CorreoContacto" class="form-control" /></div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Crear expediente</button></div>
+</form>
+@await Html.PartialAsync("_ValidationScriptsPartial")

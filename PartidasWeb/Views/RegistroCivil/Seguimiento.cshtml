@@ -1,0 +1,6 @@
+@model IReadOnlyCollection<ExpedienteSummaryViewModel>
+@{
+    ViewData["Title"] = "Mis trámites";
+}
+<h1>Mis trámites</h1>
+<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Expediente</th><th>Tipo</th><th>Estado</th><th>Actualizado</th></tr></thead><tbody>@foreach (var item in Model) { <tr><td>@item.NumeroExpediente</td><td>@item.TipoActa</td><td><span class="badge text-bg-info">@item.Estado</span></td><td>@item.FechaActualizacionUtc.ToLocalTime()</td></tr> }</tbody></table></div>

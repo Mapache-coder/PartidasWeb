@@ -1,0 +1,12 @@
+@model OperatorDecisionViewModel
+@{
+    ViewData["Title"] = "Validar expediente";
+}
+<h1>Validar expediente</h1>
+<form asp-action="Validar" method="post">
+    <input asp-for="ExpedienteId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <label asp-for="Decision" class="form-label"></label><select asp-for="Decision" class="form-select"><option value="Aprobar">Aprobar</option><option value="Observar">Observar</option><option value="Rechazar">Rechazar</option></select>
+    <label asp-for="Observacion" class="form-label mt-3"></label><textarea asp-for="Observacion" class="form-control"></textarea>
+    <button class="btn btn-primary mt-3" type="submit">Registrar decisión</button>
+</form>

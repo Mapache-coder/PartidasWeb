@@ -1,0 +1,6 @@
+@model IReadOnlyCollection<OperatorInboxItemViewModel>
+@{
+    ViewData["Title"] = "Bandeja de Mesa de Partes";
+}
+<h1>Bandeja de Mesa de Partes</h1>
+<div class="table-responsive"><table class="table table-hover"><thead><tr><th>Expediente</th><th>Tipo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>@foreach (var item in Model) { <tr><td>@item.NumeroExpediente</td><td>@item.TipoActa</td><td>@item.Estado</td><td><a class="btn btn-sm btn-primary" asp-action="Validar" asp-route-id="@item.ExpedienteId">Revisar</a> <a class="btn btn-sm btn-outline-secondary" asp-action="Ocr" asp-route-id="@item.ExpedienteId">OCR</a></td></tr> }</tbody></table></div>
