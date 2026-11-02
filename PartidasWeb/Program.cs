@@ -11,7 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews(options => options.Filters.Add<AuditActionFilter>());
 builder.Services.AddScoped<AuditActionFilter>();
 builder.Services.AddDbContext<AuditoriaDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("AuditoriaDB")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<MvcWorkflowServices>();
 
 builder.Services.AddOptions<OcrSettings>()
     .Bind(builder.Configuration.GetSection(OcrSettings.SectionName))

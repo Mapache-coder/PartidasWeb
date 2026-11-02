@@ -1,5 +1,8 @@
-@model Guid
+@model DuplicateReviewViewModel
 @{
     ViewData["Title"] = "Revisión de duplicidad";
 }
-<h1>Revisión de duplicidad</h1><p>Expediente: <code>@Model</code></p><div class="alert alert-info">Las coincidencias de titulares o DNI son alertas para revisión.</div>
+<h1>Revisión de duplicidad</h1><p class="text-muted">Expediente: <code>@Model.ExpedienteId</code></p>
+@if (Model.Matches.Count == 0) { <div class="alert alert-info">No hay coincidencias registradas para este expediente.</div> }
+else { <div class="row g-3">@foreach (var match in Model.Matches) { <div class="col-md-6"><article class="card h-100"><div class="card-header d-flex justify-content-between"><span>@match.Origen</span><span class="badge text-bg-warning">Coincidencia</span></div><div class="card-body"><dl class="row mb-0"><dt class="col-sm-5">Tipo</dt><dd class="col-sm-7">@match.TipoActa</dd><dt class="col-sm-5">Número/año</dt><dd class="col-sm-7">@match.NumeroActa / @match.Anio</dd><dt class="col-sm-5">Titular principal</dt><dd class="col-sm-7">@match.TitularPrincipal</dd><dt class="col-sm-5">Titular secundario</dt><dd class="col-sm-7">@(match.TitularSecundario ?? "No registrado")</dd><dt class="col-sm-5">DNI</dt><dd class="col-sm-7">@(match.DniTitularPrincipal ?? "No registrado")</dd></dl></div></article></div> }</div> }
+<form asp-action="Validar" method="post" class="card card-body mt-4"><input asp-for="ExpedienteId" type="hidden" /><label asp-for="Decision" class="form-label">Decisión sobre la coincidencia</label><select asp-for="Decision" class="form-select"><option value="">Seleccione</option><option value="Confirmada">Confirmar duplicidad</option><option value="Descartada">Descartar coincidencia</option></select><button class="btn btn-primary mt-3" type="submit">Registrar decisión</button></form>

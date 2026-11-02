@@ -1,8 +1,39 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model HomeDashboardViewModel
+@{
+    ViewData["Title"] = "Portal de Registro Civil";
 }
+<section class="p-5 mb-4 bg-primary text-white rounded-3 shadow-sm">
+    <div class="container-fluid py-3">
+        <p class="text-uppercase fw-semibold mb-2">Municipalidad Provincial de Huamanga</p>
+        <h1 class="display-5 fw-bold">Sistema de Registro Civil y Mesa de Partes</h1>
+        <p class="lead mb-0">Gestiona solicitudes, actas registrales y expedientes con trazabilidad y atención segura.</p>
+    </div>
+</section>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="h3">Accesos rápidos</h2>
+        <p class="text-muted">Selecciona un servicio para continuar.</p>
+    </div>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <span class="badge text-bg-light">@User.Identity.Name</span>
+    }
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="RegistroCivil" asp-action="Buscar"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">⌕</div><h3 class="h5">Buscar acta</h3><p class="text-muted mb-0">Consulta partidas de nacimiento, matrimonio y defunción.</p></div></a></div>
+    <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="RegistroCivil" asp-action="Solicitar"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">＋</div><h3 class="h5">Solicitar acta</h3><p class="text-muted mb-0">Inicia un expediente y revisa su seguimiento.</p></div></a></div>
+    @if (Model.IsOperator)
+    {
+        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Bandeja"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">☷</div><h3 class="h5">Bandeja de expedientes</h3><p class="text-muted mb-0">Revisa y atiende solicitudes pendientes.</p></div></a></div>
+        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Reportes"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▥</div><h3 class="h5">Reportes</h3><p class="text-muted mb-0">Consulta indicadores operativos autorizados.</p></div></a></div>
+    }
+</div>
+
+<h2 class="h3 mb-3">Resumen del sistema</h2>
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">En revisión</p><p class="display-6 mb-0">@Model.ExpedientesEnRevision</p></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">Actas registradas</p><p class="display-6 mb-0">@Model.ActasRegistradas</p></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">Solicitudes atendidas</p><p class="display-6 mb-0">@Model.SolicitudesAtendidas</p></div></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">Alertas pendientes</p><p class="display-6 mb-0">@Model.AlertasPendientes</p></div></div></div>
 </div>

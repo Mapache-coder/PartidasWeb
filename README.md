@@ -22,7 +22,7 @@ La arquitectura documentada es descriptiva y no sustituye la implementacion. Las
 
 ## Implementacion actual
 
-La primera vertical implementada se encuentra en `PartidasWeb/`: `Data/` contiene `AuditoriaDbContext`, `Models/` las entidades y view models, `Options/` la configuración validada por ambiente, `Services/` los casos de uso y adaptadores externos, y `Controllers/`/`Views/` los flujos de Ciudadano y Mesa de Partes. El tema visual usa Bootstrap 5 y Bootswatch Flatly.
+La primera vertical implementada se encuentra en `PartidasWeb/`: `Data/` contiene `AuditoriaDbContext`, `Models/` las entidades y view models, `Options/` la configuración validada por ambiente, `Services/` los casos de uso y adaptadores externos, y `Controllers/`/`Views/` los flujos de Ciudadano y Mesa de Partes. Las vistas incluyen el dashboard institucional, bandeja filtrable, revisión OCR, duplicidades, reportes, validación y CRUD de actas. El tema visual usa Bootstrap 5 y Bootswatch Flatly.
 
 Las claves de OCR y SAT deben configurarse mediante User Secrets, variables de entorno o un proveedor seguro. La aplicación no ejecuta migraciones automáticamente; para aplicar la migración inicial de forma controlada:
 

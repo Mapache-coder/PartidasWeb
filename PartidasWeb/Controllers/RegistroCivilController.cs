@@ -64,4 +64,63 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows) : Con
 
     [HttpGet]
     public IActionResult Descargar(Guid id) => NotFound();
+
+    [HttpGet]
+    public async Task<IActionResult> Index(TipoActa? tipo, EstadoExpediente? estado, CancellationToken cancellationToken) =>
+        View(new ActaListViewModel { TipoActa = tipo, Estado = estado, Items = await workflows.GetActasAsync(tipo, estado, cancellationToken) });
+
+    [HttpGet]
+    public IActionResult Create() => View(new ActaEditViewModel { Anio = (short)DateTime.UtcNow.Year });
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(ActaEditViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+        var ciudadanoId = User.FindFirst("Dni")?.Value;
+        if (string.IsNullOrWhiteSpace(ciudadanoId))
+            return Forbid();
+        var acta = await workflows.CreateActaAsync(model, ciudadanoId, cancellationToken);
+        return RedirectToAction(nameof(Details), new { id = acta.ActaRegistralId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    {
+        var acta = await workflows.GetActaDetailsAsync(id, true, cancellationToken);
+        return acta is null ? NotFound() : View(new ActaEditViewModel
+        {
+            ActaRegistralId = acta.ActaRegistralId,
+            TipoActa = acta.TipoActa,
+            NumeroActa = acta.NumeroActa,
+            Anio = acta.Anio,
+            TitularPrincipal = acta.TitularPrincipal,
+            TitularSecundario = acta.TitularSecundario,
+            DniTitularPrincipal = acta.DniTitularPrincipal,
+            DniTitularSecundario = acta.DniTitularSecundario,
+            RowVersion = acta.RowVersion
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(ActaEditViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return View(model);
+        if (!await workflows.UpdateActaAsync(model, cancellationToken))
+        {
+            ModelState.AddModelError(string.Empty, "No fue posible actualizar el acta. Puede haber sido modificada o no existir.");
+            return View(model);
+        }
+        return RedirectToAction(nameof(Details), new { id = model.ActaRegistralId });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken)
+    {
+        var acta = await workflows.GetActaDetailsAsync(id, User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador"), cancellationToken);
+        return acta is null ? NotFound() : View(acta);
+    }
 }

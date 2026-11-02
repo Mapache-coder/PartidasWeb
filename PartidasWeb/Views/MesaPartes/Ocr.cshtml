@@ -1,5 +1,7 @@
-@model Guid
+@model OcrReviewViewModel
 @{
     ViewData["Title"] = "Revisión OCR";
 }
-<h1>Revisión OCR</h1><p>Expediente: <code>@Model</code></p><div class="alert alert-warning">El resultado OCR requiere validación humana antes de oficializarse.</div>
+<h1>Revisión OCR</h1><p class="text-muted">Expediente: <code>@Model.ExpedienteId</code></p>
+@if (!string.IsNullOrWhiteSpace(Model.Error)) { <div class="alert alert-danger" role="alert">@Model.Error</div> } else { <div class="alert alert-warning">El resultado OCR requiere validación humana antes de oficializarse.</div> }
+<div class="row g-4"><div class="col-lg-5"><div class="card h-100"><div class="card-header">Previsualización del escaneo</div><div class="card-body text-center">@if (!string.IsNullOrWhiteSpace(Model.PreviewUrl)) { <img src="@Model.PreviewUrl" class="img-fluid rounded" alt="Previsualización del acta escaneada" /> } else { <div class="border rounded p-5 text-muted">Previsualización no disponible</div> }@if (!string.IsNullOrWhiteSpace(Model.SupportImageUrl)) { <p class="mt-3 mb-0"><a href="@Model.SupportImageUrl">Abrir imagen de soporte</a></p> }</div></div></div><div class="col-lg-7"><form asp-action="Validar" method="post" class="card card-body"><input name="ExpedienteId" value="@Model.ExpedienteId" type="hidden" /><h2 class="h5">Campos extraídos</h2>@foreach (var field in Model.Fields) { <div class="mb-3"><label class="form-label" for="ocr-@field.Key">@field.Key</label><input id="ocr-@field.Key" name="Fields[@field.Key]" value="@field.Value" class="form-control" /></div> }<p class="text-muted">Confianza: @(Model.Confianza.HasValue ? $"{Model.Confianza:P0}" : "No disponible") · Estado: @Model.Estado</p><button class="btn btn-primary" type="submit">Confirmar revisión humana</button></form></div></div>

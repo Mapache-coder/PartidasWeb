@@ -1,21 +1,24 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using PartidasWeb.Models;
+using PartidasWeb.Services;
 
 namespace PartidasWeb.Controllers
 {
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
+        private readonly MvcWorkflowServices _workflows;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ILogger<HomeController> logger, MvcWorkflowServices workflows)
         {
             _logger = logger;
+            _workflows = workflows;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            return View();
+            return View(await _workflows.GetDashboardAsync(User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador"), cancellationToken));
         }
 
         public IActionResult Privacy()

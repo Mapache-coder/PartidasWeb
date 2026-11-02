@@ -9,26 +9,36 @@ namespace PartidasWeb.Controllers;
 public sealed class MesaPartesController(MvcWorkflowServices workflows) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Bandeja(CancellationToken cancellationToken) =>
-        View(await workflows.GetOperatorInboxAsync(cancellationToken));
+    public async Task<IActionResult> Bandeja(InboxFilterViewModel filter, CancellationToken cancellationToken)
+    {
+        filter.Items = await workflows.GetOperatorInboxAsync(filter, cancellationToken);
+        return View(filter);
+    }
 
     [HttpGet]
-    public IActionResult Validar(Guid id) => View(new OperatorDecisionViewModel { ExpedienteId = id });
+    [AllowAnonymous]
+    public async Task<IActionResult> Validar(Guid? id, CancellationToken cancellationToken) =>
+        View(await workflows.GetPublicValidationAsync(id, User.Identity?.IsAuthenticated == true && (User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador")), cancellationToken));
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Validar(OperatorDecisionViewModel model) =>
         ModelState.IsValid ? RedirectToAction(nameof(Bandeja)) : View(model);
 
-    [HttpGet]
-    public IActionResult Ocr(Guid id) => View(model: id);
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Observaciones(OperatorObservationViewModel model) =>
+        ModelState.IsValid ? RedirectToAction(nameof(Bandeja)) : View(model);
 
     [HttpGet]
-    public IActionResult Duplicidad(Guid id) => View(model: id);
+    public IActionResult Ocr(Guid id) => View(new OcrReviewViewModel { ExpedienteId = id, Estado = EstadoOcr.Pendiente });
 
     [HttpGet]
-    public IActionResult Reportes() => View();
+    public IActionResult Duplicidad(Guid id) => View(new DuplicateReviewViewModel { ExpedienteId = id });
 
     [HttpGet]
-    public IActionResult Observaciones(Guid id) => View(new OperatorDecisionViewModel { ExpedienteId = id });
+    public async Task<IActionResult> Reportes(CancellationToken cancellationToken) => View(await workflows.GetReportsAsync(cancellationToken));
+
+    [HttpGet]
+    public IActionResult Observaciones(Guid id) => View(new OperatorObservationViewModel { ExpedienteId = id, FechaLimite = DateTime.Today.AddDays(5) });
 }

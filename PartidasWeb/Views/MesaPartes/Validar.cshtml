@@ -1,12 +1,28 @@
-@model OperatorDecisionViewModel
+@model PublicValidationViewModel
 @{
     ViewData["Title"] = "Validar expediente";
 }
-<h1>Validar expediente</h1>
-<form asp-action="Validar" method="post">
-    <input asp-for="ExpedienteId" type="hidden" />
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <label asp-for="Decision" class="form-label"></label><select asp-for="Decision" class="form-select"><option value="Aprobar">Aprobar</option><option value="Observar">Observar</option><option value="Rechazar">Rechazar</option></select>
-    <label asp-for="Observacion" class="form-label mt-3"></label><textarea asp-for="Observacion" class="form-control"></textarea>
-    <button class="btn btn-primary mt-3" type="submit">Registrar decisión</button>
+<h1>Verificar acta y firma</h1>
+<div class="alert alert-info">La consulta pública muestra únicamente el resultado de autenticidad. La decisión operativa requiere rol autorizado.</div>
+<form asp-action="Validar" method="get" class="card card-body mb-4">
+    <div class="mb-3"><label class="form-label" for="codigo-verificacion">Código de verificación</label><input id="codigo-verificacion" name="id" value="@Model.ExpedienteId" class="form-control" placeholder="Identificador de expediente" /></div>
+    <button class="btn btn-outline-primary" type="submit">Consultar autenticidad</button>
 </form>
+@if (Model.Encontrado)
+{
+    <div class="card card-body mb-4"><dl class="row mb-0"><dt class="col-sm-4">Acta</dt><dd class="col-sm-8">@Model.TipoActa · @Model.NumeroActa / @Model.Anio</dd><dt class="col-sm-4">Titular</dt><dd class="col-sm-8">@Model.TitularPrincipal</dd><dt class="col-sm-4">Firma digital</dt><dd class="col-sm-8">@(Model.FirmaValida ? "Válida" : "No validada")</dd></dl></div>
+}
+else if (Model.ExpedienteId.HasValue)
+{
+    <div class="alert alert-warning">No se encontró una acta con el identificador indicado.</div>
+}
+@if (Model.IsInternalReview)
+{
+    <form asp-action="Validar" method="post" class="card card-body">
+        <input name="ExpedienteId" value="@Model.ExpedienteId" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <label asp-for="Decision" class="form-label"></label><select asp-for="Decision" class="form-select"><option value="Aprobar">Aprobar</option><option value="Observar">Observar</option><option value="Rechazar">Rechazar</option></select>
+        <label asp-for="Observacion" class="form-label mt-3"></label><textarea asp-for="Observacion" class="form-control"></textarea>
+        <button class="btn btn-primary mt-3" type="submit">Registrar decisión interna</button>
+    </form>
+}

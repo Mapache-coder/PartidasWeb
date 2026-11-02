@@ -1,6 +1,14 @@
-@model OperatorDecisionViewModel
+@model OperatorObservationViewModel
 @{
     ViewData["Title"] = "Observaciones";
 }
 <h1>Registrar observación</h1>
-<form asp-action="Validar" method="post"><input asp-for="ExpedienteId" type="hidden" /><label asp-for="Observacion" class="form-label"></label><textarea asp-for="Observacion" class="form-control"></textarea><button type="submit" class="btn btn-primary mt-3">Guardar observación</button></form>
+<p class="text-muted">Solicita al ciudadano la subsanación de una inconsistencia documentaria.</p>
+<form asp-action="Observaciones" method="post" class="card card-body">
+    <input asp-for="ExpedienteId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3"><label asp-for="Observacion" class="form-label"></label><textarea asp-for="Observacion" class="form-control" rows="4"></textarea><span asp-validation-for="Observacion" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="FechaLimite" class="form-label"></label><input asp-for="FechaLimite" class="form-control" /><span asp-validation-for="FechaLimite" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="NotaOperativa" class="form-label"></label><textarea asp-for="NotaOperativa" class="form-control" rows="3"></textarea><span asp-validation-for="NotaOperativa" class="text-danger"></span></div>
+    <button type="submit" class="btn btn-primary">Guardar observación</button>
+</form>

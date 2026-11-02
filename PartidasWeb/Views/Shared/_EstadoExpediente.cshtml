@@ -1,2 +1,12 @@
 @model EstadoExpediente
-<span class="badge rounded-pill text-bg-info">@Model</span>
+@{
+    var (cssClass, label) = Model switch
+    {
+        EstadoExpediente.PendientePago => ("text-bg-secondary", "Pendiente"),
+        EstadoExpediente.EnRevision => ("text-bg-primary", "En proceso"),
+        EstadoExpediente.Subsanacion => ("text-bg-warning", "Observado"),
+        EstadoExpediente.Firmado or EstadoExpediente.Entregado => ("text-bg-success", "Aprobado"),
+        _ => ("text-bg-light", Model.ToString())
+    };
+}
+<span class="badge rounded-pill @cssClass">@label</span>
