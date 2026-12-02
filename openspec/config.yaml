@@ -2,24 +2,26 @@ schema: spec-driven
 githubCopilot:
   cloudAgent: false
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  MiPartida Digital V2. Monolito modular ASP.NET Core MVC con .NET 9 y EF Core 9 para una demostración restringida. Un único proyecto web PartidasWeb, Razor Views y Bootstrap 5.
+  Ocho módulos funcionales: Identidad y acceso, Registro civil, Gestión de trámites, Gestión financiera, Certificación y entrega, Comunicaciones, Asistencia inteligente, y Administración y control.
+  Una base de datos física por entorno: SQL Server local y Azure SQL en la demostración. Conservar IdentityDbContext y AuditoriaDbContext con sus historiales existentes. Archivos privados locales o en Azure Blob Storage para la demostración.
+  Usar exclusivamente datos ficticios. SAT y RENIEC son simuladores internos. La aprobación de emisión usa el botón «Firmar documento», en modo SIMULADO y sin valor oficial. El hash de bytes acredita integridad respecto del registro; el OCR no acredita firma. Mailpit local y correo autorizado en Azure. Mantener OCR (RF-16) y exportación de reportes (RF-10) diferidos.
+  La fuente normativa es preparacion-openspec/04-decisiones-aprobadas.md junto con README.md, analisis-de-sistema/ y arquitectura/ reconciliados. Usar la matriz 20 para trazabilidad y el documento 21 para hallazgos y pendientes. Las especificaciones heredadas evolucionan mediante deltas explícitos. Registrar contradicciones y decisiones pendientes sin inventar reglas.
+  Redactar documentación y especificaciones en español; conservar las marcas estructurales exigidas por el esquema y los identificadores existentes.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - "Explicar problema, alcance, exclusiones, impacto y evidencia del estado actual. Identificar RF, RN, HU, CU, RNF y DEC pertinentes según la matriz 20."
+    - "Distinguir capacidades nuevas y modificadas. Explicitar conflictos heredados y decisiones pendientes sin aprobarlos por inferencia."
+  specs:
+    - "Conservar nombres de capacidades y requisitos modificados. En MODIFIED incluir el bloque completo y sus escenarios preservados, ajustando solo el comportamiento afectado."
+    - "Definir escenarios verificables de éxito, alternativas y denegación. Incluir autorización, concurrencia e integridad cuando sean aplicables; enlazar los identificadores normativos pertinentes."
+  design:
+    - "Precisar límites de módulo, controles en servidor, opciones descartadas, evidencia y fallos parciales según el alcance. Justificar cambios físicos o dependencias si se proponen."
+    - "Distinguir hechos comprobados, decisiones técnicas propuestas y decisiones de negocio pendientes."
+  tasks:
+    - "Ordenar en incrementos comprobables por dependencia. Vincular cada bloque con requisitos y criterios de aceptación, y mantener las casillas sin marcar hasta implementar y verificar."
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.

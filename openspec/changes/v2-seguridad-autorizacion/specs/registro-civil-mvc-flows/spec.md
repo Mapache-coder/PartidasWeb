@@ -1,0 +1,174 @@
+# Delta — Flujos MVC de Registro Civil
+
+## MODIFIED Requirements
+
+### Requirement: Presentar navegación institucional responsive
+
+La aplicación SHALL presentar un layout común en español con identidad de MuniHuamanga, Bootstrap 5, tema Flatly, navegación adaptable y enlaces condicionados por autenticación y rol. El acceso público de RF-27 SHALL identificarse como consulta de emisión y usar un lenguaje neutral sobre su resultado.
+
+#### Scenario: Visitante del portal
+
+- **WHEN** una persona no autenticada abre el portal
+- **THEN** ve Inicio, Buscar Acta y Consultar emisión, además de los accesos diferenciados para Ciudadano y Personal Municipal
+
+#### Scenario: Ciudadano autenticado
+
+- **WHEN** el ciudadano abre una vista protegida para la que tiene autorización
+- **THEN** ve navegación hacia búsqueda, solicitudes, seguimiento, alertas y cierre de sesión en una pantalla responsive, junto con su nombre y rol
+
+#### Scenario: Operador autenticado
+
+- **WHEN** un trabajador, firmante o administrador abre el portal
+- **THEN** ve solo enlaces institucionales de su competencia que correspondan a funciones habilitadas, junto con su nombre y rol
+
+#### Scenario: Pantalla pequeña
+
+- **WHEN** la ventana tiene ancho reducido
+- **THEN** la navegación se agrupa en un menú accesible sin ocultar los accesos de autenticación
+
+### Requirement: Gestionar flujo ciudadano
+
+La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. La solicitud ciudadana SHALL respetar la separación entre trámite y escritura del catálogo registral (RF-12, RN-16, RN-19, RN-34).
+
+#### Scenario: Seleccionar perfil ciudadano
+
+- **WHEN** una persona abre el login y selecciona Ciudadano
+- **THEN** ve campos de DNI o identificador ciudadano, contraseña, acceso a registro y recuperación de contraseña
+
+#### Scenario: Buscar y solicitar acta
+
+- **WHEN** el ciudadano selecciona una coincidencia permitida y existe un recorrido de solicitud autorizado que usa el registro existente sin mutar el catálogo
+- **THEN** puede crear un expediente propio pendiente de pago
+
+#### Scenario: Solicitud heredada acoplada al alta registral
+
+- **WHEN** tramitar una solicitud ciudadana mediante el recorrido disponible implica registrar o editar un acta
+- **THEN** la operación informa indisponibilidad sin crear un acta, modificar el catálogo ni dejar un expediente parcial
+
+#### Scenario: Consultar trámite
+
+- **WHEN** el ciudadano autorizado abre el seguimiento de un expediente propio
+- **THEN** accede al estado y a las funciones de seguimiento, avisos y pago habilitadas sobre su expediente
+
+#### Scenario: Descargar documento entregado
+
+- **WHEN** el ciudadano autorizado solicita una emisión propia disponible y el servicio de entrega está habilitado
+- **THEN** el acceso al documento se concede solo después de validar propiedad, disponibilidad e integridad según la capacidad de entrega aplicable
+
+### Requirement: Gestionar flujo del operador
+
+La aplicación SHALL limitar la bandeja, revisión, duplicidad, observación y decisiones del trabajador a sus recursos y etapas autorizadas (RF-12, RN-16). La revisión OCR corresponde a la capacidad diferida RF-16.
+
+#### Scenario: Seleccionar perfil institucional
+
+- **WHEN** una persona selecciona Personal Municipal en el login
+- **THEN** ve campos de usuario institucional, contraseña y un aviso de acceso restringido a personal autorizado
+
+#### Scenario: Validar expediente pagado
+
+- **WHEN** el trabajador autorizado abre un expediente en revisión con asignación vigente y pago confirmado
+- **THEN** accede a documentos, coincidencias y acciones habilitadas según su asignación y etapa
+
+#### Scenario: Revisar OCR
+
+- **WHEN** RF-16 se habilita mediante un cambio posterior y existe un resultado pendiente para una asignación autorizada
+- **THEN** el trabajador puede revisar campos, confianza y fuente antes de confirmar datos registrales
+
+#### Scenario: Solicitar subsanación
+
+- **WHEN** el trabajador autorizado, asignado al expediente y en la etapa vigente, detecta una inconsistencia corregible
+- **THEN** puede registrar la observación mediante el flujo de subsanación habilitado, con plazo, cambio de estado y aviso según la capacidad aplicable
+
+### Requirement: Enforzar autorización y errores de interfaz
+
+La aplicación SHALL verificar en servidor la autenticación, la capacidad específica y el permiso sobre el recurso y su estado antes de cada operación protegida. La aplicación SHALL denegar por defecto y ofrecer errores sin filtrar detalles internos (RF-12, RF-13, RN-16, RN-43, SEG-11).
+
+#### Scenario: Acceso anónimo a login
+
+- **WHEN** una persona no autenticada solicita `/Cuenta/Login`
+- **THEN** recibe el formulario de autenticación sin información sensible ni errores internos
+
+#### Scenario: Login inválido
+
+- **WHEN** se envían credenciales inválidas o un perfil incompatible
+- **THEN** la vista muestra un mensaje genérico, conserva solo el perfil seleccionado y no revela si el usuario existe
+
+#### Scenario: Rol insuficiente
+
+- **WHEN** una cuenta intenta acceder directamente a una acción que excede sus permisos
+- **THEN** el servidor deniega la operación sin mostrar datos ni producir efectos y registra el rechazo
+
+#### Scenario: Recurso propio o asignado
+
+- **WHEN** un ciudadano autorizado consulta su trámite o el perfil institucional competente accede a un recurso con la asignación y etapa exigidas
+- **THEN** el servidor permite únicamente la operación autorizada sobre ese recurso
+
+#### Scenario: Recurso ajeno o asignación sin verificar
+
+- **WHEN** la cuenta solicita un expediente, detalle privado, subsanación o documento ajeno, o la asignación exigida es ajena, vencida o no verificable
+- **THEN** el servidor deniega sin revelar existencia ni contenido del recurso y conserva su estado
+
+#### Scenario: Facultades institucionales separadas
+
+- **WHEN** un trabajador, firmante o administrador accede a una acción que exige una facultad distinta de las que tiene concedidas
+- **THEN** la pertenencia institucional por sí sola no habilita la operación
+
+#### Scenario: Error de validación
+
+- **WHEN** un formulario contiene datos ausentes, inconsistentes o duplicados
+- **THEN** la vista conserva los campos seguros, muestra mensajes claros y no cambia el expediente
+
+#### Scenario: Fallo de integración
+
+- **WHEN** una integración habilitada no responde correctamente
+- **THEN** la vista muestra una alerta de estado, conserva el estado seguro y ofrece solo una acción de reintento autorizada
+
+## ADDED Requirements
+
+### Requirement: Restringir el mantenimiento del catálogo registral
+
+La aplicación SHALL exigir una concesión explícita de mantenimiento al personal autorizado para abrir formularios de alta o edición y guardar cambios en el catálogo. Una escritura SHALL requerir protección antifalsificación y permiso vigente sobre la operación, incluso fuera de la navegación visible (RF-12, PER-21, PER-22).
+
+#### Scenario: Mantenimiento de acta autorizado
+
+- **WHEN** el personal con permiso explícito presenta una operación válida dentro de su alcance, con antifalsificación y versión vigente cuando corresponde
+- **THEN** el servidor permite el alta o edición y registra el resultado de negocio
+
+#### Scenario: Acceso directo al mantenimiento sin permiso
+
+- **WHEN** un usuario anónimo, un ciudadano o un perfil institucional sin concesión accede directamente al alta o edición
+- **THEN** el servidor bloquea formularios y guardados sin leer detalles privados ni mutar el catálogo
+
+#### Scenario: Permiso o versión dejan de ser válidos
+
+- **WHEN** se presenta un guardado después de perder el permiso aplicable o sobre una versión que ya fue modificada
+- **THEN** el servidor rechaza la escritura sin sobrescribir cambios confirmados
+
+#### Scenario: Escritura sin antifalsificación válida
+
+- **WHEN** una cuenta con permiso de mantenimiento envía una escritura sin la protección antifalsificación exigida
+- **THEN** el servidor rechaza la petición antes de cualquier efecto sobre el catálogo
+
+### Requirement: Consultar públicamente evidencia de emisión
+
+La consulta pública SHALL depender de un registro confiable de emisión y usar una respuesta neutral mientras no exista evidencia verificable. El estado OCR, la existencia de un expediente y la existencia de un acta SHALL quedar fuera del criterio de verificación (RF-27, RN-34, CU-14, UI-03).
+
+#### Scenario: Ausencia de fuente o referencia verificable
+
+- **WHEN** falta una fuente confiable de emisiones o se recibe una referencia vacía, inválida, desconocida o heredada sin emisión verificable
+- **THEN** el portal responde «No hay una emisión verificable para esta consulta.» sin confirmar la existencia de actas o expedientes
+
+#### Scenario: OCR validado sin evidencia de emisión
+
+- **WHEN** un acta tiene OCR validado pero carece de emisión verificable
+- **THEN** la consulta usa el mismo resultado neutral y no indica firma válida ni presenta equivalencias con certificación oficial
+
+#### Scenario: Consulta minimizada
+
+- **WHEN** una persona, autenticada o anónima, usa la ruta pública
+- **THEN** la respuesta y los datos de presentación omiten titular, DNI, identificadores internos, resultado OCR y enlaces a archivos privados, sin habilitar decisiones institucionales desde esa consulta
+
+#### Scenario: Búsqueda de existencia expuesta
+
+- **WHEN** una búsqueda pública de existencia ya disponible presenta coincidencias permitidas
+- **THEN** solo devuelve los campos mínimos autorizados, sin reproducir titulares, DNI, PDF ni enlaces privados
