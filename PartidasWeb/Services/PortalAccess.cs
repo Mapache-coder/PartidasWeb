@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using PartidasWeb.Data;
+using System.Security.Claims;
 
 namespace PartidasWeb.Services;
 
@@ -38,6 +40,12 @@ public static class PortalPolicies
             if (user is null)
                 return;
 
+            var profile = context.User.FindFirstValue(CitizenIdentity.ProfileClaim);
+            if (requirement.Name == Ciudadano
+                ? profile != CitizenIdentity.CitizenProfile || !CitizenIdentity.CanUseCitizenAccount(user)
+                : profile != CitizenIdentity.InstitutionalProfile)
+                return;
+
             var roles = await account.GetRolesAsync(user);
             if (requirement.Name == Reportes)
             {
@@ -61,6 +69,18 @@ public static class PortalPolicies
                 (claim.Value == requirement.Name || claim.Value == CatalogoEscritura)))
                 context.Succeed(requirement);
         }
+    }
+}
+
+public sealed class PortalClaimsFactory(UserManager<ApplicationUser> users, RoleManager<IdentityRole> roles,
+    IOptions<IdentityOptions> options) : UserClaimsPrincipalFactory<ApplicationUser, IdentityRole>(users, roles, options)
+{
+    protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
+    {
+        var identity = await base.GenerateClaimsAsync(user);
+        foreach (var claim in identity.FindAll(CitizenIdentity.ProfileClaim).ToArray())
+            identity.RemoveClaim(claim);
+        return identity;
     }
 }
 

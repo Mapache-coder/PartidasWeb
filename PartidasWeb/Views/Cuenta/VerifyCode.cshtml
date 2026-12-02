@@ -1,0 +1,23 @@
+@model CitizenOtpViewModel
+@{
+    ViewData["Title"] = "Verificar acceso ciudadano";
+}
+<h1 class="h3">Verificar acceso ciudadano</h1>
+@if (ViewData["Status"] is string status)
+{
+    <p role="status">@status</p>
+}
+<form asp-action="VerifyCode" method="post" class="mb-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <input type="hidden" name="Context" value="@Model.Context" />
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label"></label>
+        <input name="Code" id="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+    </div>
+    <button type="submit" class="btn btn-primary">Verificar código</button>
+</form>
+<form asp-action="ResendCode" method="post">
+    <input type="hidden" name="Context" value="@Model.Context" />
+    <button type="submit" class="btn btn-outline-secondary">Reenviar código</button>
+    <a asp-action="Login" class="btn btn-link">Volver al acceso</a>
+</form>

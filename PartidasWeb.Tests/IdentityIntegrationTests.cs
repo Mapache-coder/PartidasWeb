@@ -12,7 +12,7 @@ namespace PartidasWeb.Tests;
 public sealed class IdentityIntegrationTests
 {
     [Fact]
-    public async Task CitizenCanSignInAndInvalidPasswordIsRejected()
+    public async Task PasswordCheckAcceptsOnlyValidCredentialsAndDoesNotIssueTheApplicationCookie()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -23,7 +23,7 @@ public sealed class IdentityIntegrationTests
         services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                options.Password.RequiredLength = 8;
+                options.Password.RequiredLength = 12;
                 options.Password.RequireDigit = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireLowercase = true;
@@ -41,16 +41,17 @@ public sealed class IdentityIntegrationTests
         await roleManager.CreateAsync(new IdentityRole(ApplicationRoles.Ciudadano));
         var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
         var user = new ApplicationUser { UserName = "70000000", Email = "ciudadano@example.test", Dni = "70000000" };
-        Assert.True((await userManager.CreateAsync(user, "Seguro!123")).Succeeded);
+        Assert.True((await userManager.CreateAsync(user, "Ficticio!123")).Succeeded);
         Assert.True((await userManager.AddToRoleAsync(user, ApplicationRoles.Ciudadano)).Succeeded);
 
         var httpContext = new DefaultHttpContext { RequestServices = provider };
         provider.GetRequiredService<IHttpContextAccessor>().HttpContext = httpContext;
         var signInManager = provider.GetRequiredService<SignInManager<ApplicationUser>>();
-        var valid = await signInManager.PasswordSignInAsync(user, "Seguro!123", false, false);
-        var invalid = await signInManager.PasswordSignInAsync(user, "Incorrecta!123", false, false);
+        var valid = await signInManager.CheckPasswordSignInAsync(user, "Ficticio!123", lockoutOnFailure: true);
+        var invalid = await signInManager.CheckPasswordSignInAsync(user, "Incorrecta!123", lockoutOnFailure: true);
 
         Assert.True(valid.Succeeded);
         Assert.False(invalid.Succeeded);
+        Assert.False(httpContext.Response.Headers.ContainsKey("Set-Cookie"));
     }
 }

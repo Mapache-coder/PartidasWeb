@@ -28,6 +28,9 @@ public sealed class OcrService(HttpClient client, IOptions<OcrSettings> options,
 {
     public async Task<IntegrationResult<OcrExtraction>> ExtractAsync(Stream document, string fileName, Guid correlationId, CancellationToken cancellationToken = default)
     {
+        if (!options.Value.Enabled)
+            return new(false, null, "OCR_DESHABILITADO");
+
         using var content = new MultipartFormDataContent();
         content.Add(new StreamContent(document), "document", fileName);
         using var request = new HttpRequestMessage(HttpMethod.Post, string.Empty) { Content = content };
@@ -66,6 +69,9 @@ public sealed class SatPaymentService(HttpClient client, IOptions<SatPaymentSett
 {
     public async Task<IntegrationResult<PaymentStatus>> GetStatusAsync(string idempotencyKey, Guid correlationId, CancellationToken cancellationToken = default)
     {
+        if (!options.Value.Enabled)
+            return new(false, null, "SAT_DESHABILITADO", true);
+
         using var request = new HttpRequestMessage(HttpMethod.Get, $"payments/{Uri.EscapeDataString(idempotencyKey)}");
         request.Headers.Add("X-Correlation-Id", correlationId.ToString());
         request.Headers.Add("X-Merchant-Id", options.Value.MerchantId);

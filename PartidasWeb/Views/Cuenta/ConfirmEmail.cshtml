@@ -1,0 +1,9 @@
+@model AccountLinkViewModel
+@{
+    ViewData["Title"] = "Confirmar correo";
+}
+<h1 class="h3">Confirmar correo</h1>
+<form asp-action="ConfirmEmail" method="post">
+    @await Html.PartialAsync("_AccountLinkToken", Model)
+    <button type="submit" class="btn btn-primary">Confirmar mi correo</button>
+</form>

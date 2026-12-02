@@ -1,31 +1,47 @@
 using System.Net;
+using System.Collections.Concurrent;
+using System.Net.Http.Json;
+using System.Diagnostics;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using PartidasWeb.Controllers;
 using PartidasWeb.Data;
 using PartidasWeb.Filters;
 using PartidasWeb.Models;
 using PartidasWeb.Services;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace PartidasWeb.Tests;
 
 public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.Portal>
 {
     private readonly Portal portal;
+    private readonly ITestOutputHelper output;
 
-    public SecurityWorkflowTests(Portal portal) => this.portal = portal;
+    public SecurityWorkflowTests(Portal portal, ITestOutputHelper output)
+    {
+        this.portal = portal;
+        this.output = output;
+    }
 
     [Fact]
     public async Task CatalogRequiresLivePermissionAndRejectsStaleOrUnprotectedWrites()
@@ -228,16 +244,631 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.DoesNotContain("fixture sensible", diagnostic);
     }
 
+    [Fact]
+    public async Task CitizenRegistrationRequiresMatchingFixtureAndConfirmationBeforeOtp()
+    {
+        using var browser = portal.Client();
+        const string dni = "99999991";
+        const string email = "alta@example.test";
+        var form = await Portal.ReadFormAsync(browser, "/Cuenta/Register");
+        var registration = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Portal.Token(form), ["Dni"] = dni, ["FechaEmision"] = "2020-01-16",
+            ["Email"] = email, ["NombreCompleto"] = "Persona ficticia", ["Password"] = Portal.Password,
+            ["ConfirmPassword"] = Portal.Password, ["Role"] = ApplicationRoles.Administrador
+        };
+        using (var invalid = await Portal.PostAsync(browser, "/Cuenta/Register", registration))
+            Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.ConfirmEmail));
+        registration["FechaEmision"] = "2020-01-15";
+        registration["Dni"] = "99999999";
+        using (var unknown = await Portal.PostAsync(browser, "/Cuenta/Register", registration))
+            Assert.Equal(HttpStatusCode.OK, unknown.StatusCode);
+        registration["Dni"] = dni;
+        registration["Password"] = registration["ConfirmPassword"] = "corta!234";
+        using (var weak = await Portal.PostAsync(browser, "/Cuenta/Register", registration))
+            Assert.Equal(HttpStatusCode.OK, weak.StatusCode);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.ConfirmEmail));
+        registration["Password"] = registration["ConfirmPassword"] = Portal.Password;
+        using (var created = await Portal.PostAsync(browser, "/Cuenta/Register", registration))
+            Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        Assert.Equal([ApplicationRoles.Ciudadano], await portal.RolesOfAsync(dni));
+
+        using var pending = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+        Assert.Contains("No se pudo validar", WebUtility.HtmlDecode(await pending.Content.ReadAsStringAsync()));
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.Login));
+
+        var link = portal.MailFor(email, IdentityChallengePurpose.ConfirmEmail);
+        using var otherBrowser = portal.Client();
+        using var bad = await PostLinkAsync(otherBrowser, link, altered: true);
+        Assert.Equal(HttpStatusCode.Redirect, bad.StatusCode);
+        Assert.False(await portal.EmailConfirmedAsync(dni));
+        using var confirmed = await PostLinkAsync(otherBrowser, link);
+        Assert.Equal(HttpStatusCode.Redirect, confirmed.StatusCode);
+        Assert.False(confirmed.Headers.Contains("Set-Cookie"));
+        Assert.True(await portal.EmailConfirmedAsync(dni));
+        using var repeated = await PostLinkAsync(otherBrowser, link);
+        Assert.Equal(confirmed.Headers.Location, repeated.Headers.Location);
+        Assert.Contains(await portal.AuditAsync(), row => row.Operacion == "Cuenta.ConfirmEmail" &&
+            row.Resultado == ResultadoAuditoria.Rechazo);
+
+        using var institutional = await portal.StartLoginAsync(browser, dni, LoginProfile.PersonalMunicipal);
+        Assert.Equal(HttpStatusCode.OK, institutional.StatusCode);
+    }
+
+    [Fact]
+    public async Task OtpRequiresAValidPostPreservesLocalReturnAndAllowsOnlyOneConsumption()
+    {
+        using var browser = portal.Client();
+        const string dni = "80000004";
+        using var first = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano, "https://example.test/external");
+        var page = await first.Content.ReadAsStringAsync();
+        var code = portal.MailFor(dni + "@example.test", IdentityChallengePurpose.Login);
+        Assert.Matches("^[0-9]{6}$", code);
+        Assert.False(first.Headers.Contains("Set-Cookie"));
+        using var protectedPage = await browser.GetAsync("/RegistroCivil/Solicitar");
+        Assert.Equal("/Cuenta/Login", protectedPage.Headers.Location?.AbsolutePath);
+        using var legacy = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        {
+            BaseAddress = browser.BaseAddress
+        };
+        legacy.DefaultRequestHeaders.Add("Cookie", await portal.LegacyCookieAsync(dni));
+        using var legacyDenied = await legacy.GetAsync("/RegistroCivil/Solicitar");
+        Assert.Equal(HttpStatusCode.Redirect, legacyDenied.StatusCode);
+        Assert.Contains(legacyDenied.Headers.Location?.AbsolutePath, new[] { "/Cuenta/Login", "/Cuenta/AccesoDenegado" });
+        using var noAntiforgery = await Portal.PostAsync(browser, "/Cuenta/VerifyCode",
+            new() { ["Context"] = Portal.Field(page, "Context"), ["Code"] = code });
+        Assert.Equal(HttpStatusCode.BadRequest, noAntiforgery.StatusCode);
+
+        using var second = portal.Client();
+        using var parallel = await portal.StartLoginAsync(second, dni, LoginProfile.Ciudadano, "/RegistroCivil/Solicitar");
+        var parallelPage = await parallel.Content.ReadAsStringAsync();
+        Assert.Equal(code, portal.MailFor(dni + "@example.test", IdentityChallengePurpose.Login));
+        using var rejectedResend = await ResendCodeAsync(second, parallelPage);
+        Assert.Equal(code, portal.MailFor(dni + "@example.test", IdentityChallengePurpose.Login));
+        using var success = await Portal.VerifyAsync(second, parallelPage, code);
+        Assert.Equal("/RegistroCivil/Solicitar", success.Headers.Location?.OriginalString);
+        using var replay = await Portal.VerifyAsync(browser, page, code);
+        Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
+        Assert.False(replay.Headers.Contains("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task OtpExpiryRotationAndUncertainDeliveryPreserveAttemptBudget()
+    {
+        using var browser = portal.Client();
+        const string dni = "80000005";
+        var email = dni + "@example.test";
+        portal.FailNextMail();
+        using var initial = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+        var page = await initial.Content.ReadAsStringAsync();
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.Login));
+        using var early = await ResendCodeAsync(browser, page);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.Login));
+        portal.Clock.Advance(TimeSpan.FromSeconds(60));
+        using var resend = await ResendCodeAsync(browser, page);
+        page = await resend.Content.ReadAsStringAsync();
+        var previous = portal.MailFor(email, IdentityChallengePurpose.Login);
+        portal.Clock.Advance(TimeSpan.FromMinutes(5));
+        using var expired = await Portal.VerifyAsync(browser, page, previous);
+        Assert.Equal(HttpStatusCode.OK, expired.StatusCode);
+        using var newPasswordCheck = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+        using var replacement = await ResendCodeAsync(browser, await newPasswordCheck.Content.ReadAsStringAsync());
+        page = await replacement.Content.ReadAsStringAsync();
+        var current = portal.MailFor(email, IdentityChallengePurpose.Login);
+        Assert.NotEqual(previous, current);
+        for (var index = 0; index < 5; index++)
+        {
+            using var wrong = await Portal.VerifyAsync(browser, page, previous);
+            Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        }
+        using var exhausted = await Portal.VerifyAsync(browser, page, current);
+        Assert.Equal(HttpStatusCode.OK, exhausted.StatusCode);
+        using var again = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+        Assert.Contains("No se pudo validar", WebUtility.HtmlDecode(await again.Content.ReadAsStringAsync()));
+        portal.Clock.Advance(TimeSpan.FromSeconds(899));
+        using var stillBlocked = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+        Assert.Contains("No se pudo validar", WebUtility.HtmlDecode(await stillBlocked.Content.ReadAsStringAsync()));
+        portal.Clock.Advance(TimeSpan.FromSeconds(1));
+        using var oldContext = await ResendCodeAsync(browser, page);
+        Assert.Equal(current, portal.MailFor(email, IdentityChallengePurpose.Login));
+        using var invalidPassword = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano, password: "Incorrecta!123");
+        Assert.Contains("No se pudo validar", WebUtility.HtmlDecode(await invalidPassword.Content.ReadAsStringAsync()));
+        using var reopened = await portal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+        var reopenedPage = await reopened.Content.ReadAsStringAsync();
+        Assert.NotEqual(Portal.Field(page, "Context"), Portal.Field(reopenedPage, "Context"));
+        using var successful = await Portal.VerifyAsync(browser, reopenedPage, portal.MailFor(email, IdentityChallengePurpose.Login));
+        Assert.Equal(HttpStatusCode.Redirect, successful.StatusCode);
+        var audit = await portal.AuditAsync();
+        var mail = Assert.Single(audit, row => row.Operacion == "M06.Login" && row.CodigoError == "SMTP_ENTREGA_INCIERTA");
+        Assert.Contains(audit, row => row.CorrelationId == mail.CorrelationId && row.Operacion == "Cuenta.Login" &&
+            row.Resultado == ResultadoAuditoria.Pendiente);
+        Assert.All(audit, row => Assert.DoesNotContain(current, $"{row.Operacion} {row.ActorId} {row.Recurso} {row.CodigoError}"));
+    }
+
+    [Fact]
+    public async Task PasswordRecoveryUsesGenericResponseAndRevokesCookieOnNextProtectedRequest()
+    {
+        const string dni = "80000006";
+        var email = dni + "@example.test";
+        using var prior = await portal.SignInAsync(dni, LoginProfile.Ciudadano);
+        using var formBrowser = portal.Client();
+        var form = await Portal.ReadFormAsync(formBrowser, "/Cuenta/ForgotPassword");
+        var fields = new Dictionary<string, string> { ["__RequestVerificationToken"] = Portal.Token(form), ["Email"] = email };
+        portal.FailNextMail();
+        using var unsuccessful = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.ResetPassword));
+        using var stillValid = await prior.GetAsync("/RegistroCivil/Seguimiento");
+        Assert.Equal(HttpStatusCode.NotFound, stillValid.StatusCode); // No legacy ownership claim on this fixture.
+        using var beforeInterval = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.ResetPassword));
+        portal.Clock.Advance(TimeSpan.FromSeconds(60));
+        using var requested = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
+        fields["Email"] = "ausente@example.test";
+        using var absent = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
+        Assert.Equal(await requested.Content.ReadAsStringAsync(), await absent.Content.ReadAsStringAsync());
+        Assert.False(portal.HasMail(fields["Email"], IdentityChallengePurpose.ResetPassword));
+
+        var expiredLink = portal.MailFor(email, IdentityChallengePurpose.ResetPassword);
+        portal.Clock.Advance(TimeSpan.FromMinutes(30));
+        using var expired = await PostLinkAsync(formBrowser, expiredLink, password: "ExpiradaFicticia!345");
+        using var stillAuthorized = await prior.GetAsync("/RegistroCivil/Seguimiento");
+        Assert.Equal(HttpStatusCode.NotFound, stillAuthorized.StatusCode);
+        fields["Email"] = email;
+        using var reissued = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
+        var link = portal.MailFor(email, IdentityChallengePurpose.ResetPassword);
+        Assert.NotEqual(expiredLink, link);
+        const string newPassword = "OtraFicticia!345";
+        using var weak = await PostLinkAsync(formBrowser, link, password: "debil!123");
+        Assert.Equal(HttpStatusCode.OK, weak.StatusCode);
+        using var changed = await PostLinkAsync(formBrowser, link, password: newPassword);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        using var revoked = await prior.GetAsync("/RegistroCivil/Solicitar");
+        Assert.Equal("/Cuenta/Login", revoked.Headers.Location?.AbsolutePath);
+        using var reused = await PostLinkAsync(formBrowser, link, password: "CambioFicticio!456");
+        Assert.Equal(HttpStatusCode.OK, reused.StatusCode);
+        using var newLogin = await portal.StartLoginAsync(formBrowser, dni, LoginProfile.Ciudadano, password: newPassword);
+        Assert.Contains("Código de verificación", WebUtility.HtmlDecode(await newLogin.Content.ReadAsStringAsync()));
+    }
+
+    [Fact]
+    public async Task ConfirmationFailureAndResendKeepGenericResponseAndRotateTheLink()
+    {
+        const string dni = "99999992";
+        const string email = "alta-alternativa@example.test";
+        using var browser = portal.Client();
+        var form = await Portal.ReadFormAsync(browser, "/Cuenta/Register");
+        portal.FailNextMail();
+        using var created = await Portal.PostAsync(browser, "/Cuenta/Register", new()
+        {
+            ["__RequestVerificationToken"] = Portal.Token(form), ["Dni"] = dni, ["FechaEmision"] = "2021-02-16",
+            ["Email"] = email, ["NombreCompleto"] = "Otra persona ficticia", ["Password"] = Portal.Password,
+            ["ConfirmPassword"] = Portal.Password
+        });
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.ConfirmEmail));
+        Assert.False(await portal.EmailConfirmedAsync(dni));
+        form = await Portal.ReadFormAsync(browser, "/Cuenta/ResendConfirmation");
+        var request = new Dictionary<string, string> { ["__RequestVerificationToken"] = Portal.Token(form), ["Email"] = email };
+        using var early = await portal.PostPublicMailAsync(browser, "/Cuenta/ResendConfirmation", request);
+        Assert.False(portal.HasMail(email, IdentityChallengePurpose.ConfirmEmail));
+        portal.Clock.Advance(TimeSpan.FromSeconds(60));
+        using var first = await portal.PostPublicMailAsync(browser, "/Cuenta/ResendConfirmation", request);
+        var replaced = portal.MailFor(email, IdentityChallengePurpose.ConfirmEmail);
+        request["Email"] = "ausente@example.test";
+        using var absent = await portal.PostPublicMailAsync(browser, "/Cuenta/ResendConfirmation", request);
+        Assert.Equal(first.Headers.Location, absent.Headers.Location);
+        request["Email"] = email;
+        portal.Clock.Advance(TimeSpan.FromSeconds(60));
+        using var second = await portal.PostPublicMailAsync(browser, "/Cuenta/ResendConfirmation", request);
+        var expired = portal.MailFor(email, IdentityChallengePurpose.ConfirmEmail);
+        Assert.NotEqual(replaced, expired);
+        using var wrongPurpose = await PostLinkAsync(browser, expired.Replace("/ConfirmEmail", "/ResetPassword"),
+            password: "NuevaFicticia!123");
+        Assert.False(await portal.EmailConfirmedAsync(dni));
+        using var old = await PostLinkAsync(browser, replaced);
+        Assert.False(await portal.EmailConfirmedAsync(dni));
+
+        portal.Clock.Advance(TimeSpan.FromHours(24));
+        using var tooLate = await PostLinkAsync(browser, expired);
+        Assert.False(await portal.EmailConfirmedAsync(dni));
+    }
+
+    [Fact]
+    public async Task CitizenIdleBoundaryIgnoresAutomaticDeniedPublicAndStaticRequestsAndRequiresNewOtp()
+    {
+        var cookies = new CookieContainer();
+        using var browser = await portal.SignInAsync("80000001", LoginProfile.Ciudadano, cookies);
+        var original = cookies.GetCookieHeader(browser.BaseAddress!);
+        portal.Clock.Advance(TimeSpan.FromSeconds(3599));
+        using var automatic = await browser.GetAsync("/RegistroCivil/Alertas");
+        Assert.Equal(HttpStatusCode.OK, automatic.StatusCode);
+        using var unrelated = await NavigateAsync(browser, "/MesaPartes/Validar");
+        Assert.Equal(HttpStatusCode.OK, unrelated.StatusCode);
+        using var asset = await NavigateAsync(browser, "/fixture.css");
+        Assert.Equal(HttpStatusCode.OK, asset.StatusCode);
+        using var unauthorized = await NavigateAsync(browser, "/RegistroCivil/Seguimiento?Id=" + Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.NotFound, unauthorized.StatusCode);
+        portal.Clock.Advance(TimeSpan.FromSeconds(1));
+        using var expired = await browser.GetAsync("/RegistroCivil/Alertas");
+        Assert.Equal("/Cuenta/Login", expired.Headers.Location?.AbsolutePath);
+        using var replay = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+        {
+            BaseAddress = browser.BaseAddress
+        };
+        replay.DefaultRequestHeaders.Add("Cookie", original);
+        using var denied = await NavigateAsync(replay, "/RegistroCivil/Alertas");
+        Assert.Equal("/Cuenta/Login", denied.Headers.Location?.AbsolutePath);
+
+        using var login = await portal.StartLoginAsync(browser, "80000001", LoginProfile.Ciudadano);
+        using var beforeOtp = await browser.GetAsync("/RegistroCivil/Alertas");
+        Assert.Equal("/Cuenta/Login", beforeOtp.Headers.Location?.AbsolutePath);
+        using var verified = await Portal.VerifyAsync(browser, await login.Content.ReadAsStringAsync(),
+            portal.MailFor("80000001@example.test", IdentityChallengePurpose.Login));
+        Assert.Equal(HttpStatusCode.Redirect, verified.StatusCode);
+        using var active = await browser.GetAsync("/RegistroCivil/Alertas");
+        Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+    }
+
+    [Fact]
+    public async Task InteractiveCitizenActivityRenewsOnlyTheCurrentSession()
+    {
+        using var current = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
+        using var sibling = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
+        using var staff = await portal.SignInAsync("operador", LoginProfile.PersonalMunicipal);
+        portal.Clock.Advance(TimeSpan.FromSeconds(3599));
+        var simultaneous = await Task.WhenAll(NavigateAsync(current, "/RegistroCivil/Alertas"),
+            NavigateAsync(current, "/RegistroCivil/Alertas"));
+        foreach (var response in simultaneous)
+        {
+            using (response)
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        portal.Clock.Advance(TimeSpan.FromSeconds(1));
+        using var eligible = await current.GetAsync("/RegistroCivil/Alertas");
+        using var expired = await sibling.GetAsync("/RegistroCivil/Alertas");
+        using var institutional = await staff.GetAsync("/MesaPartes/Bandeja");
+        Assert.Equal(HttpStatusCode.OK, eligible.StatusCode);
+        Assert.Equal("/Cuenta/Login", expired.Headers.Location?.AbsolutePath);
+        Assert.Equal(HttpStatusCode.OK, institutional.StatusCode);
+        portal.Clock.Advance(TimeSpan.FromSeconds(3599));
+        using var expiredAfterRenewal = await current.GetAsync("/RegistroCivil/Alertas");
+        Assert.Equal("/Cuenta/Login", expiredAfterRenewal.Headers.Location?.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task CitizenCookieKeepsItsIdleDeadlineAcrossHostRestarts()
+    {
+        var restarted = new Portal();
+        try
+        {
+            await restarted.InitializeAsync();
+            var cookies = new CookieContainer();
+            using var initial = await restarted.SignInAsync("80000002", LoginProfile.Ciudadano, cookies);
+            var original = cookies.GetCookieHeader(initial.BaseAddress!);
+            restarted.Clock.Advance(TimeSpan.FromSeconds(3599));
+            await restarted.RestartAsync();
+            using var continued = restarted.Client(cookies);
+            using var active = await continued.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+            restarted.Clock.Advance(TimeSpan.FromSeconds(1));
+            using var expired = await continued.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal("/Cuenta/Login", expired.Headers.Location?.AbsolutePath);
+            await restarted.RestartAsync();
+            using var replay = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            {
+                BaseAddress = restarted.Address
+            };
+            replay.DefaultRequestHeaders.Add("Cookie", original);
+            using var denied = await replay.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal("/Cuenta/Login", denied.Headers.Location?.AbsolutePath);
+        }
+        finally
+        {
+            await restarted.DisposeAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData("/Cuenta/ForgotPassword", "80000001", "80000007")]
+    [InlineData("/Cuenta/ResendConfirmation", "80000007", "80000001")]
+    public async Task PublicMailResponsesFinishWhileSmtpIsHeldAndAreEquivalent(string route, string eligible, string ineligible)
+    {
+        using var browser = portal.Client();
+        var form = await Portal.ReadFormAsync(browser, route);
+        var operation = "M06." + route.Split('/')[^1];
+        foreach (var outcome in new[] { IdentityMailResult.Accepted, IdentityMailResult.Failed, IdentityMailResult.Uncertain })
+        {
+            var baseline = (await portal.AuditAsync()).Where(row => row.Operacion == operation)
+                .Select(row => row.CorrelationId).ToHashSet();
+            var entering = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource<IdentityMailResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            portal.ControlMail(async cancellation =>
+            {
+                entering.TrySetResult();
+                return await release.Task.WaitAsync(cancellation);
+            });
+            var elapsed = new List<long>();
+            try
+            {
+                var waiting = PostMeasuredAsync(eligible + "@example.test");
+                await entering.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                using var eligibleResponse = await waiting.WaitAsync(TimeSpan.FromSeconds(3));
+                foreach (var email in new[] { "sin-cuenta@example.test", ineligible + "@example.test", eligible + "@example.test" })
+                {
+                    using var other = await PostMeasuredAsync(email).WaitAsync(TimeSpan.FromSeconds(3));
+                    Assert.Equal(eligibleResponse.StatusCode, other.StatusCode);
+                    Assert.Equal(eligibleResponse.Headers.Location, other.Headers.Location);
+                    Assert.Equal(eligibleResponse.Headers.CacheControl?.ToString(), other.Headers.CacheControl?.ToString());
+                    Assert.False(eligibleResponse.Headers.Contains("Set-Cookie"));
+                    Assert.False(other.Headers.Contains("Set-Cookie"));
+                    Assert.Equal(eligibleResponse.Content.Headers.ContentType?.ToString(), other.Content.Headers.ContentType?.ToString());
+                    Assert.Equal(await eligibleResponse.Content.ReadAsStringAsync(), await other.Content.ReadAsStringAsync());
+                }
+                Assert.False(release.Task.IsCompleted);
+                output.WriteLine("{0} {1} — HTTP completado antes de liberar SMTP ({2} ms)", route, outcome, string.Join(", ", elapsed));
+            }
+            finally
+            {
+                release.TrySetResult(outcome);
+                portal.ControlMail(null);
+            }
+
+            await portal.WaitForAuditAsync(rows => rows.Count(row => row.Operacion == operation) >= baseline.Count + 4);
+            var rows = await portal.AuditAsync();
+            var audit = rows.Where(row => row.Operacion == operation &&
+                !baseline.Contains(row.CorrelationId)).ToArray();
+            var expected = outcome switch
+            {
+                IdentityMailResult.Accepted => "SMTP_ACEPTADO",
+                IdentityMailResult.Failed => "SMTP_RECHAZADO",
+                _ => "SMTP_ENTREGA_INCIERTA"
+            };
+            Assert.Single(audit, row => row.CodigoError == expected);
+            Assert.Equal(3, audit.Count(row => row.CodigoError == "ENVIO_OMITIDO"));
+            var identityOperation = "Cuenta." + route.Split('/')[^1];
+            Assert.All(audit, mail => Assert.Contains(rows, identity => identity.CorrelationId == mail.CorrelationId &&
+                identity.Operacion == identityOperation && identity.Resultado == ResultadoAuditoria.Pendiente));
+            portal.Clock.Advance(TimeSpan.FromSeconds(60));
+
+            async Task<HttpResponseMessage> PostMeasuredAsync(string email)
+            {
+                var start = Stopwatch.StartNew();
+                var response = await Portal.PostAsync(browser, route,
+                    new() { ["__RequestVerificationToken"] = Portal.Token(form), ["Email"] = email });
+                elapsed.Add(start.ElapsedMilliseconds);
+                return response;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task IdentityAndMailAuditsCaptureDecisionsAndKeepSecretsOutEvenWhenAuditStorageFails()
+    {
+        var fixture = new Portal();
+        try
+        {
+            await fixture.InitializeAsync();
+            using var citizen = fixture.Client();
+            using var visitor = fixture.Client();
+            const string name = "Ficticia Marcador Auditoria";
+            const string email = "marcador-auditoria@example.test";
+            const string password = "MarcadorFicticio!754A";
+            const string newPassword = "MarcadorRecuperado!963B";
+            const string smtpUser = "smtp-marcador-ficticio";
+            const string smtpPassword = "smtp-secreto-ficticio-audit";
+            const string dni = "99999991";
+            var form = await Portal.ReadFormAsync(citizen, "/Cuenta/Register");
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = Portal.Token(form), ["Dni"] = dni, ["FechaEmision"] = "2020-01-01",
+                ["Email"] = email, ["NombreCompleto"] = name, ["Password"] = password, ["ConfirmPassword"] = password
+            };
+            using var badRegistration = await Portal.PostAsync(citizen, "/Cuenta/Register", fields);
+            Assert.Equal(HttpStatusCode.OK, badRegistration.StatusCode);
+            fields["FechaEmision"] = "2020-01-15";
+            using var registration = await Portal.PostAsync(citizen, "/Cuenta/Register", fields);
+            Assert.Equal(HttpStatusCode.Redirect, registration.StatusCode);
+            var confirmation = fixture.MailFor(email, IdentityChallengePurpose.ConfirmEmail);
+            using var invalidConfirmation = await PostLinkAsync(visitor, confirmation, altered: true);
+            using var validConfirmation = await PostLinkAsync(visitor, confirmation);
+            Assert.True(await fixture.EmailConfirmedAsync(dni));
+
+            using var initial = await fixture.StartLoginAsync(citizen, dni, LoginProfile.Ciudadano, password: password);
+            var initialPage = await initial.Content.ReadAsStringAsync();
+            var firstCode = fixture.MailFor(email, IdentityChallengePurpose.Login);
+            var wrong = firstCode == "000000" ? "111111" : "000000";
+            fixture.FailNextAuditFor("Cuenta.VerifyCode");
+            using var denied = await Portal.VerifyAsync(citizen, initialPage, wrong);
+            Assert.False(denied.Headers.Contains("Set-Cookie"));
+            using var stillDenied = await citizen.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal("/Cuenta/Login", stillDenied.Headers.Location?.AbsolutePath);
+            for (var attempt = 1; attempt < 5; attempt++)
+            {
+                using var invalid = await Portal.VerifyAsync(citizen, initialPage, wrong);
+                Assert.False(invalid.Headers.Contains("Set-Cookie"));
+            }
+            fixture.Clock.Advance(TimeSpan.FromMinutes(15));
+            using var retry = await fixture.StartLoginAsync(citizen, dni, LoginProfile.Ciudadano, password: password);
+            var nextCode = fixture.MailFor(email, IdentityChallengePurpose.Login);
+            using var signed = await Portal.VerifyAsync(citizen, await retry.Content.ReadAsStringAsync(), nextCode);
+            Assert.Equal(HttpStatusCode.Redirect, signed.StatusCode);
+            fixture.Clock.Advance(TimeSpan.FromMinutes(60));
+            using var expired = await NavigateAsync(citizen, "/RegistroCivil/Alertas");
+            Assert.Equal("/Cuenta/Login", expired.Headers.Location?.AbsolutePath);
+            using var relogin = await fixture.StartLoginAsync(citizen, dni, LoginProfile.Ciudadano, password: password);
+            var lastCode = fixture.MailFor(email, IdentityChallengePurpose.Login);
+            using var signedAgain = await Portal.VerifyAsync(citizen, await relogin.Content.ReadAsStringAsync(), lastCode);
+            Assert.Equal(HttpStatusCode.Redirect, signedAgain.StatusCode);
+
+            form = await Portal.ReadFormAsync(visitor, "/Cuenta/ForgotPassword");
+            fields = new() { ["__RequestVerificationToken"] = Portal.Token(form), ["Email"] = email };
+            fixture.FailNextAuditFor("M06.ForgotPassword");
+            using var requested = await Portal.PostAsync(visitor, "/Cuenta/ForgotPassword", fields);
+            Assert.Equal(HttpStatusCode.OK, requested.StatusCode);
+            await fixture.WaitForDiagnosticAsync("Fallo de auditoría de M06.ForgotPassword");
+            using var stillAuthorized = await citizen.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal(HttpStatusCode.OK, stillAuthorized.StatusCode);
+            var recovery = fixture.MailFor(email, IdentityChallengePurpose.ResetPassword);
+            using var recovered = await PostLinkAsync(visitor, recovery, password: newPassword);
+            using var revoked = await citizen.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal("/Cuenta/Login", revoked.Headers.Location?.AbsolutePath);
+
+            var smtp = new SmtpIdentityMail(Microsoft.Extensions.Options.Options.Create(new IdentityMailOptions
+            {
+                Enabled = true, Provider = "AuthorizedSmtp", Host = "127.0.0.1", Port = 1025,
+                Sender = "sender@example.test", UserName = smtpUser, Password = smtpPassword
+            }), fixture.CaptureLogger<SmtpIdentityMail>());
+            Assert.Equal(IdentityMailResult.Failed, await smtp.SendAsync("destinatario-invalido",
+                IdentityChallengePurpose.Login, newPassword, Guid.NewGuid(), default));
+
+            var rows = await fixture.AuditAsync();
+            foreach (var code in new[] { "ALTA_CREADA", "ALTA_RECHAZADA", "CORREO_CONFIRMADO", "ENLACE_RECHAZADO",
+                "OTP_INICIADO", "OTP_RECHAZADO", "OTP_BLOQUEADO", "SESION_EMITIDA", "SESION_CIUDADANA_INACTIVA",
+                "SOLICITUD_RECUPERACION", "CONTRASENA_RESTABLECIDA", "SESION_CIUDADANA_REVOCADA" })
+                Assert.Contains(rows, row => row.CodigoError == code);
+            Assert.Contains(fixture.Diagnostics, text => text.StartsWith("Fallo de auditoría de Cuenta.VerifyCode"));
+            Assert.Contains(fixture.Diagnostics, text => text.StartsWith("M06 rechazado por el transporte"));
+            Assert.All(rows.Where(row => row.Recurso == "M06" && row.CodigoError == "SMTP_ACEPTADO"), delivery =>
+                Assert.Contains(rows, operation => operation.CorrelationId == delivery.CorrelationId && operation.Recurso == "Cuenta"));
+            var captured = string.Join('\n', fixture.Diagnostics.Concat(rows.Select(row =>
+                $"{row.Operacion} {row.Recurso} {row.ActorId} {row.CodigoError}")));
+            foreach (var secret in new[] { password, newPassword, email, dni, name, smtpUser, smtpPassword,
+                confirmation, recovery, new Uri(confirmation).Fragment[7..], new Uri(recovery).Fragment[7..],
+                Portal.Field(initialPage, "Context") })
+                Assert.False(captured.Contains(secret, StringComparison.Ordinal), "Se capturó un marcador reservado.");
+            foreach (var otp in new[] { firstCode, nextCode, lastCode })
+                Assert.False(Regex.IsMatch(captured, $@"(?<![a-zA-Z0-9]){otp}(?![a-zA-Z0-9])"), "Se capturó un OTP.");
+        }
+        finally
+        {
+            await fixture.DisposeAsync();
+        }
+    }
+
+    private static async Task<HttpResponseMessage> NavigateAsync(HttpClient browser, string path)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("Sec-Fetch-Mode", "navigate");
+        request.Headers.Add("Sec-Fetch-User", "?1");
+        return await browser.SendAsync(request);
+    }
+
+    [MailpitFact]
+    public async Task MailpitCapturesConfirmationOtpAndRecoveryFromTheHttpWorkflow()
+    {
+        var mailPortal = new Portal { UseMailpit = true };
+        try
+        {
+            await mailPortal.InitializeAsync();
+            using var browser = mailPortal.Client();
+            using var inbox = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
+            {
+                BaseAddress = new Uri("http://127.0.0.1:8025"), Timeout = TimeSpan.FromSeconds(5)
+            };
+            const string dni = "99999991";
+            var email = $"mailpit-{Guid.NewGuid():N}@example.test";
+            var form = await Portal.ReadFormAsync(browser, "/Cuenta/Register");
+            using var created = await Portal.PostAsync(browser, "/Cuenta/Register", new()
+            {
+                ["__RequestVerificationToken"] = Portal.Token(form), ["Dni"] = dni, ["FechaEmision"] = "2020-01-15",
+                ["Email"] = email, ["NombreCompleto"] = "Persona ficticia", ["Password"] = Portal.Password,
+                ["ConfirmPassword"] = Portal.Password
+            });
+            Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+            var confirmation = await CaptureAsync("Confirmación de correo");
+            using var confirmed = await PostLinkAsync(browser, confirmation);
+            Assert.True(await mailPortal.EmailConfirmedAsync(dni));
+
+            using var passwordOnly = await mailPortal.StartLoginAsync(browser, dni, LoginProfile.Ciudadano);
+            var code = await CaptureAsync("Código de acceso");
+            Assert.Matches("^[0-9]{6}$", code);
+            using var signedIn = await Portal.VerifyAsync(browser, await passwordOnly.Content.ReadAsStringAsync(), code);
+            Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
+
+            using var recoveryBrowser = mailPortal.Client();
+            form = await Portal.ReadFormAsync(recoveryBrowser, "/Cuenta/ForgotPassword");
+            using var requested = await mailPortal.PostPublicMailAsync(recoveryBrowser, "/Cuenta/ForgotPassword", new()
+            {
+                ["__RequestVerificationToken"] = Portal.Token(form), ["Email"] = email
+            });
+            Assert.Equal(HttpStatusCode.OK, requested.StatusCode);
+            var recovery = await CaptureAsync("Recuperación de contraseña");
+            using var reset = await PostLinkAsync(recoveryBrowser, recovery, password: "NuevaFicticia!456");
+            Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+            using var revoked = await browser.GetAsync("/RegistroCivil/Solicitar");
+            Assert.Equal("/Cuenta/Login", revoked.Headers.Location?.AbsolutePath);
+            var audit = await mailPortal.AuditAsync();
+            var delivered = audit.Where(row => row.Recurso == "M06" && row.CodigoError == "SMTP_ACEPTADO").ToArray();
+            Assert.Equal(3, delivered.Length);
+            Assert.All(delivered, row => Assert.Contains(audit,
+                operation => operation.CorrelationId == row.CorrelationId && operation.Recurso == "Cuenta"));
+
+            async Task<string> CaptureAsync(string subject)
+            {
+                using var summaries = await inbox.GetFromJsonAsync<JsonDocument>("/api/v1/messages");
+                var match = Assert.Single(summaries!.RootElement.GetProperty("messages").EnumerateArray(), message =>
+                    message.GetProperty("Subject").GetString() == $"MiPartida Digital · {subject}" &&
+                    message.GetProperty("To").EnumerateArray().Any(recipient => recipient.GetProperty("Address").GetString() == email));
+                var id = match.GetProperty("ID").GetString();
+                using var capture = await inbox.GetFromJsonAsync<JsonDocument>($"/api/v1/message/{Uri.EscapeDataString(id!)}");
+                return capture!.RootElement.GetProperty("Text").GetString()!.Trim();
+            }
+        }
+        finally
+        {
+            await mailPortal.DisposeAsync();
+        }
+    }
+
+    private sealed class MailpitFactAttribute : FactAttribute
+    {
+        public MailpitFactAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("PARTIDAS_RUN_MAILPIT_TEST") != "1")
+                Skip = "Requiere una instancia temporal de Mailpit en los puertos locales 1025 y 8025.";
+        }
+    }
+
+    private static Task<HttpResponseMessage> ResendCodeAsync(HttpClient browser, string page) =>
+        Portal.PostAsync(browser, "/Cuenta/ResendCode",
+            new() { ["__RequestVerificationToken"] = Portal.Token(page), ["Context"] = Portal.Field(page, "Context") });
+
+    private static async Task<HttpResponseMessage> PostLinkAsync(HttpClient browser, string link, bool altered = false,
+        string? password = null)
+    {
+        var url = new Uri(link);
+        var form = await Portal.ReadFormAsync(browser, url.AbsolutePath);
+        var token = url.Fragment["#token=".Length..];
+        var fields = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Portal.Token(form), ["Token"] = altered ? "altered" + token : token
+        };
+        if (password is not null)
+        {
+            fields["Password"] = password;
+            fields["ConfirmPassword"] = password;
+        }
+        return await Portal.PostAsync(browser, url.AbsolutePath, fields);
+    }
+
     public sealed class Portal : IAsyncLifetime
     {
         internal const string PrivateName = "Titular ficticio reservado";
-        private const string Password = "Ficticio!123";
+        internal const string Password = "Ficticio!123";
         internal static readonly byte[] Version = [1, 2, 3, 4, 5, 6, 7, 8];
         private WebApplication app = null!;
         private Uri address = null!;
+        private readonly string database = Guid.NewGuid().ToString();
+        private readonly InMemoryDatabaseRoot databaseRoot = new();
+        private readonly IDataProtectionProvider keyRing = new EphemeralDataProtectionProvider();
         private readonly Assignments assignments = new();
         private readonly AuditInterceptor auditInterceptor = new();
         private readonly DiagnosticProvider diagnostics = new();
+        private readonly Mailbox mailbox = new();
+        internal TestClock Clock { get; } = new();
+        internal bool UseMailpit { get; init; }
+        internal Uri Address => address;
 
         internal Guid Request { get; } = Guid.NewGuid();
         internal Guid Expired { get; } = Guid.NewGuid();
@@ -246,9 +877,20 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         internal Guid Correction { get; } = Guid.NewGuid();
         internal Task<string> AuditFailure => diagnostics.Message.Task;
         internal void FailNextAudit() => auditInterceptor.FailNext = true;
+        internal void FailNextAuditFor(string operation) => auditInterceptor.FailOperation = operation;
+        internal IEnumerable<string> Diagnostics => diagnostics.Captured;
+        internal ILogger<T> CaptureLogger<T>() => app.Services.GetRequiredService<ILogger<T>>();
         internal void FailNextCatalogSave() => auditInterceptor.FailCatalog = true;
 
-        public async Task InitializeAsync()
+        public Task InitializeAsync() => StartAsync(seed: true);
+
+        internal async Task RestartAsync()
+        {
+            await app.DisposeAsync();
+            await StartAsync(seed: false);
+        }
+
+        private async Task StartAsync(bool seed)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
@@ -258,21 +900,28 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Logging.ClearProviders();
             builder.Logging.AddProvider(diagnostics);
             builder.WebHost.UseUrls("http://127.0.0.1:0");
-            var database = Guid.NewGuid().ToString();
-            builder.Services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(database + "-identity"));
-            builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseInMemoryDatabase(database + "-business").AddInterceptors(auditInterceptor));
-            builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
-            builder.Services.AddIdentity<ApplicationUser, IdentityRole>().AddEntityFrameworkStores<IdentityDbContext>();
-            builder.Services.ConfigureApplicationCookie(options =>
+            builder.Services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(database + "-identity", databaseRoot));
+            builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseInMemoryDatabase(database + "-business", databaseRoot).AddInterceptors(auditInterceptor));
+            builder.Services.AddSingleton(keyRing);
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                options.LoginPath = "/Cuenta/Login";
-                options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
+                ["IdentityMail:Enabled"] = "true", ["IdentityMail:Provider"] = "Mailpit",
+                ["IdentityMail:Host"] = "127.0.0.1", ["IdentityMail:Port"] = "1025",
+                ["IdentityMail:Sender"] = "demo@example.test", ["IdentityMail:PublicOrigin"] = "http://localhost"
             });
+            builder.Services.AddV2Identity(builder.Configuration.GetSection(IdentityMailOptions.SectionName));
+            if (!UseMailpit)
+                builder.Services.AddSingleton<IIdentityMail>(mailbox);
+            builder.Services.AddSingleton<TimeProvider>(Clock);
             builder.Services.AddPortalAccess();
             builder.Services.AddSingleton<IAssignedExpedientes>(assignments);
             builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PortalAuthorizationResultHandler>();
             builder.Services.AddScoped<MvcWorkflowServices>();
-            builder.Services.AddControllersWithViews(options => options.Filters.Add<AuditActionFilter>());
+            builder.Services.AddControllersWithViews(options =>
+            {
+                options.Filters.Add<AuditActionFilter>();
+                options.Filters.Add<CitizenSessionActivityFilter>();
+            });
 
             app = builder.Build();
             app.UseRouting();
@@ -280,7 +929,16 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             app.UseMiddleware<PortalAuditMiddleware>();
             app.UseAuthorization();
             app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
+            app.MapGet("/fixture.css", () => Results.Text("body {}", "text/css"));
 
+            if (seed)
+                await SeedAsync();
+            await app.StartAsync();
+            address = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
+        }
+
+        private async Task SeedAsync()
+        {
             await using var scope = app.Services.CreateAsyncScope();
             var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             foreach (var role in new[] { ApplicationRoles.Ciudadano, ApplicationRoles.OperadorMesaPartes, ApplicationRoles.Registrador, ApplicationRoles.Administrador })
@@ -290,6 +948,10 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             await CreateUserAsync(users, "80000001", ApplicationRoles.Ciudadano, "80000001", new Claim("Dni", "80000001"));
             await CreateUserAsync(users, "80000002", ApplicationRoles.Ciudadano, "80000002", new Claim("Dni", "80000002"));
             await CreateUserAsync(users, "80000003", ApplicationRoles.Ciudadano, "80000003");
+            await CreateUserAsync(users, "80000004", ApplicationRoles.Ciudadano, "80000004");
+            await CreateUserAsync(users, "80000005", ApplicationRoles.Ciudadano, "80000005");
+            await CreateUserAsync(users, "80000006", ApplicationRoles.Ciudadano, "80000006");
+            await CreateUserAsync(users, "80000007", ApplicationRoles.Ciudadano, "80000007", confirmed: false);
             var worker = await CreateUserAsync(users, "operador", ApplicationRoles.OperadorMesaPartes);
             await CreateUserAsync(users, "mantenimiento", ApplicationRoles.OperadorMesaPartes, claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoEscritura));
             await CreateUserAsync(users, "firmante", ApplicationRoles.Registrador);
@@ -308,8 +970,6 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             await db.SaveChangesAsync();
             assignments.Values.Add((worker.Id, Request, DateTimeOffset.UtcNow.AddHours(1)));
             assignments.Values.Add((worker.Id, Expired, DateTimeOffset.UtcNow.AddHours(-1)));
-            await app.StartAsync();
-            address = new Uri(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
         }
 
         public async Task DisposeAsync()
@@ -318,25 +978,80 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                 await app.DisposeAsync();
         }
 
-        internal HttpClient Client() => new(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = address };
+        internal HttpClient Client(CookieContainer? cookies = null) =>
+            new(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies ?? new() }) { BaseAddress = address };
 
-        internal async Task<HttpClient> SignInAsync(string username, LoginProfile profile)
+        internal async Task<HttpClient> SignInAsync(string username, LoginProfile profile, CookieContainer? cookies = null)
         {
-            var client = Client();
-            var login = await ReadFormAsync(client, $"/Cuenta/Login?profile={profile}");
-            using var response = await PostAsync(client, "/Cuenta/Login", new Dictionary<string, string>
+            var client = Client(cookies);
+            using var response = await StartLoginAsync(client, username, profile);
+            if (profile == LoginProfile.Ciudadano)
             {
-                ["__RequestVerificationToken"] = Token(login), ["UserName"] = username, ["Password"] = Password, ["Profile"] = profile.ToString()
-            });
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                var otp = await response.Content.ReadAsStringAsync();
+                using var verified = await VerifyAsync(client, otp, MailFor(username + "@example.test", IdentityChallengePurpose.Login));
+                Assert.Equal(HttpStatusCode.Redirect, verified.StatusCode);
+                return client;
+            }
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             return client;
         }
 
+        internal async Task<HttpResponseMessage> StartLoginAsync(HttpClient client, string username,
+            LoginProfile profile, string? returnUrl = null, string password = Password)
+        {
+            var login = await ReadFormAsync(client, $"/Cuenta/Login?profile={profile}");
+            return await PostAsync(client, "/Cuenta/Login", new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = Token(login), ["UserName"] = username, ["Password"] = password,
+                ["Profile"] = profile.ToString(), ["ReturnUrl"] = returnUrl ?? ""
+            });
+        }
+
+        internal string MailFor(string recipient, IdentityChallengePurpose purpose) => mailbox.Messages[(recipient, purpose)];
+        internal bool HasMail(string recipient, IdentityChallengePurpose purpose) => mailbox.Messages.ContainsKey((recipient, purpose));
+        internal void FailNextMail() => mailbox.NextResult = IdentityMailResult.Uncertain;
+        internal void ControlMail(Func<CancellationToken, Task<IdentityMailResult>>? send) => mailbox.ControlledSend = send;
+
+        internal async Task<IList<string>> RolesOfAsync(string username)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            return await users.GetRolesAsync((await users.FindByNameAsync(username))!);
+        }
+
+        internal async Task<bool> EmailConfirmedAsync(string username)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            return (await users.FindByNameAsync(username))!.EmailConfirmed;
+        }
+
+        internal async Task<string> LegacyCookieAsync(string username)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var factory = scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>();
+            var options = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+                .Get(IdentityConstants.ApplicationScheme);
+            var principal = await factory.CreateAsync((await users.FindByNameAsync(username))!);
+            var ticket = new AuthenticationTicket(principal, new AuthenticationProperties
+            {
+                IssuedUtc = DateTimeOffset.UtcNow.AddMinutes(-1), ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(10)
+            }, IdentityConstants.ApplicationScheme);
+            return $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}";
+        }
+
+        internal static Task<HttpResponseMessage> VerifyAsync(HttpClient client, string page, string code) =>
+            PostAsync(client, "/Cuenta/VerifyCode", new() { ["__RequestVerificationToken"] = Token(page), ["Context"] = Field(page, "Context"), ["Code"] = code });
+
         internal static async Task<string> ReadFormAsync(HttpClient client, string path) => await client.GetStringAsync(path);
 
-        internal static string Token(string page)
+        internal static string Token(string page) => Field(page, "__RequestVerificationToken");
+
+        internal static string Field(string page, string field)
         {
-            var match = Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"");
+            var match = Regex.Match(page, $"name=\"{Regex.Escape(field)}\"[^>]*value=\"([^\"]+)\"");
             Assert.True(match.Success);
             return WebUtility.HtmlDecode(match.Groups[1].Value);
         }
@@ -372,6 +1087,30 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             return await scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>().AuditoriaLogs.ToListAsync();
         }
 
+        internal async Task<HttpResponseMessage> PostPublicMailAsync(HttpClient browser, string path,
+            Dictionary<string, string> fields)
+        {
+            var operation = $"M06.{path.Split('/')[^1]}";
+            var previous = (await AuditAsync()).Count(row => row.Operacion == operation);
+            var response = await PostAsync(browser, path, fields);
+            await WaitForAuditAsync(rows => rows.Count(row => row.Operacion == operation) > previous);
+            return response;
+        }
+
+        internal async Task WaitForAuditAsync(Func<List<AuditoriaLog>, bool> predicate)
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!predicate(await AuditAsync()))
+                await Task.Delay(15, deadline.Token);
+        }
+
+        internal async Task WaitForDiagnosticAsync(string prefix)
+        {
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            while (!Diagnostics.Any(line => line.StartsWith(prefix, StringComparison.Ordinal)))
+                await Task.Delay(15, deadline.Token);
+        }
+
         internal async Task RevokeMaintenanceAsync()
         {
             await using var scope = app.Services.CreateAsyncScope();
@@ -381,9 +1120,13 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         }
 
         private static async Task<ApplicationUser> CreateUserAsync(UserManager<ApplicationUser> users,
-            string name, string role, string? dni = null, Claim? claim = null)
+            string name, string role, string? dni = null, Claim? claim = null, bool confirmed = true)
         {
-            var user = new ApplicationUser { UserName = name, Dni = dni, Email = name + "@example.test" };
+            var user = new ApplicationUser
+            {
+                UserName = name, Dni = dni, Email = name + "@example.test",
+                EmailConfirmed = dni is not null && confirmed, ReniecCheckedAt = dni is null ? null : DateTimeOffset.UtcNow
+            };
             Assert.True((await users.CreateAsync(user, Password)).Succeeded);
             Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
             if (claim is not null)
@@ -396,6 +1139,32 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             var expediente = new Expediente { ExpedienteId = id, NumeroExpediente = number, CiudadanoId = "80000001", Estado = EstadoExpediente.EnRevision };
             expediente.Pagos.Add(new PagoSat { ExpedienteId = id, Estado = EstadoPagoSat.Confirmada, IdempotencyKey = number, OrdenSatRef = number });
             return expediente;
+        }
+
+        internal sealed class TestClock : TimeProvider
+        {
+            private long ticks = DateTimeOffset.UtcNow.UtcTicks;
+            public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref ticks), TimeSpan.Zero);
+            internal void Advance(TimeSpan delay) => Interlocked.Add(ref ticks, delay.Ticks);
+        }
+
+        private sealed class Mailbox : IIdentityMail
+        {
+            internal ConcurrentDictionary<(string, IdentityChallengePurpose), string> Messages { get; } = new();
+            internal IdentityMailResult NextResult { get; set; } = IdentityMailResult.Accepted;
+            internal Func<CancellationToken, Task<IdentityMailResult>>? ControlledSend { get; set; }
+
+            public async Task<IdentityMailResult> SendAsync(string recipient, IdentityChallengePurpose purpose, string content, Guid correlation,
+                CancellationToken cancellationToken)
+            {
+                var result = NextResult;
+                NextResult = IdentityMailResult.Accepted;
+                if (ControlledSend is { } controlled)
+                    result = await controlled(cancellationToken);
+                if (result == IdentityMailResult.Accepted)
+                    Messages[(recipient, purpose)] = content;
+                return result;
+            }
         }
 
         private sealed class Assignments : IAssignedExpedientes
@@ -411,6 +1180,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         private sealed class AuditInterceptor : SaveChangesInterceptor
         {
             public bool FailNext { get; set; }
+            public string? FailOperation { get; set; }
             public bool FailCatalog { get; set; }
 
             public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData data,
@@ -422,9 +1192,11 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                     throw new DbUpdateException("fixture de fallo no relacionado con unicidad");
                 }
 
-                if (FailNext && data.Context!.ChangeTracker.Entries<AuditoriaLog>().Any(entry => entry.State == EntityState.Added))
+                if (data.Context!.ChangeTracker.Entries<AuditoriaLog>().Any(entry => entry.State == EntityState.Added &&
+                    (FailNext || entry.Entity.Operacion == FailOperation)))
                 {
                     FailNext = false;
+                    FailOperation = null;
                     throw new DbUpdateException("fixture sensible");
                 }
                 return base.SavingChangesAsync(data, result, cancellationToken);
@@ -434,9 +1206,10 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         private sealed class DiagnosticProvider : ILoggerProvider, ILogger
         {
             public TaskCompletionSource<string> Message { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public ConcurrentQueue<string> Captured { get; } = new();
             public ILogger CreateLogger(string categoryName) => this;
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
             public void Dispose() { }
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
@@ -445,6 +1218,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                 if (!IsEnabled(logLevel))
                     return;
                 var text = formatter(state, exception);
+                Captured.Enqueue(text);
                 if (text.StartsWith("Fallo de auditoría", StringComparison.Ordinal))
                     Message.TrySetResult(text);
             }

@@ -19,6 +19,9 @@ public sealed class LoginViewModel
     [Required, Display(Name = "Perfil de acceso")]
     public LoginProfile Profile { get; set; } = LoginProfile.Ciudadano;
 
+    [DataType(DataType.Date), Display(Name = "Fecha de emisión del DNI")]
+    public DateOnly? FechaEmision { get; set; }
+
     public string? ReturnUrl { get; set; }
 }
 
@@ -27,13 +30,16 @@ public sealed class RegisterViewModel
     [Required, StringLength(200), Display(Name = "Nombre completo")]
     public string NombreCompleto { get; set; } = string.Empty;
 
-    [Required, StringLength(20), Display(Name = "DNI")]
+    [Required, RegularExpression("[0-9]{8}"), Display(Name = "DNI")]
     public string Dni { get; set; } = string.Empty;
+
+    [Required, DataType(DataType.Date), Display(Name = "Fecha de emisión del DNI")]
+    public DateOnly? FechaEmision { get; set; }
 
     [Required, EmailAddress, StringLength(254), Display(Name = "Correo electrónico")]
     public string Email { get; set; } = string.Empty;
 
-    [Required, StringLength(100, MinimumLength = 8), DataType(DataType.Password), Display(Name = "Contraseña")]
+    [Required, StringLength(100, MinimumLength = 12), DataType(DataType.Password), Display(Name = "Contraseña")]
     public string Password { get; set; } = string.Empty;
 
     [Required, DataType(DataType.Password), Compare(nameof(Password)), Display(Name = "Confirmar contraseña")]
@@ -44,4 +50,28 @@ public sealed class ForgotPasswordViewModel
 {
     [Required, EmailAddress, StringLength(254), Display(Name = "Correo electrónico")]
     public string Email { get; set; } = string.Empty;
+}
+
+public sealed class CitizenOtpViewModel
+{
+    [Required, StringLength(2048)]
+    public string? Context { get; set; }
+
+    [Required, RegularExpression("[0-9]{6}"), Display(Name = "Código de verificación")]
+    public string Code { get; set; } = string.Empty;
+}
+
+public class AccountLinkViewModel
+{
+    [Required, StringLength(4096)]
+    public string Token { get; set; } = string.Empty;
+}
+
+public sealed class ResetPasswordViewModel : AccountLinkViewModel
+{
+    [Required, StringLength(100, MinimumLength = 12), DataType(DataType.Password), Display(Name = "Nueva contraseña")]
+    public string Password { get; set; } = string.Empty;
+
+    [Required, DataType(DataType.Password), Compare(nameof(Password)), Display(Name = "Confirmar contraseña")]
+    public string ConfirmPassword { get; set; } = string.Empty;
 }

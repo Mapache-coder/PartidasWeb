@@ -1,0 +1,11 @@
+@model AccountLinkViewModel
+<input type="hidden" name="Token" id="account-link-token" value="@Model.Token" />
+<noscript><p>Habilita JavaScript para usar el enlace recibido por correo.</p></noscript>
+<script>
+    const tokenField = document.getElementById("account-link-token");
+    if (window.location.hash.startsWith("#token=")) {
+        const token = window.location.hash.slice(7);
+        tokenField.value = token.length <= 4096 ? token : "";
+        window.history.replaceState(null, "", window.location.pathname);
+    }
+</script>

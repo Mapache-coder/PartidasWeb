@@ -1,0 +1,18 @@
+@model ForgotPasswordViewModel
+@{
+    ViewData["Title"] = "Confirmar correo";
+}
+<h1 class="h3">Confirmar correo</h1>
+@if (ViewData["Status"] is string status)
+{
+    <p role="status">@status</p>
+}
+<form asp-action="ResendConfirmation" method="post">
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="email" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Reenviar enlace</button>
+    <a asp-action="Login" class="btn btn-link">Volver al acceso</a>
+</form>

@@ -16,20 +16,27 @@
                         <legend class="h6">Perfil de acceso</legend>
                         <div class="row g-2">
                             <div class="col-sm-6">
-                                <input class="btn-check" asp-for="Profile" value="@LoginProfile.Ciudadano" id="perfil-ciudadano" autocomplete="off" />
+                                <input type="radio" class="btn-check" asp-for="Profile" value="@LoginProfile.Ciudadano" id="perfil-ciudadano" autocomplete="off" />
                                 <label class="btn btn-outline-primary w-100 text-start" for="perfil-ciudadano">Acceso Ciudadano<small class="d-block text-muted">Consulta y solicita actas.</small></label>
                             </div>
                             <div class="col-sm-6">
-                                <input class="btn-check" asp-for="Profile" value="@LoginProfile.PersonalMunicipal" id="perfil-institucional" autocomplete="off" />
+                                <input type="radio" class="btn-check" asp-for="Profile" value="@LoginProfile.PersonalMunicipal" id="perfil-institucional" autocomplete="off" />
                                 <label class="btn btn-outline-primary w-100 text-start" for="perfil-institucional">Personal Municipal<small class="d-block text-muted">Acceso institucional autorizado.</small></label>
                             </div>
                         </div>
                     </fieldset>
                     <div class="mb-3"><label asp-for="UserName" class="form-label"></label><input asp-for="UserName" class="form-control" autocomplete="username" /><span asp-validation-for="UserName" class="text-danger"></span></div>
                     <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="current-password" /><span asp-validation-for="Password" class="text-danger"></span></div>
+                    <details class="mb-3">
+                        <summary>Verificar una cuenta ciudadana anterior</summary>
+                        <label asp-for="FechaEmision" class="form-label mt-2"></label>
+                        <input asp-for="FechaEmision" class="form-control" />
+                        <span asp-validation-for="FechaEmision" class="text-danger"></span>
+                    </details>
                     <button class="btn btn-primary w-100" type="submit">Ingresar</button>
                 </form>
                 <div class="d-flex justify-content-between mt-4"><a asp-action="Register">Crear cuenta ciudadana</a><a asp-action="ForgotPassword">Recuperar contraseña</a></div>
+                <a asp-action="ResendConfirmation">Reenviar confirmación de correo</a>
             </div>
         </div>
     </div>

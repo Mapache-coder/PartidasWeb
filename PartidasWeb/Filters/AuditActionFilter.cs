@@ -37,18 +37,35 @@ public sealed class PortalAuthorizationResultHandler : IAuthorizationMiddlewareR
     }
 }
 
-public sealed class PortalAuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, ILogger<PortalAuditMiddleware> logger)
+public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWriter writer)
 {
     private static readonly object OutcomeKey = new();
     private static readonly object AuditedKey = new();
+    private static readonly object CorrelationKey = new();
+    private static readonly object MailKey = new();
 
     public static void SetOutcome(HttpContext http, ResultadoAuditoria result, string code) =>
         http.Items.TryAdd(OutcomeKey, (result, code));
 
+    public static Guid GetCorrelation(HttpContext http) =>
+        http.Items.TryGetValue(CorrelationKey, out var value) && value is Guid id ? id : Guid.Empty;
+
+    public static void SetMailOutcome(HttpContext http, ResultadoAuditoria result, string code) =>
+        http.Items.TryAdd(MailKey, (result, code));
+
+    public static void SetMailOutcome(HttpContext http, Services.IdentityFlowResult result)
+    {
+        if (PortalAuditWriter.MailOutcome(result) is { } mail)
+            SetMailOutcome(http, mail.Result, mail.Code);
+    }
+
     public async Task InvokeAsync(HttpContext http)
     {
         var action = http.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
-        if (action is null || action.ControllerName is not ("Cuenta" or "RegistroCivil" or "MesaPartes") ||
+        var auditedAction = action?.ControllerName is "Cuenta" or "RegistroCivil" or "MesaPartes";
+        var sessionRejected = http.Items.TryGetValue(OutcomeKey, out var decision) &&
+            decision is ValueTuple<ResultadoAuditoria, string> { Item2: "SESION_CIUDADANA_INACTIVA" or "SESION_CIUDADANA_REVOCADA" };
+        if ((!auditedAction && !sessionRejected) ||
             !http.Items.TryAdd(AuditedKey, true))
         {
             await next(http);
@@ -56,7 +73,9 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, IServiceScopeFac
         }
 
         var correlation = Guid.NewGuid();
-        var operation = $"{action.ControllerName}.{action.ActionName}";
+        http.Items[CorrelationKey] = correlation;
+        var operation = auditedAction ? $"{action!.ControllerName}.{action.ActionName}" : "Cuenta.SesionCiudadana";
+        var resource = auditedAction ? action!.ControllerName : "Cuenta";
         var failed = false;
         try
         {
@@ -70,28 +89,24 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, IServiceScopeFac
         finally
         {
             var (result, code) = GetOutcome(http, failed);
-            try
+            var actor = GetAuditActor(http.User);
+            var entries = new List<AuditoriaLog>
             {
-                // Save independently of changes tracked by a rejected or failed business operation.
-                await using var scope = scopes.CreateAsyncScope();
-                var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
-                db.AuditoriaLogs.Add(new AuditoriaLog
+                new()
                 {
                     CorrelationId = correlation,
-                    ActorId = GetAuditActor(http.User),
+                    ActorId = actor,
                     Operacion = operation,
-                    Recurso = action.ControllerName,
+                    Recurso = resource,
                     Resultado = result,
                     CodigoError = code,
                     FechaUtc = DateTimeOffset.UtcNow
-                });
-                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-                await db.SaveChangesAsync(timeout.Token);
-            }
-            catch (Exception)
-            {
-                logger.LogError("Fallo de auditoría de {Operacion}. Correlación {CorrelationId}", operation, correlation);
-            }
+                }
+            };
+            if (http.Items.TryGetValue(MailKey, out var mailValue) &&
+                mailValue is ValueTuple<ResultadoAuditoria, string> mail)
+                entries.Add(PortalAuditWriter.MailEntry(correlation, action!.ActionName, mail, actor));
+            await writer.SaveAsync(entries);
         }
     }
 
@@ -118,5 +133,46 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, IServiceScopeFac
 
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes("PartidasWeb/Auditoria/" + id));
         return Convert.ToBase64String(hash, 0, 15).Replace('+', '-').Replace('/', '_');
+    }
+}
+
+public sealed class PortalAuditWriter(IServiceScopeFactory scopes, ILogger<PortalAuditWriter> logger)
+{
+    internal static (ResultadoAuditoria Result, string Code)? MailOutcome(Services.IdentityFlowResult result) =>
+        result switch
+        {
+            Services.IdentityFlowResult.Dispatched => (ResultadoAuditoria.Exito, "SMTP_ACEPTADO"),
+            Services.IdentityFlowResult.DeliveryFailed => (ResultadoAuditoria.Error, "SMTP_RECHAZADO"),
+            Services.IdentityFlowResult.DeliveryUncertain => (ResultadoAuditoria.Pendiente, "SMTP_ENTREGA_INCIERTA"),
+            _ => null
+        };
+
+    internal static AuditoriaLog MailEntry(Guid correlation, string action, (ResultadoAuditoria Result, string Code) outcome,
+        string? actor = null) => new()
+    {
+        CorrelationId = correlation,
+        ActorId = actor,
+        Operacion = $"M06.{action}",
+        Recurso = "M06",
+        Resultado = outcome.Result,
+        CodigoError = outcome.Code,
+        FechaUtc = DateTimeOffset.UtcNow
+    };
+
+    internal async Task SaveAsync(IReadOnlyList<AuditoriaLog> entries)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            db.AuditoriaLogs.AddRange(entries);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await db.SaveChangesAsync(timeout.Token);
+        }
+        catch (Exception)
+        {
+            logger.LogError("Fallo de auditoría de {Operacion}. Correlación {CorrelationId}",
+                entries[0].Operacion, entries[0].CorrelationId);
+        }
     }
 }
