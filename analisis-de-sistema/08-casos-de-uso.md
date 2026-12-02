@@ -1,84 +1,558 @@
-# 08. Casos de Uso - MuniHuamanga
+# 08. Casos de uso — MiPartida Digital
 
-| ID | Nombre | Actor principal | Precondicion | Flujo principal | Resultado | Historias / requisitos |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| CU-01 | Acceder y solicitar copia | ACT-01 | El ciudadano tiene cuenta o inicia autorregistro. | Registrar o recuperar acceso según SEG-12, buscar conforme a SEG-11 y confirmar datos para crear el expediente. | Expediente propio en Pendiente de Pago si se completa la solicitud. | HU-01, HU-02, HU-13, RF-01, RF-02, RF-03 |
-| CU-02 | Procesar pago de tasa | ACT-01 / ACT-05 | Expediente propio en Pendiente de Pago y tasa vigente aplicable. | Crear o reutilizar la orden, confirmar el resultado con SAT y conciliar. | El expediente avanza una vez a En Revisión con pago confirmado y asociado. | HU-03, RF-03, RF-04, INT-RC-01 |
-| CU-03 | Validar expediente y duplicidad | ACT-02 | La solicitud está pagada y el expediente está En Revisión. | Cotejar el acta, resolver alertas y registrar aprobación, observación subsanable o rechazo motivado. | Decisión trazable con responsable y fecha. | HU-04, HU-14, RF-03, RF-05, RF-14, RF-17 |
-| CU-04 | Firmar, entregar y verificar | ACT-03 / ACT-01 / ACT-08 | Para emitir, la versión del expediente fue aprobada. | Preparar PDF/A con QR, firmar el artefacto final, validar firma, habilitar descarga autorizada y permitir verificación pública. | Documento final firmado, trazable y verificable. | HU-05, HU-06, RF-03, RF-06, RF-07, SEG-11 |
-| CU-05 | Consultar reportes | ACT-02 / ACT-04 | El usuario tiene acceso a la operación y al ámbito del reporte. | Seleccionar período, estado y tipo de acta, calcular y exportar solo si está autorizado. | Consulta y exportación trazables con filtros y corte. | HU-07, RF-08, RF-09, RF-10, SEG-04 |
-| CU-06 | Administrar acceso y auditoría | ACT-04 | El administrador está habilitado para la acción. | Gestionar cuenta, roles o baja lógica según SEG-12, o consultar eventos autorizados. Las operaciones protegidas aplican SEG-11. | Decisión registrada con actor, recurso, fecha y resultado. | HU-08, RF-01, RF-11, RF-12, RF-13 |
-| CU-07 | Gestionar subsanación y alertas | ACT-01 / ACT-02 | Existe una observación subsanable. | Comunicar el motivo, evidencias y plazo, recibir la respuesta autorizada dentro del plazo y devolver el expediente a revisión. | Respuesta versionada o vencimiento identificado para tratamiento según AUD-14. | HU-09, HU-10, HU-11, RF-03, RF-14, RF-15 |
-| CU-08 | Digitalizar y validar OCR | ACT-02 | Existe un original físico autorizado para escaneo o un archivo fuente autorizado. | Escanear si corresponde, validar la carga, procesar con Azure Functions, revisar resultados y aplicar RF-17 antes de confirmar. | Versión revisada con procedencia, integridad y decisión trazable. | HU-12, HU-14, RF-16, RF-17, REQ-RC-03 |
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
 
-## Transiciones y decisiones del expediente
+**Estado:** especificación objetivo. Conserva CU-01 a CU-08 del original (CU-08 incorpora digitalización manual; OCR diferido) y agrega CU-09 a CU-18. Los estados se expresan como etiquetas conceptuales hasta consolidar `16-estados-y-transiciones.md`. No se presuponen enums, migraciones ni implementación existente.
 
-Los estados corresponden al catálogo de RF-03 y al [mapeo de persistencia](../arquitectura/mapeo-ef-core.md). Cada cambio aceptado conserva origen, destino, actor o sistema, fecha UTC y correlación. Los rechazos conservan el estado confirmado y registran el motivo.
+## 1. Condiciones transversales
 
-| Origen | Evento y rol | Precondición | Destino o efecto | Evidencia de aceptación |
-| --- | --- | --- | --- | --- |
-| Inicio o Borrador | Confirmar solicitud, ACT-01 | Cuenta habilitada, acta accesible y datos requeridos válidos. | Pendiente de Pago. El alta puede partir de un borrador o crear directamente la solicitud confirmada. | Identificador de expediente propio y transición o alta registrada. |
-| Pendiente de Pago | Confirmar pago, ACT-05 y plataforma | Pago SAT confirmado contra la orden y el expediente. | En Revisión. Pago rechazado o incierto conserva el estado. | Referencia de pago, correlación y un único avance. |
-| En Revisión | Aprobar, ACT-02 | Expediente pagado, cotejo conforme y observaciones resueltas. | Habilita firma con evidencia de aprobación. El catálogo actual conserva En Revisión hasta la firma. La representación definitiva de la aprobación se valida en AUD-14. | Decisión, revisor, versión revisada y fecha. |
-| En Revisión | Observar, ACT-02 | Inconsistencia corregible y requerimiento con plazo. | Subsanación con alerta al titular del expediente. | Motivo, evidencias requeridas, plazo y alerta asociados. |
-| En Revisión | Rechazar, ACT-02 | Decisión fundamentada. | Registrar el resultado. El catálogo vigente carece de destino para rechazo definitivo. Su cierre y efectos se deciden en AUD-14. | Motivo, responsable y estado anterior disponibles para reconstruir la decisión. |
-| Subsanación | Responder, ACT-01 | Expediente propio, plazo vigente y evidencias requeridas. | En Revisión con nueva versión. | Versión, fecha de recepción y alerta de cambio. |
-| Subsanación | Vence el plazo | No existe respuesta válida al cierre del plazo. | La entrega tardía queda fuera del flujo ordinario. Registro Civil decide cierre, ampliación o reapertura en AUD-14. | Fecha de vencimiento, historial intacto y decisión de tratamiento identificada. |
-| En Revisión | Firmar, ACT-03 con ACT-07 | Aprobación vigente sobre la versión a firmar y respuesta de firma válida. | Firmado. Un fallo mantiene el estado previo y la evidencia de aprobación. | Firma, documento final, hash, certificado y correlación. |
-| Firmado | Registrar entrega | Existe un documento firmado disponible y la entrega cumple el disparador autorizado. | Entregado. La especificación MVC permite descarga autorizada en Firmado y Entregado. El disparador exacto de entrega se decide en AUD-14. | Evento y fecha de entrega, documento y recurso asociado. |
+- Una municipalidad (Huamanga), datos ficticios, SAT y RENIEC simulados; firma de PDF de prueba con DNIe y lector. Ninguna operación tiene valor monetario o registral oficial.
+- Una partida indexada, una copia, un pago independiente, tarifa única inicial S/ 13.40; tres solicitudes activas totales por ciudadano; confirmar datos e importe antes del pago. No existe selección internacional ni escrito formal.
+- Toda acción protegida valida rol y recurso en servidor. El solicitante puede ser distinto del titular. Registrar decisiones, versiones, actor, instante UTC, resultado y correlación; no guardar secretos.
+- El plazo máximo es dos días calendario desde pago confirmado, con entrega posible el mismo día. PD-03 conserva pendiente la interpretación exacta (propuesta 48 h), alertas y subsanaciones.
+- PD-01 a PD-10 del documento general mantienen su estado pendiente. Los detalles marcados como propuesta no se consideran políticas aprobadas. Las condiciones de error remiten al documento 09.
 
-El servicio de persistencia también admite Borrador a En Revisión y Pendiente de Pago a Subsanación. Registro Civil debe confirmar si corresponden a excepciones admitidas y qué evidencia exigiría cada una. El flujo ordinario exige pago confirmado antes de revisión y una decisión de revisión antes de subsanar. Véase [OpenSpec de persistencia](../openspec/specs/registro-civil-persistence/spec.md) y [OpenSpec de flujos MVC](../openspec/specs/registro-civil-mvc-flows/spec.md).
+## 2. Catálogo de casos de uso
 
-## Pago y conciliación
+| ID | Caso de uso | Actor principal / apoyo | Precondición | Resultado | RF |
+| --- | --- | --- | --- | --- | --- |
+| CU-01 | Consultar y solicitar copia | ACT-01, ACT-09 | Consulta pública; para solicitar, cuenta ciudadana habilitada y sesión completa. | Solicitud propia pendiente de pago, o consulta sin solicitud. | RF-02, RF-03, RF-33 |
+| CU-02 | Procesar pago de tasa | ACT-01, ACT-05 | Solicitud propia pendiente de pago, cupo y tarifa asociados. | Pago confirmado una vez y trámite apto para CU-10; o pago no confirmado. | RF-04, RF-32 |
+| CU-03 | Evaluar solicitud y duplicidad | ACT-02 | Pago confirmado y solicitud asignada al operador autorizado. | Aprobación para firma, observación o imposibilidad motivada. | RF-05, RF-14, RF-17 |
+| CU-04 | Firmar y entregar copia | ACT-03, ACT-07, ACT-01 | Pago confirmado, documento apto preparado y asignación al firmante autorizado. | PDF firmado, validado y disponible al solicitante; historial de emisión. | RF-06, RF-07, RF-31 |
+| CU-05 | Consultar reportes e indicadores | ACT-02, ACT-04 | Usuario con permisos y ámbito de reporte. | Reporte reproducible, filtrado y auditado. | RF-08, RF-09, RF-10 |
+| CU-06 | Administrar acceso y auditoría | ACT-04 | Sesión institucional y permiso administrativo específico. | Cuenta, rol o consulta de auditoría autorizados y registrados. | RF-11, RF-12, RF-13, RF-29 |
+| CU-07 | Gestionar subsanaciones y alertas | ACT-02, ACT-01 | Solicitud pagada con observación corregible registrada. | Respuesta versionada y retorno a revisión o alerta de vencimiento. | RF-14, RF-15, RF-23 |
+| CU-08 | Digitalizar y verificar acta (OCR diferido) | ACT-02 | Acta indexada de cualquiera de los tres tipos; fuente autorizada y solicitud asignada o permiso de mantenimiento. | Versión digital privada verificada o pendiente de corrección. | RF-16, RF-17, RF-20 |
+| CU-09 | Registrar, confirmar correo, acceder y recuperar contraseña | ACT-01, ACT-06, ACT-11; personal institucional | Registro ciudadano público o cuenta existente; proveedor de correo configurado para pruebas. | Cuenta confirmada o sesión autorizada; recuperación segura cuando corresponda. | RF-01, RF-11, RF-12, RF-18, RF-19, RF-34 |
+| CU-10 | Derivar y asignar automáticamente | Sistema; ACT-02, ACT-03, ACT-04 | Pago confirmado o retorno de una etapa autorizada. | Una asignación activa por etapa, o cola persistente. | RF-21, RF-22, RF-05 |
+| CU-11 | Consultar seguimiento y controlar plazos | ACT-01, ACT-02, ACT-03, ACT-04 | Solicitud existente y acceso al ámbito propio o institucional autorizado. | Estado, historial, plazo y alertas visibles. | RF-23, RF-15, RF-09 |
+| CU-12 | Evaluar devolución y emitir orden | ACT-02, ACT-04, ACT-01 | Solicitud pagada, imposibilidad de emisión motivada y sin solución. | Orden única autorizada de devolución ficticia, descargable por beneficiario; o decisión motivada. | RF-24, RF-25, RF-05 |
+| CU-13 | Registrar devolución en caja SAT simulada | ACT-10 | Cajero autorizado y orden presentada por beneficiario. | Devolución simulada registrada una sola vez. | RF-26 |
+| CU-14 | Verificar emisión pública | ACT-08, ACT-09 | Referencia pública o QR de emisión. | Resultado mínimo de consulta de emisión, sin acceso al documento. | RF-27 |
+| CU-15 | Consultar al asistente inteligente | ACT-09, ACT-01, ACT-12 | Portal disponible; conocimiento municipal autorizado. | Orientación sobre reglas y navegación, sin ejecutar trámites. | RF-28 |
+| CU-16 | Configurar tarifa y disponibilidad | ACT-04 | Permiso administrativo específico. | Configuración válida y cambios trazables. | RF-29 |
+| CU-17 | Utilizar tema y navegación | ACT-01, ACT-02, ACT-03, ACT-04, ACT-08, ACT-09, ACT-10 | Acceso a vista pública o área autorizada. | Tema claro u oscuro aplicado sin cambio de permisos ni datos. | RF-30 |
+| CU-18 | Consultar comprobante y estado de pago | ACT-01, ACT-05 | Solicitud propia con orden asociada. | Estado y comprobante simulado accesibles al solicitante. | RF-32, RF-04 |
 
-La plataforma obtiene el importe y moneda de la tarifa municipal aplicable al concepto y a la fecha de creación de la orden. Registra el concepto, la regla tarifaria aplicada y el importe junto con la referencia de orden. La tarifa oficial, su vigencia y el tratamiento de excepciones requieren la aprobación de AUD-17. Los estados y datos intercambiados están en el [contrato SAT](../arquitectura/contratos-integracion-datos.md#contrato-sat).
+## 3. Flujos principales, alternativos y excepcionales
 
-| Resultado SAT | Efecto en el expediente | Criterio verificable |
-| --- | --- | --- |
-| Confirmado y coincidente | Avanzar una vez a En Revisión cuando referencia, expediente, importe y moneda coinciden. | Repetir la confirmación de la misma orden conserva un pago y un avance. |
-| Rechazado | Mantener Pendiente de Pago y mostrar el estado de la orden. | El historial conserva referencia, resultado y motivo comunicado sin datos sensibles. |
-| Pendiente, desconocido o sin respuesta | Mantener Pendiente de Pago y consultar la misma orden antes de repetir una operación de cobro. | El reintento reutiliza la clave de idempotencia cuando corresponde. La ausencia de confirmación nunca adelanta el expediente. |
-| Diferencia entre orden y confirmación | Mantener el estado previo hasta validar la diferencia con Tesorería. | La discrepancia queda correlacionada para revisión y el expediente no avanza por ese resultado. |
-| Expiración o cancelación reportada | Mantener el expediente sin avance automático. | Conservar el resultado y tratar reemisión o cierre según la política que se apruebe en AUD-17. |
-| Conciliado | Cerrar el control financiero con evidencia SAT. | La conciliación contrasta orden, resultado e importe y registra diferencias. El cierre financiero no repite el avance del expediente. |
+### CU-01. Consultar y solicitar copia
 
-## Firma, descarga y verificación pública
+**Actor:** ACT-01, ACT-09.
 
-| Paso | Acción y precondición | Evidencia y tratamiento alternativo |
-| --- | --- | --- |
-| Preparar | Con la aprobación vigente, asignar la referencia pública de verificación y generar el PDF/A con el QR incorporado. | Identificar versión y vincular la referencia al expediente y al artefacto preparado. |
-| Firmar y validar | El registrador solicita firma PKI sobre el PDF/A que contiene el QR. Validar la respuesta, integridad del artefacto firmado y certificado según EXT-12 y la política que confirme AUD-18. | Conservar el documento final, hash, referencia de certificado, resultado y correlación. Si falla o vence el tiempo de espera, conservar la aprobación, registrar el incidente y consultar la operación antes de un reintento autorizado. |
-| Habilitar descarga | Publicar la descarga protegida cuando la firma es válida y el estado es Firmado o Entregado. | Una descarga autorizada devuelve el artefacto final sin regenerarlo. Un expediente ajeno o sin firma válida no permite descarga. AUD-14 fija el evento de entrega. |
-| Verificar | Usar el QR para consultar autenticidad y estado del documento asociado. | Una referencia válida devuelve autenticidad y estado. Una referencia desconocida, inválida o no habilitada recibe un resultado genérico de verificación no satisfactoria. La respuesta pública omite DNI, nombres, expediente y acceso al archivo. AUD-18 confirma el contrato de verificación. |
+**Precondición:** Consulta pública; para solicitar, cuenta ciudadana habilitada y sesión completa.
 
-## Origen de actas, carga y revisión OCR
+**Flujo principal:**
 
-| Tipo | Origen y alcance | Campos candidatos para validar con Registro Civil |
-| --- | --- | --- |
-| Matrimonio | Digitalización física prevista en REQ-RC-03. | Clave, titulares, fecha de matrimonio e identificadores que figuren en el original. |
-| Defunción | Digitalización física prevista en REQ-RC-03. | Clave, titular, fecha de defunción e identificador que figure en el original. |
-| Nacimiento | Está incluido en la búsqueda y el trámite. El contrato técnico admite el tipo. La fuente registral y el alcance de digitalización u OCR se deciden en AUD-19. | Clave, titular, fecha de nacimiento e identificador que figure en el original, sujetos a catálogo aprobado. |
+1. Seleccionar tipo de acta y proporcionar criterios autorizados.
+2. Consultar el índice y mostrar coincidencias mínimas.
+3. Elegir una partida permitida e iniciar sesión si corresponde (CU-09).
+4. Verificar elegibilidad y cupos en servidor, obtener tarifa vigente.
+5. Mostrar confirmación de datos, una copia e importe.
+6. Al confirmar, reservar cupo de forma atómica y crear solicitud propia pendiente de pago.
+7. Continuar a CU-02.
 
-La ficha de carga por tipo debe indicar origen permitido, formatos, tamaño máximo, número de páginas y criterios de legibilidad e integridad. AUD-19 registra los valores y campos pendientes de aprobación. El [contrato OCR](../arquitectura/contratos-integracion-datos.md#contrato-ocr---azure-functions) define `expectedFields`, confianza, versión y resultado.
+**Flujos alternativos y excepciones:**
 
-| Escenario | Resultado verificable |
+- Sin coincidencia o restringida: no crear solicitud ni pago (ERR-15).
+- Tres activas o carrera por último cupo: bloquear excedente (ERR-16).
+- Datos incorrectos: permitir corrección (ERR-01).
+- Duplicado de solicitud activa del mismo ciudadano: prevención propuesta PD-02.
+- Cancelar antes de confirmar no genera cobro.
+
+**Postcondición:** Solicitud propia pendiente de pago, o consulta sin solicitud.
+
+**Trazabilidad:** RF-02, RF-03, RF-33.
+
+### CU-02. Procesar pago de tasa
+
+**Actor:** ACT-01, ACT-05.
+
+**Precondición:** Solicitud propia pendiente de pago, cupo y tarifa asociados.
+
+**Flujo principal:**
+
+1. Mostrar importe histórico y crear o recuperar orden asociada.
+2. Enviar al SAT simulado sin dinero ni tarjetas reales.
+3. Recibir resultado y contrastar orden, solicitud, importe y moneda.
+4. Registrar confirmación y efecto de trámite de forma idempotente.
+5. Establecer inicio del plazo y activar derivación CU-10.
+6. Habilitar comprobante simulado (CU-18).
+
+**Flujos alternativos y excepciones:**
+
+- Rechazado: mantener pendiente según política de orden (ERR-17).
+- Incierto: consultar misma orden antes de repetir (ERR-03, ERR-09).
+- Confirmación repetida: devolver resultado anterior (ERR-08).
+- Importe o referencia distintos: bloquear avance y conciliar.
+- Orden expirada o confirmación tardía: resolver según PD-02, sin superar cupos.
+
+**Postcondición:** Pago confirmado una vez y trámite apto para CU-10; o pago no confirmado.
+
+**Trazabilidad:** RF-04, RF-32.
+
+### CU-03. Evaluar solicitud y duplicidad
+
+**Actor:** ACT-02.
+
+**Precondición:** Pago confirmado y solicitud asignada al operador autorizado.
+
+**Flujo principal:**
+
+1. Abrir bandeja y solicitud asignada.
+2. Cotejar registro y versión documental.
+3. Si requiere digitalización, ejecutar CU-08.
+4. Distinguir clave registral duplicada de coincidencia parcial.
+5. Registrar decisión y versión revisada.
+6. Si es apta, remitir a firma mediante CU-10.
+
+**Flujos alternativos y excepciones:**
+
+- Duplicado exacto: bloquear confirmación registral (ERR-04).
+- Coincidencia parcial: revisar sin fusionar automáticamente (ERR-10).
+- Observación subsanable: CU-07.
+- Imposibilidad sin solución: registrar motivo y derivar CU-12.
+- No asignada: denegar (ERR-02).
+
+**Postcondición:** Aprobación para firma, observación o imposibilidad motivada.
+
+**Trazabilidad:** RF-05, RF-14, RF-17.
+
+### CU-04. Firmar y entregar copia
+
+**Actor:** ACT-03, ACT-07, ACT-01.
+
+**Precondición:** Pago confirmado, documento apto preparado y asignación al firmante autorizado.
+
+**Flujo principal:**
+
+1. Preparar versión de emisión con referencia pública y QR antes de firma.
+2. Firmante revisa PDF y correspondencia con acta.
+3. Firmar PDF de prueba mediante DNIe y lector local, sin exponer PIN.
+4. Validar certificado, firma, integridad, identidad autorizada y correspondencia con preparado.
+5. Guardar artefacto final privado y hash, habilitar descarga y aviso.
+6. Ciudadano descarga PDF exacto sin regeneración ni pago adicional.
+
+**Flujos alternativos y excepciones:**
+
+- Firmante observa: devolver a preparación con motivo y versión, sin descarga.
+- Firma fallida o PDF alterado: no publicar (ERR-20).
+- Si falla almacenamiento, reconciliar antes de emitir (ERR-06).
+- Acceso ajeno: ERR-02.
+- Verificación pública mediante CU-14.
+- Formato PDF/A y herramienta no obligatorios hasta validar PD-07.
+
+**Postcondición:** PDF firmado, validado y disponible al solicitante; historial de emisión.
+
+**Trazabilidad:** RF-06, RF-07, RF-31.
+
+### CU-05. Consultar reportes e indicadores
+
+**Actor:** ACT-02, ACT-04.
+
+**Precondición:** Usuario con permisos y ámbito de reporte.
+
+**Flujo principal:**
+
+1. Seleccionar periodo, tipo y estado.
+2. Consultar solicitudes y resultados dentro del ámbito autorizado.
+3. Calcular indicadores con periodo, corte y definiciones visibles.
+4. Mostrar resultados y auditar consulta.
+
+**Flujos alternativos y excepciones:**
+
+- Sin permiso: ERR-02.
+- Sin datos: mostrar cero o sin muestra según indicador.
+- Exportación RF-10 diferida: no exigir en MVP.
+- Si se habilita, preservar filtros y permisos.
+
+**Postcondición:** Reporte reproducible, filtrado y auditado.
+
+**Trazabilidad:** RF-08, RF-09, RF-10.
+
+### CU-06. Administrar acceso y auditoría
+
+**Actor:** ACT-04.
+
+**Precondición:** Sesión institucional y permiso administrativo específico.
+
+**Flujo principal:**
+
+1. Consultar cuentas institucionales y roles.
+2. Crear, actualizar o deshabilitar mediante operación autorizada.
+3. Validar permisos sin aceptar roles desde autorregistro público.
+4. Consultar auditoría por filtros y ámbito.
+5. Registrar decisión y resultado.
+
+**Flujos alternativos y excepciones:**
+
+- No conceder automáticamente firma ni caja.
+- Permiso insuficiente: ERR-02.
+- Cambio inválido: ERR-26.
+- Acceso a auditoría no revela tokens, PIN ni contraseñas.
+
+**Postcondición:** Cuenta, rol o consulta de auditoría autorizados y registrados.
+
+**Trazabilidad:** RF-11, RF-12, RF-13, RF-29.
+
+### CU-07. Gestionar subsanaciones y alertas
+
+**Actor:** ACT-02, ACT-01.
+
+**Precondición:** Solicitud pagada con observación corregible registrada.
+
+**Flujo principal:**
+
+1. Operador registra motivo, acción requerida y plazo conforme a política.
+2. Sistema muestra aviso interno al solicitante.
+3. Ciudadano autorizado presenta corrección.
+4. Registrar evidencia y nueva versión.
+5. Retornar a revisión sin pago adicional.
+
+**Flujos alternativos y excepciones:**
+
+- Usuario ajeno: ERR-02.
+- Aviso fallido: ERR-22, conservar estado.
+- Vencimiento: ERR-25, derivar a responsable sin cancelar automáticamente.
+- PD-03 define tratamiento exacto, no ampliar plazo general automáticamente.
+
+**Postcondición:** Respuesta versionada y retorno a revisión o alerta de vencimiento.
+
+**Trazabilidad:** RF-14, RF-15, RF-23.
+
+### CU-08. Digitalizar y verificar acta (OCR diferido)
+
+**Actor:** ACT-02.
+
+**Precondición:** Acta indexada de cualquiera de los tres tipos; fuente autorizada y solicitud asignada o permiso de mantenimiento.
+
+**Flujo principal:**
+
+1. Localizar original por referencia registral.
+2. Escanear o cargar archivo legible.
+3. Validar formato, límites e integridad, comparar con original.
+4. Revisar campos y duplicidades registrales.
+5. Guardar versión, hash, origen, operador y fecha.
+6. Marcar apta solo tras verificación y conservar original.
+
+**Flujos alternativos y excepciones:**
+
+- Archivo inválido o ilegible: ERR-05.
+- Coincidencias: ERR-04 o ERR-10.
+- Original no localizable: registrar incidencia en CU-03.
+- OCR RF-16/HU-12 diferido: si se incorpora, revisar fuente y confianza manualmente (ERR-07), no exigir Azure Functions.
+- Campos y límites PD-06.
+
+**Postcondición:** Versión digital privada verificada o pendiente de corrección.
+
+**Trazabilidad:** RF-16, RF-17, RF-20.
+
+### CU-09. Registrar, confirmar correo, acceder y recuperar contraseña
+
+**Actor:** ACT-01, ACT-06, ACT-11; personal institucional.
+
+**Precondición:** Registro ciudadano público o cuenta existente; proveedor de correo configurado para pruebas.
+
+**Flujo principal:**
+
+1. Registro: ingresar DNI y fecha de emisión, verificar mediante RENIEC simulado.
+2. Crear cuenta ciudadana sin roles institucionales, enviar confirmación y validar token.
+3. Acceso: validar credenciales y estado mediante Identity.
+4. Para ciudadano, enviar código al correo confirmado y verificar antes de sesión completa.
+5. Redirigir según perfil y permisos.
+6. Recuperación: solicitar por correo, responder genéricamente, enviar enlace temporal si procede y validar antes de cambiar contraseña.
+7. Invalidar sesiones anteriores según política.
+
+**Flujos alternativos y excepciones:**
+
+- DNI no coincide: ERR-11.
+- Correo no confirmado o enlace inválido: ERR-12.
+- Código incorrecto, expirado o reutilizado: ERR-13.
+- Correo desconocido o recuperación inválida: ERR-14.
+- Correo no disponible: ERR-22, no omitir verificación.
+- Tiempos, reenvíos y factor institucional pendientes PD-05.
+
+**Postcondición:** Cuenta confirmada o sesión autorizada; recuperación segura cuando corresponda.
+
+**Trazabilidad:** RF-01, RF-11, RF-12, RF-18, RF-19, RF-34.
+
+### CU-10. Derivar y asignar automáticamente
+
+**Actor:** Sistema; ACT-02, ACT-03, ACT-04.
+
+**Precondición:** Pago confirmado o retorno de una etapa autorizada.
+
+**Flujo principal:**
+
+1. Comprobar elegibilidad, pago y versión registral vigente.
+2. Si acta digitalizada, verificada y apta, preparar y dirigir a firma sin revisión previa de operador.
+3. En caso contrario, enviar a atención del trabajador.
+4. Seleccionar personal activo, disponible y autorizado.
+5. Persistir asignación única y notificar.
+6. Conservar historial, reanudar cola cuando haya personal.
+
+**Flujos alternativos y excepciones:**
+
+- Sin personal: ERR-18, mantener cola y plazo.
+- Acta deja de ser apta: ERR-19, volver a revisión.
+- Carrera de asignación: una sola activa por etapa.
+- Algoritmo menor carga, desempate y reasignación son propuestas PD-01.
+
+**Postcondición:** Una asignación activa por etapa, o cola persistente.
+
+**Trazabilidad:** RF-21, RF-22, RF-05.
+
+### CU-11. Consultar seguimiento y controlar plazos
+
+**Actor:** ACT-01, ACT-02, ACT-03, ACT-04.
+
+**Precondición:** Solicitud existente y acceso al ámbito propio o institucional autorizado.
+
+**Flujo principal:**
+
+1. Consultar solicitudes permitidas.
+2. Mostrar estado confirmado de trámite, pago, documento y devolución por separado.
+3. Calcular plazo desde confirmación de pago.
+4. Mostrar avisos y acciones pendientes.
+5. Personal prioriza solicitudes según fecha límite y registra atención.
+
+**Flujos alternativos y excepciones:**
+
+- Vencimiento: alerta y escalamiento, no cancelar automáticamente (ERR-25).
+- Aviso fallido: ERR-22.
+- Definición de estados, alertas y cómputo exacto PD-03.
+
+**Postcondición:** Estado, historial, plazo y alertas visibles.
+
+**Trazabilidad:** RF-23, RF-15, RF-09.
+
+### CU-12. Evaluar devolución y emitir orden
+
+**Actor:** ACT-02, ACT-04, ACT-01.
+
+**Precondición:** Solicitud pagada, imposibilidad de emisión motivada y sin solución.
+
+**Flujo principal:**
+
+1. Registrar motivo, evidencia, solicitud y pago confirmado.
+2. Comprobar que no existe devolución previa y recuperar importe original.
+3. Someter a autorización separada de caja (propuesta PD-04).
+4. Generar identificador opaco y código de barras de uso único.
+5. Guardar orden y notificar al beneficiario.
+6. Permitir descarga autorizada de constancia marcada sin valor monetario.
+
+**Flujos alternativos y excepciones:**
+
+- Sin pago o devolución existente: ERR-21.
+- No autorizada: no generar orden cobrable.
+- Error de persistencia: ERR-06.
+- Code 128, caducidad y autorización exacta pendientes PD-04.
+
+**Postcondición:** Orden única autorizada de devolución ficticia, descargable por beneficiario; o decisión motivada.
+
+**Trazabilidad:** RF-24, RF-25, RF-05.
+
+### CU-13. Registrar devolución en caja SAT simulada
+
+**Actor:** ACT-10.
+
+**Precondición:** Cajero autorizado y orden presentada por beneficiario.
+
+**Flujo principal:**
+
+1. Leer código de barras o introducir referencia.
+2. Consultar orden en servidor y verificar beneficiario, estado e importe histórico.
+3. Confirmar devolución ficticia.
+4. Consumir orden de forma atómica y registrar cajero, fecha e importe.
+5. Mostrar comprobante de resultado y actualizar seguimiento.
+
+**Flujos alternativos y excepciones:**
+
+- Código desconocido, usado o beneficiario no coincide: ERR-21.
+- Dos cajeros concurrentes: solo uno confirma.
+- Fallo incierto: consultar orden antes de repetir (ERR-06, ERR-08).
+- No efectuar dinero real.
+
+**Postcondición:** Devolución simulada registrada una sola vez.
+
+**Trazabilidad:** RF-26.
+
+### CU-14. Verificar emisión pública
+
+**Actor:** ACT-08, ACT-09.
+
+**Precondición:** Referencia pública o QR de emisión.
+
+**Flujo principal:**
+
+1. Escanear QR o ingresar código.
+2. Consultar referencia opaca y estado de emisión.
+3. Mostrar resultado mínimo permitido, diferenciando registro de emisión de comprobación criptográfica del PDF.
+4. Registrar consulta minimizada conforme a política.
+
+**Flujos alternativos y excepciones:**
+
+- Código desconocido, anulado o no habilitado: ERR-24.
+- No devolver DNI, nombres, expediente ni PDF.
+- La verificación de un archivo presentado exige validación criptográfica independiente según PD-07.
+
+**Postcondición:** Resultado mínimo de consulta de emisión, sin acceso al documento.
+
+**Trazabilidad:** RF-27.
+
+### CU-15. Consultar al asistente inteligente
+
+**Actor:** ACT-09, ACT-01, ACT-12.
+
+**Precondición:** Portal disponible; conocimiento municipal autorizado.
+
+**Flujo principal:**
+
+1. Ingresar pregunta.
+2. Recuperar información autorizada sobre tarifa, requisitos, plazos y navegación.
+3. Solicitar respuesta al proveedor IA configurado.
+4. Mostrar orientación contextual y canal de atención si procede.
+
+**Flujos alternativos y excepciones:**
+
+- Proveedor no disponible o respuesta incierta: ERR-23, orientación de respaldo.
+- No enviar datos civiles innecesarios.
+- No autorizar, cobrar, firmar ni acceder libremente a registros.
+- Proveedor/modelo PD-08.
+
+**Postcondición:** Orientación sobre reglas y navegación, sin ejecutar trámites.
+
+**Trazabilidad:** RF-28.
+
+### CU-16. Configurar tarifa y disponibilidad
+
+**Actor:** ACT-04.
+
+**Precondición:** Permiso administrativo específico.
+
+**Flujo principal:**
+
+1. Consultar tarifa única y disponibilidad de personal.
+2. Validar modificación autorizada.
+3. Guardar vigencia y cambio, preservar importes históricos.
+4. Aplicar disponibilidad a nuevas asignaciones.
+5. Auditar actor, fecha y resultado.
+
+**Flujos alternativos y excepciones:**
+
+- Cambio inválido: ERR-26.
+- No habilitar tarifa internacional.
+- Reasignación de trabajo existente según PD-01.
+- Sin permiso: ERR-02.
+
+**Postcondición:** Configuración válida y cambios trazables.
+
+**Trazabilidad:** RF-29.
+
+### CU-17. Utilizar tema y navegación
+
+**Actor:** ACT-01, ACT-02, ACT-03, ACT-04, ACT-08, ACT-09, ACT-10.
+
+**Precondición:** Acceso a vista pública o área autorizada.
+
+**Flujo principal:**
+
+1. Mostrar interfaz morada responsive con navegación según rol.
+2. Permitir elegir tema.
+3. Conservar preferencia según mecanismo definido.
+4. Mantener foco, contraste, etiquetas y navegación.
+
+**Flujos alternativos y excepciones:**
+
+- Preferencia no disponible: tema por defecto.
+- Cambio de tema no concede permisos.
+- Comprobar teclado y móvil según RNF-05 y RNF-08.
+
+**Postcondición:** Tema claro u oscuro aplicado sin cambio de permisos ni datos.
+
+**Trazabilidad:** RF-30.
+
+### CU-18. Consultar comprobante y estado de pago
+
+**Actor:** ACT-01, ACT-05.
+
+**Precondición:** Solicitud propia con orden asociada.
+
+**Flujo principal:**
+
+1. Consultar orden asociada a solicitud propia.
+2. Mostrar importe histórico, referencia y estado confirmado.
+3. Permitir descargar comprobante si corresponde.
+4. Ante estado incierto, consultar o reconciliar misma orden.
+
+**Flujos alternativos y excepciones:**
+
+- Pago no confirmado: no mostrar comprobante de éxito (ERR-17).
+- Acceso ajeno: ERR-02.
+- Consulta no genera nuevo cobro ni avance (ERR-08).
+
+**Postcondición:** Estado y comprobante simulado accesibles al solicitante.
+
+**Trazabilidad:** RF-32, RF-04.
+
+## 4. Transiciones conceptuales del trámite
+
+Los nombres no son todavía un catálogo definitivo de persistencia. Separar estados de solicitud, pago, documento y devolución; conservar historia, versión y correlación. La disponibilidad del PDF y la primera descarga se registran por separado; el disparador terminal de entrega y liberación de cupo requiere PD-02/PD-03.
+
+| Origen | Evento | Destino o efecto | Condición |
+| --- | --- | --- | --- |
+| Sin solicitud | Confirmar datos | Pendiente de pago | Acta indexada permitida; cupo reservado atómicamente. |
+| Pendiente de pago | Confirmación válida | Pagada / pendiente de derivación | Un efecto; inicia plazo. |
+| Pagada | Documento apto | Pendiente de firma (o cola) | Verificación vigente y asignación autorizada. |
+| Pagada | Documento no apto | En atención (o cola) | Asignación de trabajador. |
+| En atención | Aprobar versión | Pendiente de firma | Documento apto. |
+| En atención | Observar | En subsanación | Motivo y aviso. |
+| En subsanación | Respuesta válida | En atención | Nueva versión; sin nuevo pago. |
+| Pendiente de firma | Observar documento | En preparación/corrección | Nueva revisión necesaria. |
+| Pendiente de firma | Firma validada y archivo publicado | Disponible para descarga | PDF final íntegro y asociado. |
+| Disponible para descarga | Descarga autorizada | Registrar evento de entrega | No volver a cobrar ni regenerar. |
+| Atención sin solución | Decisión motivada | No emitible / evaluación de devolución | Pago confirmado; ruta CU-12. |
+| Evaluación de devolución | Autorizar y consumir orden | Devolución registrada | Uso único; estado financiero independiente. |
+| Cualquier estado activo | Vencimiento | Alerta y escalamiento | No cancela automáticamente. |
+
+No se admite derivación a atención sin pago confirmado ni emisión sin firma válida. Cancelaciones, órdenes expiradas, pago tardío, cierre terminal y cupos se consolidarán en documentos 13 y 16; no reutilizar transiciones heredadas incompatibles sin revisión.
+
+## 5. Flujo general
+
+```mermaid
+flowchart TD
+    A[Buscar acta] --> B{Indexada y permitida?}
+    B -- No --> X[Informar sin crear pago]
+    B -- Si --> C[Autenticar y confirmar datos]
+    C --> D{Cupo disponible?}
+    D -- No --> Y[Informar limite]
+    D -- Si --> E[Orden SAT simulada]
+    E --> F{Pago confirmado?}
+    F -- No --> Z[Consultar o reintentar segun politica]
+    F -- Si --> G{Acta digital y apta?}
+    G -- Si --> H[Preparar y asignar firmante]
+    G -- No --> I[Asignar trabajador]
+    I --> J{Es posible emitir?}
+    J -- Corregible --> K[Subsanar o digitalizar]
+    K --> I
+    J -- No --> L[Evaluar devolucion]
+    L --> M[Orden unica y caja simulada]
+    J -- Si --> H
+    H --> N{Firma valida y archivo publicado?}
+    N -- No --> O[Corregir o recuperar]
+    O --> H
+    N -- Si --> P[Notificar y habilitar descarga]
+```
+
+## 6. Indicadores y decisiones pendientes
+
+| Indicador | Definición propuesta para revisión |
 | --- | --- |
-| Original disponible | Escanear cuando corresponda. Asociar el archivo aceptado al acta con origen, hash, fecha y operador según ALM-01. |
-| Formato, integridad o límite de carga incumplido | Aplicar ERR-05 antes de enviar a OCR. Informar cuál condición debe corregirse y conservar el expediente sin confirmar datos nuevos. |
-| Campo ilegible, ausente o de confianza insuficiente | Conservar fuente, resultado y versión técnica. Solicitar nueva digitalización o transcripción revisada. Un campo obligatorio sin validar impide confirmar el acta. |
-| Revisión por campo | Comparar valor propuesto con el original. Registrar aceptación, corrección o ausencia permitida según catálogo, con revisor, fecha y versión. La confianza del OCR no sustituye la revisión. |
+| Volumen | Solicitudes únicas confirmadas en intervalo, por tipo; excluir borradores. |
+| Estado | Último estado confirmado al corte; no contar eventos repetidos. |
+| Pagos | Órdenes confirmadas únicas e importe histórico; devoluciones separadas, todo simulado. |
+| Tiempo de atención | Desde pago confirmado hasta disponibilidad de PDF; informar muestra, media y trámites vencidos. |
+| Digitalización | Actas con versión digital / actas indexadas del conjunto observado; distinguir digitalizadas de verificadas. No extrapolar a archivo real. |
 
-## Reportes y alertas
-
-Las reglas siguientes sirven como criterios de revisión. AUD-20 registra su aprobación, la zona institucional de corte y el formato de exportación. El informe identifica filtros, zona, inicio inclusivo, fin exclusivo, fecha de corte y versión del cálculo. Se excluyen datos de prueba, registros fuera del ámbito autorizado y efectos duplicados de reintentos.
-
-| Indicador | Cálculo propuesto | Ejemplo para revisión |
-| --- | --- | --- |
-| Volumen | Contar expedientes únicos confirmados en el intervalo según tipo de acta. Excluir borradores. | Para un día en America/Lima, una confirmación a las 00:00 del día cuenta y una a las 00:00 del siguiente queda fuera. |
-| Estado | Agrupar los expedientes seleccionados por su último estado confirmado al corte. | Si una solicitud queda En Revisión antes del corte y se firma después, cuenta en En Revisión para ese corte. |
-| Pagos | Contar órdenes confirmadas únicas y sumar importes confirmados por moneda. Identificar las conciliadas por separado como subconjunto. | Una orden de 20 confirmada dos veces por reintento suma 20 una sola vez. Si se concilia, sigue siendo un único pago. |
-| Tiempo de trámite | Medir desde la confirmación del pago hasta la firma para expedientes con ambos eventos. Informar tamaño de muestra y media en el período de firma. | Dos intervalos de 2 y 4 horas producen una media de 3 horas, con muestra de 2. Una solicitud aún sin firma queda fuera de esa media. |
-
-La exportación exige permiso específico y conserva el ámbito, filtros y corte de la consulta, con columnas permitidas por perfil. El esquema y el formato final se aprueban en AUD-20. La auditoría distingue consulta, exportación y denegación según SEG-04.
-
-CU-07 asocia la alerta al expediente propio y muestra motivo, acción requerida y plazo al ingresar a la plataforma. La respuesta versionada y los cambios de estado conservan el historial según RF-14 y RF-15. Ver o no ver la alerta no modifica el estado ni el plazo. AUD-20 registra la decisión sobre eventos que generan alertas y su ciclo de lectura.
+Mostrar periodo y zona America/Lima; guardar instantes UTC, intervalo inicio inclusivo y fin exclusivo. Los cálculos son propuestas, no resultados de operación. En una demostración, etiquetar todo como datos ficticios. Conservar PD-01 a PD-10 y revisar correspondencia con AUD-14 a AUD-21 cuando se actualice el documento 12.
