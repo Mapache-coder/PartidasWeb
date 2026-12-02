@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PartidasWeb.Filters;
 using PartidasWeb.Models;
 using PartidasWeb.Services;
@@ -7,22 +9,31 @@ using PartidasWeb.Services;
 namespace PartidasWeb.Controllers;
 
 [Authorize]
-public sealed class RegistroCivilController(MvcWorkflowServices workflows, PortalAccount account, IAuthorizationService authorization) : Controller
+public sealed class RegistroCivilController(MvcWorkflowServices workflows, PortalAccount account,
+    IAuthorizationService authorization, RegistryOriginals originals) : Controller
 {
     [HttpGet]
-    [Authorize(Policy = PortalPolicies.Ciudadano)]
-    public IActionResult Buscar() => View(new ActaSearchViewModel());
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Buscar()
+    {
+        ViewData["ConsultaPublica"] = true;
+        return View(new ActaSearchViewModel());
+    }
 
     [HttpPost]
-    [Authorize(Policy = PortalPolicies.Ciudadano)]
+    [AllowAnonymous]
+    [EnableRateLimiting(RegistryCatalogRegistration.PublicQuery)]
     [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Buscar(ActaSearchViewModel model, CancellationToken cancellationToken)
     {
-        model.Results = [];
+        ViewData["ConsultaPublica"] = true;
+        model.Exists = null;
         if (ModelState.IsValid)
         {
-            var result = await workflows.FindActaAsync(model, cancellationToken);
-            model.Results = result is null ? [] : [result];
+            model.Exists = await workflows.FindActaAsync(model, cancellationToken);
+            PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "CONSULTA_INDICE");
         }
         return View(model);
     }
@@ -101,7 +112,9 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
 
         try
         {
+            var coincidence = await workflows.HasPotentialMatchAsync(model, cancellationToken);
             var acta = await workflows.CreateActaAsync(model, cancellationToken);
+            SetCoincidenceWarning(coincidence);
             return RedirectToAction(nameof(Details), new { id = acta.ActaRegistralId });
         }
         catch (ActaDuplicadaException)
@@ -127,17 +140,18 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
             return View(model);
 
         var expectedVersion = new byte[8];
+        var coincidence = false;
         try
         {
             if (model.RowVersion is null ||
                 !Convert.TryFromBase64String(model.RowVersion, expectedVersion, out var written) ||
-                written != expectedVersion.Length ||
-                !await workflows.UpdateActaAsync(model, expectedVersion, cancellationToken))
+                written != expectedVersion.Length)
+                return StaleActa(model);
+
+            coincidence = await workflows.HasPotentialMatchAsync(model, cancellationToken);
+            if (!await workflows.UpdateActaAsync(model, expectedVersion, cancellationToken))
             {
-                PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, "CONFLICTO_CONCURRENCIA");
-                Response.StatusCode = StatusCodes.Status409Conflict;
-                ModelState.AddModelError(string.Empty, "No fue posible actualizar el acta. Vuelve a abrirla antes de intentar otro cambio.");
-                return View(model);
+                return StaleActa(model);
             }
         }
         catch (ActaDuplicadaException)
@@ -145,6 +159,7 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
             return DuplicateActa(model);
         }
 
+        SetCoincidenceWarning(coincidence);
         return RedirectToAction(nameof(Details), new { id = model.ActaRegistralId });
     }
 
@@ -155,6 +170,87 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
         var canEdit = (await authorization.AuthorizeAsync(User, PortalPolicies.CatalogoEscritura)).Succeeded;
         var acta = await workflows.GetActaDetailsAsync(id, canEdit, cancellationToken);
         return acta is null ? NotFound() : View(acta);
+    }
+
+    [HttpGet]
+    [Authorize(Policy = PortalPolicies.CatalogoLectura)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Originales(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await originals.ExistsAsync(id, cancellationToken))
+            return NotFound();
+        return View(new RegistryOriginalsViewModel(id,
+            (await authorization.AuthorizeAsync(User, PortalPolicies.CatalogoEscritura)).Succeeded,
+            (await authorization.AuthorizeAsync(User, PortalPolicies.CatalogoAptitud)).Succeeded,
+            await originals.ListAsync(id, cancellationToken)));
+    }
+
+    [HttpPost]
+    [Authorize(Policy = PortalPolicies.CatalogoEscritura)]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(PrivateRegistryFiles.UploadLimit + 65536)]
+    public async Task<IActionResult> CargarOriginal(Guid id, IFormFile? archivo, string? origen, CancellationToken cancellationToken)
+    {
+        if (archivo is null || archivo.Length is <= 0 or > PrivateRegistryFiles.UploadLimit ||
+            string.IsNullOrWhiteSpace(origen) || origen.Length > 100)
+            return OriginalResponse(id, OriginalResult.Invalid);
+        await using var stream = archivo.OpenReadStream();
+        return OriginalResponse(id, await originals.UploadAsync(id, stream, origen,
+            User.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken));
+    }
+
+    [HttpGet]
+    [Authorize(Policy = PortalPolicies.CatalogoLectura)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> LeerOriginal(Guid id, Guid originalId, CancellationToken cancellationToken)
+    {
+        var original = await originals.DownloadAsync(id, originalId, cancellationToken);
+        if (original.Content is null)
+            return OriginalResponse(id, original.Result);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(original.Content, "application/octet-stream", "original-registral.pdf");
+    }
+
+    [HttpPost]
+    [Authorize(Policy = PortalPolicies.CatalogoAptitud)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EvaluarOriginal(Guid id, Guid originalId, Guid revision, OriginalDecision? decision,
+        string? motivo, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid || decision is null || motivo?.Length > 500)
+            return OriginalResponse(id, OriginalResult.Invalid);
+        return OriginalResponse(id, await originals.ReviewAsync(id, originalId, revision, decision.Value, motivo,
+            User.FindFirstValue(ClaimTypes.NameIdentifier)!, cancellationToken));
+    }
+
+    private IActionResult OriginalResponse(Guid acta, OriginalResult result)
+    {
+        if (result == OriginalResult.Success)
+            return RedirectToAction(nameof(Originales), new { id = acta });
+        PortalAuditMiddleware.SetOutcome(HttpContext,
+            result == OriginalResult.Unavailable ? ResultadoAuditoria.Error : ResultadoAuditoria.Rechazo,
+            result == OriginalResult.Conflict ? "ORIGINAL_CONFLICTO" : "ORIGINAL_NO_DISPONIBLE");
+        return result switch
+        {
+            OriginalResult.Missing => NotFound(),
+            OriginalResult.Invalid => BadRequest("Revisa el archivo o los datos de la operación."),
+            OriginalResult.Conflict => Conflict("La versión cambió. Abre el catálogo nuevamente."),
+            _ => StatusCode(StatusCodes.Status503ServiceUnavailable)
+        };
+    }
+
+    private IActionResult StaleActa(ActaEditViewModel model)
+    {
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, "CONFLICTO_CONCURRENCIA");
+        Response.StatusCode = StatusCodes.Status409Conflict;
+        ModelState.AddModelError(string.Empty, "No fue posible actualizar el acta. Vuelve a abrirla antes de intentar otro cambio.");
+        return View(nameof(Edit), model);
+    }
+
+    private void SetCoincidenceWarning(bool coincidence)
+    {
+        if (coincidence)
+            TempData["CoincidenciaRegistral"] = "Hay una coincidencia de titulares o DNI con otra clave. Revisa los datos registrados.";
     }
 
     private async Task<bool> CanSubsanarAsync(Guid id, CancellationToken cancellationToken) =>

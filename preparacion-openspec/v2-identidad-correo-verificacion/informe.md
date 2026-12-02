@@ -141,4 +141,15 @@ La propuesta, el diseño y las tareas registran el límite aprobado, el procesam
 
 Los archivos de la corrección recuperada se agrupan en `CuentaController.cs`, `Program.cs`, `IdentityData.cs`, `IdentityRegistration.cs`, `CitizenSessionStore.cs`, `CitizenSessionActivityFilter.cs`, `CitizenIdentity.cs`, `IdentityMail.cs`, `PublicIdentityMailQueue.cs` y `AuditActionFilter.cs`, más el nuevo par de migración y el snapshot de Identity. Las pruebas se concentran en `SecurityWorkflowTests.cs` e `IdentityLocalDbTests.cs`. La preparación incluye la [guía local](guia-local-windows.md), el SQL generado, el diagnóstico y este informe.
 
-**Dictamen actualizado.** Las correcciones cuentan con evidencia para un archivado exclusivo cuando se autorice. La prueba temporal acredita que SMTP queda fuera del tiempo de respuesta, con los límites de medición indicados. Permanecen como pasos operativos separados la inspección autorizada de usuarios heredados antes de una migración real y la selección de un proveedor de correo para Azure. El conflicto histórico de vistas Razor permanece separado. El cambio sigue activo en OpenSpec.
+**Dictamen de verificación.** Las correcciones cuentan con evidencia para un archivado exclusivo cuando se autorice. La prueba temporal acredita que SMTP queda fuera del tiempo de respuesta, con los límites de medición indicados. El conflicto histórico de vistas Razor permanece separado.
+
+## Archivado y pendientes operativos
+
+El 2 de diciembre de 2026 se archivó exclusivamente `v2-identidad-correo` en `desarrollo-v2` con sus 15 tareas completas. Los cuatro deltas se incorporaron a las especificaciones base. [Cambio archivado](../../openspec/changes/archive/2026-12-02-v2-identidad-correo)
+
+La validación estricta aprobó las cinco especificaciones base. El único fallo global sigue en el cambio histórico `generar-vistas-razor-registro-civil`. Su delta omite ahora también «Sesión ciudadana incompleta o revocada», incorporado a la base en este archivado.
+
+- **Correo en Azure.** Seleccionar y autorizar el proveedor antes de habilitarlo, y verificar el remitente, la entrega y el manejo de credenciales en ese entorno.
+- **Usuarios heredados.** Revisar DNI y nombre de usuario, correos normalizados duplicados o incompletos y evidencia de cotejo antes de autorizar una migración sobre un catálogo existente. [Diagnóstico de solo lectura](preflight-identidad.sql)
+- **Depuración de sesiones.** Definir una política de retención y eliminación para filas de `CitizenSessions` cuyas cookies ya no se presentan.
+- **Cola de correo en memoria.** Tiene 64 plazas y un vencimiento de dos minutos por trabajo. Un reinicio descarta los trabajos pendientes y la saturación puede impedir su ingreso. La respuesta pública conserva su formato y puede ser necesario solicitar el correo de nuevo. Las mediciones locales acreditan que HTTP no espera a SMTP y dejan abierta la evaluación de latencia bajo carga compartida.

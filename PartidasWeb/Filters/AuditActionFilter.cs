@@ -112,10 +112,13 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
 
     private static (ResultadoAuditoria Result, string? Code) GetOutcome(HttpContext http, bool failed)
     {
-        if (failed || http.Response.StatusCode >= 500)
+        if (failed)
             return (ResultadoAuditoria.Error, "ERROR_MVC");
-        if (http.Items.TryGetValue(OutcomeKey, out var value) && value is ValueTuple<ResultadoAuditoria, string> outcome)
+        if (http.Items.TryGetValue(OutcomeKey, out var value) && value is ValueTuple<ResultadoAuditoria, string> outcome
+            && (http.Response.StatusCode < 500 || outcome.Item1 == ResultadoAuditoria.Error))
             return outcome;
+        if (http.Response.StatusCode >= 500)
+            return (ResultadoAuditoria.Error, "ERROR_MVC");
         return http.Response.StatusCode switch
         {
             401 or 403 or 404 => (ResultadoAuditoria.Rechazo, "RECURSO_NO_DISPONIBLE"),

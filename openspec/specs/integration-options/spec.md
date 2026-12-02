@@ -8,17 +8,22 @@ Centraliza la configuración operativa de OCR, pagos SAT y firma digital para qu
 
 ### Requirement: Validar opciones de integración al iniciar
 
-El sistema SHALL cargar y validar `OcrSettings`, `SatPaymentSettings` y `DigitalSignatureSettings` antes de atender solicitudes protegidas.
+El sistema SHALL validar la configuración de los proveedores habilitados antes de atender solicitudes protegidas, incluido el correo requerido por el modo de identidad.
 
 #### Scenario: Configuración válida
 
-- **WHEN** todos los bloques requeridos contienen endpoints permitidos, timeouts positivos e identificadores no vacíos
+- **WHEN** todos los proveedores habilitados tienen configuración válida y el correo requerido tiene un perfil apropiado
 - **THEN** la aplicación inicia y registra las opciones tipadas sin exponer secretos
 
 #### Scenario: Configuración inválida
 
-- **WHEN** falta una opción requerida o un timeout no es positivo
+- **WHEN** falta una opción requerida de un proveedor habilitado o falla su validación
 - **THEN** la aplicación falla explícitamente durante el arranque con un mensaje operativo sin revelar valores sensibles
+
+#### Scenario: Integraciones heredadas deshabilitadas
+
+- **WHEN** el correo está configurado y OCR, SAT externo o firma oficial están deshabilitados
+- **THEN** identidad puede iniciar con el perfil autorizado sin exigir las opciones de esas integraciones
 
 ### Requirement: Mantener secretos fuera del código fuente
 
@@ -31,24 +36,29 @@ El sistema SHALL obtener API keys, certificados y credenciales desde configuraci
 
 #### Scenario: Secreto de ejemplo en producción
 
-- **WHEN** un entorno no local contiene una clave marcada como dummy o ausente
+- **WHEN** un proveedor habilitado en un entorno no local tiene una clave ausente o marcada como dummy
 - **THEN** el arranque se detiene y solicita configuración segura
 
 ### Requirement: Aplicar opciones a integraciones
 
-El sistema SHALL usar las opciones validadas para seleccionar endpoint, timeout, identificador de comercio, entidad firmante y correlación de solicitudes.
+El sistema SHALL utilizar opciones validadas para los proveedores habilitados y conservar la correlación aplicable. La selección de perfiles seguirá el alcance aprobado de cada capacidad.
 
 #### Scenario: Solicitud OCR
 
-- **WHEN** el operador inicia OCR para un documento válido
+- **WHEN** se habilita RF-16 en un cambio posterior y el operador inicia OCR para un documento válido
 - **THEN** la integración usa el endpoint y timeout configurados y envía la correlación del expediente
 
 #### Scenario: Solicitud SAT
 
-- **WHEN** el ciudadano crea o consulta un pago
-- **THEN** la integración usa la configuración SAT vigente y conserva la clave de idempotencia
+- **WHEN** la capacidad financiera se habilita y el ciudadano crea o consulta un pago simulado
+- **THEN** la integración usa el perfil SAT simulado aprobado y conserva la clave de idempotencia
 
 #### Scenario: Firma digital
 
-- **WHEN** el registrador solicita firma
-- **THEN** el servicio usa la entidad y endpoint configurados y no permite entregar el documento si la respuesta no es válida
+- **WHEN** se habilita una integración de firma oficial mediante una autorización posterior y el registrador solicita firma
+- **THEN** el servicio usa las opciones habilitadas y bloquea la entrega ante una respuesta inválida; el modo de demostración permanece simulado
+
+#### Scenario: Selección del transporte de identidad
+
+- **WHEN** M06 solicita el proveedor de correo configurado para el entorno
+- **THEN** se usa el perfil validado y una configuración inválida no concede acceso ni activa un proveedor alternativo por inferencia

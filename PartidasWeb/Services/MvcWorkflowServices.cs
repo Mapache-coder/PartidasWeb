@@ -10,11 +10,19 @@ public sealed class ActaDuplicadaException : Exception;
 
 public sealed class MvcWorkflowServices(AuditoriaDbContext db)
 {
-    public Task<ActaSearchResultViewModel?> FindActaAsync(ActaSearchViewModel model, CancellationToken cancellationToken = default) =>
-        db.ActasRegistrales.AsNoTracking()
-            .Where(x => x.TipoActa == model.TipoActa && x.NumeroActa == model.NumeroActa && x.Anio == model.Anio)
-            .Select(x => new ActaSearchResultViewModel(x.TipoActa, x.NumeroActa, x.Anio))
-            .SingleOrDefaultAsync(cancellationToken);
+    public Task<bool> FindActaAsync(ActaSearchViewModel model, CancellationToken cancellationToken = default) =>
+        RegistryKey.Find(db, model.TipoActa!.Value, model.NumeroActa, model.Anio)
+            .AnyAsync(x => x.VisibleEnConsulta, cancellationToken);
+
+    public Task<bool> HasPotentialMatchAsync(ActaEditViewModel model, CancellationToken cancellationToken) =>
+        RegistryKey.HasPotentialMatchAsync(db, new ActaRegistral
+        {
+            ActaRegistralId = model.ActaRegistralId ?? Guid.Empty,
+            TitularPrincipal = model.TitularPrincipal,
+            TitularSecundario = model.TitularSecundario,
+            DniTitularPrincipal = model.DniTitularPrincipal,
+            DniTitularSecundario = model.DniTitularSecundario
+        }, cancellationToken);
 
     public Task<List<ExpedienteSummaryViewModel>> GetCitizenExpedientesAsync(string ciudadanoId, Guid? id, CancellationToken cancellationToken) =>
         db.Expedientes.AsNoTracking()
@@ -75,9 +83,10 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
     public Task<List<ActaListItemViewModel>> GetActasAsync(TipoActa? tipo, EstadoExpediente? estado, CancellationToken cancellationToken = default) =>
         db.ActasRegistrales.AsNoTracking()
             .Where(x => !tipo.HasValue || x.TipoActa == tipo)
-            .Where(x => !estado.HasValue || x.Expediente.Estado == estado)
+            .Where(x => !estado.HasValue || x.Expediente != null && x.Expediente.Estado == estado)
             .OrderByDescending(x => x.FechaRegistroUtc)
-            .Select(x => new ActaListItemViewModel(x.ActaRegistralId, x.ExpedienteId, x.TipoActa, x.NumeroActa, x.Anio, x.TitularPrincipal, x.Expediente.Estado))
+            .Select(x => new ActaListItemViewModel(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio,
+                x.TitularPrincipal, x.Expediente == null ? null : x.Expediente.Estado))
             .ToListAsync(cancellationToken);
 
     public async Task<ReportsViewModel> GetReportsAsync(IReadOnlyCollection<Guid>? assignedIds, CancellationToken cancellationToken = default)
@@ -112,7 +121,8 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
                 TitularSecundario = x.TitularSecundario,
                 DniTitularPrincipal = x.DniTitularPrincipal,
                 DniTitularSecundario = x.DniTitularSecundario,
-                Estado = x.Expediente.Estado,
+                Estado = x.Expediente == null ? null : x.Expediente.Estado,
+                VisibleEnConsulta = x.VisibleEnConsulta,
                 FechaRegistroUtc = x.FechaRegistroUtc,
                 CanEdit = canEdit,
                 RowVersion = Convert.ToBase64String(x.RowVersion)
@@ -121,29 +131,10 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
     public async Task<ActaRegistral> CreateActaAsync(ActaEditViewModel model, CancellationToken cancellationToken = default)
     {
         await EnsureAvailableKeyAsync(model, null, cancellationToken);
-        var expediente = new Expediente
-        {
-            NumeroExpediente = $"RC-{DateTime.UtcNow:yyyyMMddHHmmss}-{Random.Shared.Next(1000, 9999)}",
-            // The legacy foreign key requires a draft; it has no citizen owner.
-            CiudadanoId = "@catalogo",
-            TipoActa = model.TipoActa,
-            Estado = EstadoExpediente.Borrador
-        };
-        var acta = new ActaRegistral
-        {
-            Expediente = expediente,
-            TipoActa = model.TipoActa,
-            NumeroActa = model.NumeroActa,
-            Anio = model.Anio,
-            TitularPrincipal = model.TitularPrincipal,
-            TitularSecundario = model.TitularSecundario,
-            DniTitularPrincipal = model.DniTitularPrincipal,
-            DniTitularSecundario = model.DniTitularSecundario,
-            DocumentoFuenteHash = new string('0', 64),
-            DocumentoFuenteRef = "pendiente"
-        };
+        var acta = new ActaRegistral();
+        ApplyActa(model, acta);
         db.ActasRegistrales.Add(acta);
-        await SaveActaAsync(acta, expediente, cancellationToken);
+        await SaveActaAsync(acta, cancellationToken);
         return acta;
     }
 
@@ -157,16 +148,10 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
 
         await EnsureAvailableKeyAsync(model, acta.ActaRegistralId, cancellationToken);
         db.Entry(acta).Property(x => x.RowVersion).OriginalValue = expectedVersion;
-        acta.TipoActa = model.TipoActa;
-        acta.NumeroActa = model.NumeroActa;
-        acta.Anio = model.Anio;
-        acta.TitularPrincipal = model.TitularPrincipal;
-        acta.TitularSecundario = model.TitularSecundario;
-        acta.DniTitularPrincipal = model.DniTitularPrincipal;
-        acta.DniTitularSecundario = model.DniTitularSecundario;
+        ApplyActa(model, acta);
         try
         {
-            await SaveActaAsync(acta, null, cancellationToken);
+            await SaveActaAsync(acta, cancellationToken);
             return true;
         }
         catch (DbUpdateConcurrencyException)
@@ -177,13 +162,24 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
 
     private async Task EnsureAvailableKeyAsync(ActaEditViewModel model, Guid? currentId, CancellationToken cancellationToken)
     {
-        if (await db.ActasRegistrales.AnyAsync(acta =>
-            acta.TipoActa == model.TipoActa && acta.NumeroActa == model.NumeroActa && acta.Anio == model.Anio &&
-            (!currentId.HasValue || acta.ActaRegistralId != currentId), cancellationToken))
+        if (await RegistryKey.Find(db, model.TipoActa, model.NumeroActa, model.Anio)
+            .AnyAsync(acta => !currentId.HasValue || acta.ActaRegistralId != currentId, cancellationToken))
             throw new ActaDuplicadaException();
     }
 
-    private async Task SaveActaAsync(ActaRegistral acta, Expediente? newExpediente, CancellationToken cancellationToken)
+    private static void ApplyActa(ActaEditViewModel model, ActaRegistral acta)
+    {
+        acta.TipoActa = model.TipoActa;
+        acta.NumeroActa = RegistryKey.Normalize(model.NumeroActa);
+        acta.Anio = model.Anio;
+        acta.TitularPrincipal = model.TitularPrincipal.Trim();
+        acta.TitularSecundario = string.IsNullOrWhiteSpace(model.TitularSecundario) ? null : model.TitularSecundario.Trim();
+        acta.DniTitularPrincipal = RegistryKey.NormalizeOptional(model.DniTitularPrincipal);
+        acta.DniTitularSecundario = RegistryKey.NormalizeOptional(model.DniTitularSecundario);
+        acta.VisibleEnConsulta = model.VisibleEnConsulta;
+    }
+
+    private async Task SaveActaAsync(ActaRegistral acta, CancellationToken cancellationToken)
     {
         try
         {
@@ -192,8 +188,6 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         catch (DbUpdateException exception)
         {
             db.Entry(acta).State = EntityState.Detached;
-            if (newExpediente is not null)
-                db.Entry(newExpediente).State = EntityState.Detached;
 
             if (IsRegistryKeyViolation(exception))
                 throw new ActaDuplicadaException();

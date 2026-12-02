@@ -34,6 +34,8 @@ public sealed class ExpedienteConfiguration : IEntityTypeConfiguration<Expedient
         builder.Property(x => x.FechaActualizacionUtc).IsRequired();
         builder.Property(x => x.RowVersion).IsRowVersion().IsConcurrencyToken();
         builder.HasIndex(x => x.NumeroExpediente).IsUnique();
+        builder.HasOne(x => x.ActaRegistral).WithMany()
+            .HasForeignKey(x => x.ActaRegistralId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 
@@ -48,8 +50,10 @@ public sealed class ActaRegistralConfiguration : IEntityTypeConfiguration<ActaRe
         builder.Property(x => x.TitularSecundario).HasMaxLength(200);
         builder.Property(x => x.DniTitularPrincipal).HasMaxLength(20);
         builder.Property(x => x.DniTitularSecundario).HasMaxLength(20);
-        builder.Property(x => x.DocumentoFuenteHash).HasMaxLength(64).IsFixedLength().IsRequired();
-        builder.Property(x => x.DocumentoFuenteRef).HasMaxLength(300).IsRequired();
+        builder.Property(x => x.DocumentoFuenteHash).HasMaxLength(64).IsFixedLength();
+        builder.Property(x => x.DocumentoFuenteRef).HasMaxLength(300);
+        builder.Property<string>("NumeroActaNormalizado").HasMaxLength(40)
+            .HasComputedColumnSql("UPPER(LTRIM(RTRIM([NumeroActa])))", stored: true);
         RegistroCivilConfigurationHelpers.ConfigureEnum(builder.Property(x => x.TipoActa));
         RegistroCivilConfigurationHelpers.ConfigureNullableEnum(builder.Property(x => x.OcrEstado));
         builder.Property(x => x.OcrConfianza).HasPrecision(5, 4);
@@ -57,14 +61,35 @@ public sealed class ActaRegistralConfiguration : IEntityTypeConfiguration<ActaRe
         builder.Property(x => x.OcrValidadoPor).HasMaxLength(20);
         builder.Property(x => x.FechaRegistroUtc).IsRequired();
         builder.Property(x => x.RowVersion).IsRowVersion().IsConcurrencyToken();
-        builder.HasIndex(x => new { x.TipoActa, x.NumeroActa, x.Anio })
+        builder.HasIndex(nameof(ActaRegistral.TipoActa), "NumeroActaNormalizado", nameof(ActaRegistral.Anio))
             .IsUnique()
+            .HasFilter(null)
             .HasDatabaseName("UX_ActasRegistrales_Tipo_Numero_Anio");
         builder.HasIndex(x => new { x.DniTitularPrincipal, x.DniTitularSecundario });
         builder.HasOne(x => x.Expediente)
             .WithMany(x => x.Actas)
             .HasForeignKey(x => x.ExpedienteId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class OriginalDigitalConfiguration : IEntityTypeConfiguration<OriginalDigital>
+{
+    public void Configure(EntityTypeBuilder<OriginalDigital> builder)
+    {
+        builder.ToTable("OriginalesDigitales");
+        builder.HasKey(x => x.Id);
+        builder.HasOne<ActaRegistral>().WithMany().HasForeignKey(x => x.ActaRegistralId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(x => new { x.ActaRegistralId, x.Version }).IsUnique();
+        builder.HasIndex(x => x.ActaRegistralId).IsUnique().HasFilter("[Vigente] = 1");
+        builder.HasIndex(x => x.Referencia).IsUnique();
+        builder.Property(x => x.Hash).HasMaxLength(64).IsFixedLength();
+        builder.Property(x => x.Origen).HasMaxLength(100);
+        builder.Property(x => x.CargadoPor).HasMaxLength(450);
+        builder.Property(x => x.VerificadoPor).HasMaxLength(450);
+        builder.Property(x => x.Motivo).HasMaxLength(500);
+        builder.Property(x => x.Revision).IsConcurrencyToken();
+        RegistroCivilConfigurationHelpers.ConfigureEnum(builder.Property(x => x.Estado));
     }
 }
 

@@ -32,12 +32,12 @@ La aplicación SHALL presentar una navegación común en español, adaptable y a
 
 ### Requirement: Gestionar flujo ciudadano
 
-La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. La solicitud ciudadana SHALL respetar la separación entre trámite y escritura del catálogo registral (RF-12, RN-16, RN-19, RN-34).
+La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud ciudadana SHALL respetar la separación entre trámite y escritura del catálogo registral (RF-12, RN-16, RN-19, RN-34).
 
 #### Scenario: Seleccionar perfil ciudadano
 
 - **WHEN** una persona abre el login y selecciona Ciudadano
-- **THEN** ve campos de DNI o identificador ciudadano, contraseña, acceso a registro y recuperación de contraseña
+- **THEN** ve campos de DNI y contraseña, acceso a registro y recuperación de contraseña
 
 #### Scenario: Buscar y solicitar acta
 
@@ -126,6 +126,11 @@ La aplicación SHALL verificar en servidor la autenticación, la capacidad espec
 
 - **WHEN** una integración habilitada no responde correctamente
 - **THEN** la vista muestra una alerta de estado, conserva el estado seguro y ofrece solo una acción de reintento autorizada
+
+#### Scenario: Sesión ciudadana incompleta o revocada
+
+- **WHEN** se accede directamente a una operación ciudadana con segundo paso pendiente o sesión revocada o expirada por inactividad
+- **THEN** el servidor deniega antes de acceder al recurso y conserva las guardas de propiedad y auditoría
 
 ### Requirement: Restringir el mantenimiento del catálogo registral
 

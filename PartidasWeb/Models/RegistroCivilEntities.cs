@@ -45,6 +45,7 @@ public enum ResultadoAuditoria
 public sealed class Expediente
 {
     public Guid ExpedienteId { get; set; } = Guid.NewGuid();
+    public Guid? ActaRegistralId { get; set; }
     public string NumeroExpediente { get; set; } = string.Empty;
     public string CiudadanoId { get; set; } = string.Empty;
     public string? CorreoContacto { get; set; }
@@ -55,6 +56,7 @@ public sealed class Expediente
     public byte[] RowVersion { get; set; } = [];
 
     public ICollection<ActaRegistral> Actas { get; } = new List<ActaRegistral>();
+    public ActaRegistral? ActaRegistral { get; set; }
     public ICollection<PagoSat> Pagos { get; } = new List<PagoSat>();
     public ICollection<AuditoriaLog> AuditoriaLogs { get; } = new List<AuditoriaLog>();
 }
@@ -62,16 +64,17 @@ public sealed class Expediente
 public sealed class ActaRegistral
 {
     public Guid ActaRegistralId { get; set; } = Guid.NewGuid();
-    public Guid ExpedienteId { get; set; }
+    public Guid? ExpedienteId { get; set; }
     public TipoActa TipoActa { get; set; }
     public string NumeroActa { get; set; } = string.Empty;
+    public bool VisibleEnConsulta { get; set; }
     public short Anio { get; set; }
     public string TitularPrincipal { get; set; } = string.Empty;
     public string? TitularSecundario { get; set; }
     public string? DniTitularPrincipal { get; set; }
     public string? DniTitularSecundario { get; set; }
-    public string DocumentoFuenteHash { get; set; } = string.Empty;
-    public string DocumentoFuenteRef { get; set; } = string.Empty;
+    public string? DocumentoFuenteHash { get; set; }
+    public string? DocumentoFuenteRef { get; set; }
     public EstadoOcr? OcrEstado { get; set; }
     public decimal? OcrConfianza { get; set; }
     public string? OcrVersion { get; set; }
@@ -80,7 +83,29 @@ public sealed class ActaRegistral
     public DateTimeOffset FechaRegistroUtc { get; set; } = DateTimeOffset.UtcNow;
     public byte[] RowVersion { get; set; } = [];
 
-    public Expediente Expediente { get; set; } = null!;
+    public Expediente? Expediente { get; set; }
+}
+
+public enum EstadoOriginal { Cargado, Verificado, Observado, Sustituido }
+
+public sealed class OriginalDigital
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ActaRegistralId { get; set; }
+    public int Version { get; set; }
+    public Guid Referencia { get; set; }
+    public string Hash { get; set; } = string.Empty;
+    public long Bytes { get; set; }
+    public string Origen { get; set; } = string.Empty;
+    public string CargadoPor { get; set; } = string.Empty;
+    public DateTimeOffset CargadoUtc { get; set; }
+    public string? VerificadoPor { get; set; }
+    public DateTimeOffset? VerificadoUtc { get; set; }
+    public string? Motivo { get; set; }
+    public EstadoOriginal Estado { get; set; }
+    public bool? Apto { get; set; }
+    public bool Vigente { get; set; }
+    public Guid Revision { get; set; } = Guid.NewGuid();
 }
 
 public sealed class PagoSat

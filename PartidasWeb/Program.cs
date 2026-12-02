@@ -22,6 +22,7 @@ builder.Services.AddDbContext<IdentityDbContext>(options =>
         sql => sql.MigrationsHistoryTable("__IdentityMigrationsHistory", "dbo")));
 
 builder.Services.AddScoped<MvcWorkflowServices>();
+builder.Services.AddRegistryCatalog(builder.Configuration);
 builder.Services.AddV2Identity(builder.Configuration.GetSection(IdentityMailOptions.SectionName));
 
 builder.Services.AddOptions<OcrSettings>()
@@ -69,6 +70,7 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseMiddleware<PortalAuditMiddleware>();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapStaticAssets();

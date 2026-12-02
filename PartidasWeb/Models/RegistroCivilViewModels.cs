@@ -10,10 +10,8 @@ public sealed class ActaSearchViewModel
     public string NumeroActa { get; set; } = string.Empty;
     [Range(1900, 9999), Display(Name = "Año")]
     public short Anio { get; set; }
-    public IReadOnlyCollection<ActaSearchResultViewModel> Results { get; set; } = [];
+    public bool? Exists { get; set; }
 }
-
-public sealed record ActaSearchResultViewModel(TipoActa TipoActa, string NumeroActa, short Anio);
 
 public sealed class CreateExpedienteViewModel
 {
@@ -126,12 +124,11 @@ public sealed class ReportsViewModel
 
 public sealed record ActaListItemViewModel(
     Guid ActaRegistralId,
-    Guid ExpedienteId,
     TipoActa TipoActa,
     string NumeroActa,
     short Anio,
     string TitularPrincipal,
-    EstadoExpediente Estado);
+    EstadoExpediente? Estado);
 
 public sealed class ActaListViewModel
 {
@@ -159,12 +156,17 @@ public class ActaEditViewModel
     [StringLength(20), Display(Name = "DNI del titular secundario")]
     public string? DniTitularSecundario { get; set; }
     public string? RowVersion { get; set; }
+    [Display(Name = "Visible en la consulta pública")]
+    public bool VisibleEnConsulta { get; set; }
 }
 
 public sealed class ActaDetailsViewModel : ActaEditViewModel
 {
-    public Guid ExpedienteId { get; init; }
-    public EstadoExpediente Estado { get; init; }
+    public Guid? ExpedienteId { get; init; }
+    public EstadoExpediente? Estado { get; init; }
     public DateTimeOffset FechaRegistroUtc { get; init; }
     public bool CanEdit { get; init; }
 }
+
+public sealed record OriginalListItem(Guid Id, int Version, EstadoOriginal Estado, bool? Apto, bool Vigente, Guid Revision);
+public sealed record RegistryOriginalsViewModel(Guid ActaId, bool CanUpload, bool CanReview, IReadOnlyList<OriginalListItem> Items);

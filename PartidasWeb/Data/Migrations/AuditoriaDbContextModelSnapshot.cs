@@ -41,17 +41,15 @@ namespace PartidasWeb.Data.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("DocumentoFuenteHash")
-                        .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("nchar(64)")
                         .IsFixedLength();
 
                     b.Property<string>("DocumentoFuenteRef")
-                        .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
-                    b.Property<Guid>("ExpedienteId")
+                    b.Property<Guid?>("ExpedienteId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTimeOffset>("FechaRegistroUtc")
@@ -61,6 +59,12 @@ namespace PartidasWeb.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("NumeroActaNormalizado")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasComputedColumnSql("UPPER(LTRIM(RTRIM([NumeroActa])))", true);
 
                     b.Property<decimal?>("OcrConfianza")
                         .HasPrecision(5, 4)
@@ -101,13 +105,16 @@ namespace PartidasWeb.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("VisibleEnConsulta")
+                        .HasColumnType("bit");
+
                     b.HasKey("ActaRegistralId");
 
                     b.HasIndex("ExpedienteId");
 
                     b.HasIndex("DniTitularPrincipal", "DniTitularSecundario");
 
-                    b.HasIndex("TipoActa", "NumeroActa", "Anio")
+                    b.HasIndex("TipoActa", "NumeroActaNormalizado", "Anio")
                         .IsUnique()
                         .HasDatabaseName("UX_ActasRegistrales_Tipo_Numero_Anio");
 
@@ -172,6 +179,9 @@ namespace PartidasWeb.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ActaRegistralId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("CiudadanoId")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -210,10 +220,90 @@ namespace PartidasWeb.Data.Migrations
 
                     b.HasKey("ExpedienteId");
 
+                    b.HasIndex("ActaRegistralId");
+
                     b.HasIndex("NumeroExpediente")
                         .IsUnique();
 
                     b.ToTable("Expedientes", "dbo");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.OriginalDigital", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActaRegistralId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("Apto")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CargadoPor")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("CargadoUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nchar(64)")
+                        .IsFixedLength();
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("Referencia")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VerificadoPor")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("VerificadoUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActaRegistralId")
+                        .IsUnique()
+                        .HasFilter("[Vigente] = 1");
+
+                    b.HasIndex("Referencia")
+                        .IsUnique();
+
+                    b.HasIndex("ActaRegistralId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("OriginalesDigitales", "dbo");
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.PagoSat", b =>
@@ -280,8 +370,7 @@ namespace PartidasWeb.Data.Migrations
                     b.HasOne("PartidasWeb.Models.Expediente", "Expediente")
                         .WithMany("Actas")
                         .HasForeignKey("ExpedienteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Expediente");
                 });
@@ -294,6 +383,25 @@ namespace PartidasWeb.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Expediente");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.Expediente", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.ActaRegistral", "ActaRegistral")
+                        .WithMany()
+                        .HasForeignKey("ActaRegistralId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ActaRegistral");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.OriginalDigital", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.ActaRegistral", null)
+                        .WithMany()
+                        .HasForeignKey("ActaRegistralId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.PagoSat", b =>

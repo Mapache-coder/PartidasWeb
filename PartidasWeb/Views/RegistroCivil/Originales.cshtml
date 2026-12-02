@@ -1,0 +1,49 @@
+@model RegistryOriginalsViewModel
+@using PartidasWeb.Services
+@{
+    ViewData["Title"] = "Originales registrales";
+}
+<h1 class="h3">Originales registrales</h1>
+@if (Model.CanUpload)
+{
+    <form asp-action="CargarOriginal" asp-route-id="@Model.ActaId" method="post" enctype="multipart/form-data" class="mb-4">
+        <label for="archivo" class="form-label">Original PDF</label>
+        <input id="archivo" name="archivo" type="file" accept="application/pdf,.pdf" required class="form-control" />
+        <label for="origen" class="form-label mt-2">Origen registral</label>
+        <input id="origen" name="origen" maxlength="100" required class="form-control" />
+        <button type="submit" class="btn btn-primary mt-2">Cargar versión</button>
+    </form>
+}
+@if (Model.Items.Count == 0)
+{
+    <p>No hay originales digitales registrados.</p>
+}
+@foreach (var item in Model.Items)
+{
+    <section class="border rounded p-3 mb-3">
+        <h2 class="h5">Versión @item.Version</h2>
+        <p>@item.Estado @(item.Vigente ? "· Vigente" : "") @(item.Apto == true ? "· Apta" : item.Apto == false ? "· No apta" : "")</p>
+        <a asp-action="LeerOriginal" asp-route-id="@Model.ActaId" asp-route-originalId="@item.Id">Descargar original privado</a>
+        @if (Model.CanReview && item.Estado is EstadoOriginal.Cargado or EstadoOriginal.Verificado)
+        {
+            <form asp-action="EvaluarOriginal" asp-route-id="@Model.ActaId" method="post" class="mt-2">
+                <input type="hidden" name="originalId" value="@item.Id" />
+                <input type="hidden" name="revision" value="@item.Revision" />
+                <label for="decision-@item.Id" class="form-label">Decisión</label>
+                <select id="decision-@item.Id" name="decision" class="form-select" required>
+                    <option value="">Selecciona</option>
+                    @if (item.Estado == EstadoOriginal.Cargado)
+                    {
+                        <option value="@OriginalDecision.VerificarApto">Verificar como apta</option>
+                        <option value="@OriginalDecision.VerificarNoApto">Verificar como no apta</option>
+                    }
+                    <option value="@OriginalDecision.Observar">Observar</option>
+                </select>
+                <label for="motivo-@item.Id" class="form-label mt-2">Motivo para observación o no aptitud</label>
+                <input id="motivo-@item.Id" name="motivo" maxlength="500" class="form-control" />
+                <button type="submit" class="btn btn-secondary mt-2">Guardar evaluación</button>
+            </form>
+        }
+    </section>
+}
+<a asp-action="Details" asp-route-id="@Model.ActaId">Volver al acta</a>

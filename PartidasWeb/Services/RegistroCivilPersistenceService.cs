@@ -31,10 +31,10 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
             return PersistenceResult<ActaRegistral>.Fail(PersistenceFailure.Validation, validation);
         }
 
-        var expedienteExists = await db.Expedientes.AnyAsync(x => x.ExpedienteId == acta.ExpedienteId, cancellationToken);
-        if (!expedienteExists)
+        if (acta.ExpedienteId is { } expedienteId &&
+            !await db.Expedientes.AnyAsync(x => x.ExpedienteId == expedienteId, cancellationToken))
         {
-            await WriteAuditOutsideTransactionAsync(acta.ExpedienteId, operation, "AgregarActa", ResultadoAuditoria.Error, "EXPEDIENTE_NO_ENCONTRADO", cancellationToken);
+            await WriteAuditOutsideTransactionAsync(null, operation, "AgregarActa", ResultadoAuditoria.Error, "EXPEDIENTE_NO_ENCONTRADO", cancellationToken);
             return PersistenceResult<ActaRegistral>.Fail(PersistenceFailure.NotFound, "EXPEDIENTE_NO_ENCONTRADO");
         }
 
@@ -44,7 +44,8 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
         acta.DniTitularPrincipal = NormalizeNullable(acta.DniTitularPrincipal);
         acta.DniTitularSecundario = NormalizeNullable(acta.DniTitularSecundario);
 
-        var warnings = await FindPotentialMatchesAsync(acta, cancellationToken);
+        var warnings = await RegistryKey.HasPotentialMatchAsync(db, acta, cancellationToken)
+            ? new[] { "COINCIDENCIA_TITULAR_REVISAR" } : null;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
@@ -117,27 +118,9 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
         }
     }
 
-    private async Task<IReadOnlyCollection<string>?> FindPotentialMatchesAsync(ActaRegistral acta, CancellationToken cancellationToken)
-    {
-        var matches = await db.ActasRegistrales
-            .AsNoTracking()
-            .Where(x => x.TipoActa != acta.TipoActa &&
-                ((acta.DniTitularPrincipal != null && (x.DniTitularPrincipal == acta.DniTitularPrincipal || x.DniTitularSecundario == acta.DniTitularPrincipal)) ||
-                 (acta.DniTitularSecundario != null && (x.DniTitularPrincipal == acta.DniTitularSecundario || x.DniTitularSecundario == acta.DniTitularSecundario)) ||
-                 x.TitularPrincipal == acta.TitularPrincipal ||
-                 (acta.TitularSecundario != null && x.TitularPrincipal == acta.TitularSecundario) ||
-                 (x.TitularSecundario != null && x.TitularSecundario == acta.TitularPrincipal)))
-            .Select(x => x.ActaRegistralId.ToString())
-            .Take(10)
-            .ToListAsync(cancellationToken);
-
-        return matches.Count == 0 ? null : ["COINCIDENCIA_TITULAR_REVISAR"];
-    }
-
     private async Task<bool> IsDuplicateActaAsync(ActaRegistral acta, CancellationToken cancellationToken) =>
-        await db.ActasRegistrales.AnyAsync(x =>
-            x.TipoActa == acta.TipoActa && x.NumeroActa == acta.NumeroActa && x.Anio == acta.Anio &&
-            x.ActaRegistralId != acta.ActaRegistralId, cancellationToken);
+        await RegistryKey.Find(db, acta.TipoActa, acta.NumeroActa, acta.Anio)
+            .AnyAsync(x => x.ActaRegistralId != acta.ActaRegistralId, cancellationToken);
 
     private async Task WriteAuditOutsideTransactionAsync(
         Guid? expedienteId,
@@ -167,8 +150,8 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
     private static string? ValidateActa(ActaRegistral acta)
     {
         if (acta.ExpedienteId == Guid.Empty || string.IsNullOrWhiteSpace(acta.NumeroActa) ||
-            string.IsNullOrWhiteSpace(acta.TitularPrincipal) || string.IsNullOrWhiteSpace(acta.DocumentoFuenteHash) ||
-            string.IsNullOrWhiteSpace(acta.DocumentoFuenteRef) || acta.Anio is < 1900 or > 9999)
+            string.IsNullOrWhiteSpace(acta.TitularPrincipal) || acta.Anio is < 1900 or > 9999 ||
+            (string.IsNullOrWhiteSpace(acta.DocumentoFuenteHash) != string.IsNullOrWhiteSpace(acta.DocumentoFuenteRef)))
         {
             return "ACTA_DATOS_INVALIDOS";
         }

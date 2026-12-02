@@ -14,6 +14,7 @@ public static class PortalPolicies
     public const string Administrador = ApplicationRoles.Administrador;
     public const string CatalogoLectura = "CatalogoRegistralLectura";
     public const string CatalogoEscritura = "CatalogoRegistralEscritura";
+    public const string CatalogoAptitud = "CatalogoRegistralAptitud";
     public const string Reportes = "ReportesRegistroCivil";
     public const string TipoPermiso = "Permiso";
 
@@ -25,7 +26,7 @@ public static class PortalPolicies
         services.AddScoped<IAssignedExpedientes, UnavailableAssignments>();
         return services.AddAuthorization(options =>
         {
-            foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, Reportes })
+            foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, Reportes })
                 options.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new PortalPermission(name)));
         });
     }
@@ -54,7 +55,7 @@ public static class PortalPolicies
                 return;
             }
 
-            if (requirement.Name is not (CatalogoLectura or CatalogoEscritura))
+            if (requirement.Name is not (CatalogoLectura or CatalogoEscritura or CatalogoAptitud))
             {
                 if (roles.Contains(requirement.Name, StringComparer.Ordinal))
                     context.Succeed(requirement);
@@ -66,7 +67,7 @@ public static class PortalPolicies
 
             var claims = await account.GetClaimsAsync(user);
             if (claims.Any(claim => claim.Type == TipoPermiso &&
-                (claim.Value == requirement.Name || claim.Value == CatalogoEscritura)))
+                (claim.Value == requirement.Name || requirement.Name == CatalogoLectura && claim.Value == CatalogoEscritura)))
                 context.Succeed(requirement);
         }
     }

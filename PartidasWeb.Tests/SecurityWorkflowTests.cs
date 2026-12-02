@@ -95,6 +95,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         form["ActaRegistralId"] = portal.Record.ToString();
         form["NumeroActa"] = "900";
         form["TitularPrincipal"] = "Edición ficticia";
+        form["VisibleEnConsulta"] = "true";
         form["RowVersion"] = Convert.ToBase64String(new byte[8]);
         form["__RequestVerificationToken"] = Portal.Token(edit);
         using (var stale = await Portal.PostAsync(maintainer, editPath, form))
@@ -209,7 +210,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         });
         Assert.Equal(HttpStatusCode.OK, search.StatusCode);
         var matches = await search.Content.ReadAsStringAsync();
-        Assert.Contains("900/2026", matches);
+        Assert.Contains("Existe una coincidencia", matches);
         Assert.DoesNotContain("80000100", matches);
         Assert.DoesNotContain(Portal.PrivateName, matches);
         Assert.DoesNotContain("Edición ficticia", WebUtility.HtmlDecode(matches));
@@ -227,6 +228,140 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             Assert.NotEqual(Guid.Empty, entry.CorrelationId);
         });
         Assert.Equal(entries.Length, entries.Select(entry => entry.CorrelationId).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task PublicRegistrySearchIsMinimalAndEnforcesThirtyQueriesPerIp()
+    {
+        var isolated = new Portal();
+        try
+        {
+            await isolated.InitializeAsync();
+            using var anonymous = isolated.Client();
+            const string route = "/RegistroCivil/Buscar";
+            var form = await Portal.ReadFormAsync(anonymous, route);
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = Portal.Token(form), ["TipoActa"] = "0", ["NumeroActa"] = " 900 ", ["Anio"] = "2026"
+            };
+            string[] forbidden = [Portal.PrivateName, "80000100", isolated.Record.ToString(), "REF-PRIVADA", "Vigente"];
+            using var visible = await Portal.PostAsync(anonymous, route, fields);
+            var contents = await visible.Content.ReadAsStringAsync();
+            Assert.Contains("Existe una coincidencia", contents);
+            Assert.All(forbidden, value => Assert.DoesNotContain(value, contents));
+            Assert.True(visible.Headers.CacheControl?.NoStore);
+            foreach (var (type, number) in new[] { ("1", "903"), ("2", "904") })
+            {
+                fields["TipoActa"] = type;
+                fields["NumeroActa"] = number;
+                using var otherType = await Portal.PostAsync(anonymous, route, fields);
+                Assert.Contains("Existe una coincidencia", await otherType.Content.ReadAsStringAsync());
+            }
+            fields["TipoActa"] = "0";
+            fields["NumeroActa"] = "901";
+            using var restricted = await Portal.PostAsync(anonymous, route, fields);
+            Assert.Contains("No hay una coincidencia visible", await restricted.Content.ReadAsStringAsync());
+            fields["NumeroActa"] = "902";
+            using var absent = await Portal.PostAsync(anonymous, route, fields);
+            Assert.Contains("No hay una coincidencia visible", await absent.Content.ReadAsStringAsync());
+            fields["NumeroActa"] = "";
+            using var invalid = await Portal.PostAsync(anonymous, route, fields);
+            Assert.DoesNotContain("Existe una coincidencia", await invalid.Content.ReadAsStringAsync());
+            for (var attempt = 6; attempt < 30; attempt++)
+            {
+                using var permitted = await Portal.PostAsync(anonymous, route, fields);
+                Assert.Equal(HttpStatusCode.OK, permitted.StatusCode);
+            }
+            using var limited = await Portal.PostAsync(anonymous, route, fields);
+            Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+            using var emission = await anonymous.GetAsync("/MesaPartes/Validar");
+            Assert.Contains("No hay una emisión verificable", await emission.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            await isolated.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task CatalogOriginalsRequireLiveExplicitGrantsAndBindDownloadsToTheAct()
+    {
+        var isolated = new Portal();
+        try
+        {
+            await isolated.InitializeAsync();
+            using var anonymous = isolated.Client();
+            using var maintainer = await isolated.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+            using var reviewer = await isolated.SignInAsync("evaluador", LoginProfile.PersonalMunicipal);
+            using var operatorClient = await isolated.SignInAsync("operador", LoginProfile.PersonalMunicipal);
+            var route = $"/RegistroCivil/Originales/{isolated.Record}";
+            using var denied = await anonymous.GetAsync(route);
+            Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+            using var deniedStaff = await operatorClient.GetAsync(route);
+            Assert.Equal(HttpStatusCode.Redirect, deniedStaff.StatusCode);
+            var form = await Portal.ReadFormAsync(maintainer, route);
+            var uploadPath = $"/RegistroCivil/CargarOriginal/{isolated.Record}";
+            var pdf = RegistryUniquenessSqlTests.DemoPdf("PRUEBA-HTTP");
+            using (var invalid = await UploadAsync("no pdf"u8.ToArray()))
+                Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+            using (var missingToken = await UploadAsync(pdf, includeToken: false))
+                Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+            using (var uploaded = await UploadAsync(pdf))
+                Assert.Equal(HttpStatusCode.Redirect, uploaded.StatusCode);
+            var original = await isolated.GetOriginalAsync();
+            Assert.Null(original.Apto);
+            var download = $"/RegistroCivil/LeerOriginal/{isolated.Record}?originalId={original.Id}";
+            using (var content = await maintainer.GetAsync(download))
+            {
+                Assert.Equal(HttpStatusCode.OK, content.StatusCode);
+                Assert.Equal("attachment", content.Content.Headers.ContentDisposition?.DispositionType);
+                Assert.Equal(pdf, await content.Content.ReadAsByteArrayAsync());
+            }
+            using var mismatched = await maintainer.GetAsync($"/RegistroCivil/LeerOriginal/{Guid.NewGuid()}?originalId={original.Id}");
+            Assert.Equal(HttpStatusCode.NotFound, mismatched.StatusCode);
+            var reviewPath = $"/RegistroCivil/EvaluarOriginal/{isolated.Record}";
+            var reviewForm = await Portal.ReadFormAsync(reviewer, route);
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = Portal.Token(form), ["originalId"] = original.Id.ToString(),
+                ["revision"] = original.Revision.ToString(), ["decision"] = "VerificarApto"
+            };
+            using (var deniedReview = await Portal.PostAsync(maintainer, reviewPath, fields))
+                Assert.Equal(HttpStatusCode.Redirect, deniedReview.StatusCode);
+            Assert.Null((await isolated.GetOriginalAsync()).Apto);
+            fields["__RequestVerificationToken"] = Portal.Token(reviewForm);
+            using (var reviewed = await Portal.PostAsync(reviewer, reviewPath, fields))
+                Assert.Equal(HttpStatusCode.Redirect, reviewed.StatusCode);
+            Assert.True((await isolated.GetOriginalAsync()).Apto);
+            using (var stale = await Portal.PostAsync(reviewer, reviewPath, fields))
+                Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+            await isolated.RevokeAptitudeAsync();
+            fields["revision"] = (await isolated.GetOriginalAsync()).Revision.ToString();
+            fields["decision"] = "Observar";
+            fields["motivo"] = "Observación ficticia";
+            using (var revoked = await Portal.PostAsync(reviewer, reviewPath, fields))
+                Assert.Equal(HttpStatusCode.Redirect, revoked.StatusCode);
+            Assert.True((await isolated.GetOriginalAsync()).Apto);
+            await File.WriteAllTextAsync(Path.Combine(isolated.RegistryFolder, $"{original.Referencia:N}.pdf"), "archivo alterado");
+            using (var tampered = await maintainer.GetAsync(download))
+                Assert.Equal(HttpStatusCode.ServiceUnavailable, tampered.StatusCode);
+            await isolated.WaitForAuditAsync(rows => rows.Any(row => row.Operacion == "RegistroCivil.LeerOriginal" &&
+                row.CodigoError == "ORIGINAL_NO_DISPONIBLE" && row.Resultado == ResultadoAuditoria.Error));
+
+            async Task<HttpResponseMessage> UploadAsync(byte[] bytes, bool includeToken = true)
+            {
+                using var data = new MultipartFormDataContent();
+                data.Add(new ByteArrayContent(bytes), "archivo", "fixture.pdf");
+                data.Add(new StringContent("Fixture privada"), "origen");
+                if (includeToken)
+                    data.Add(new StringContent(Portal.Token(form)), "__RequestVerificationToken");
+                return await maintainer.PostAsync(uploadPath, data);
+            }
+        }
+        finally
+        {
+            await isolated.DisposeAsync();
+        }
     }
 
     [Fact]
@@ -875,6 +1010,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         internal Guid Unassigned { get; } = Guid.NewGuid();
         internal Guid Record { get; } = Guid.NewGuid();
         internal Guid Correction { get; } = Guid.NewGuid();
+        internal string RegistryFolder { get; } = Path.Combine(Path.GetTempPath(), $"PartidasWeb-RegistryHttp-{Guid.NewGuid():N}");
         internal Task<string> AuditFailure => diagnostics.Message.Task;
         internal void FailNextAudit() => auditInterceptor.FailNext = true;
         internal void FailNextAuditFor(string operation) => auditInterceptor.FailOperation = operation;
@@ -917,6 +1053,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddSingleton<IAssignedExpedientes>(assignments);
             builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PortalAuthorizationResultHandler>();
             builder.Services.AddScoped<MvcWorkflowServices>();
+            builder.Configuration["RegistryCatalog:PrivateRoot"] = RegistryFolder;
+            builder.Services.AddRegistryCatalog(builder.Configuration);
             builder.Services.AddControllersWithViews(options =>
             {
                 options.Filters.Add<AuditActionFilter>();
@@ -927,6 +1065,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             app.UseRouting();
             app.UseAuthentication();
             app.UseMiddleware<PortalAuditMiddleware>();
+            app.UseRateLimiter();
             app.UseAuthorization();
             app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
             app.MapGet("/fixture.css", () => Results.Text("body {}", "text/css"));
@@ -954,6 +1093,9 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             await CreateUserAsync(users, "80000007", ApplicationRoles.Ciudadano, "80000007", confirmed: false);
             var worker = await CreateUserAsync(users, "operador", ApplicationRoles.OperadorMesaPartes);
             await CreateUserAsync(users, "mantenimiento", ApplicationRoles.OperadorMesaPartes, claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoEscritura));
+            var evaluator = await CreateUserAsync(users, "evaluador", ApplicationRoles.OperadorMesaPartes,
+                claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoLectura));
+            Assert.True((await users.AddClaimAsync(evaluator, new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoAptitud))).Succeeded);
             await CreateUserAsync(users, "firmante", ApplicationRoles.Registrador);
             await CreateUserAsync(users, "administrador", ApplicationRoles.Administrador);
 
@@ -964,9 +1106,15 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             db.ActasRegistrales.Add(new ActaRegistral
             {
                 ActaRegistralId = Record, ExpedienteId = Request, NumeroActa = "900", Anio = 2026, TitularPrincipal = PrivateName,
-                DniTitularPrincipal = "80000100", RowVersion = Version, OcrEstado = EstadoOcr.Validado,
+                DniTitularPrincipal = "80000100", RowVersion = Version, OcrEstado = EstadoOcr.Validado, VisibleEnConsulta = true,
                 DocumentoFuenteHash = new string('0', 64), DocumentoFuenteRef = "fixture"
             });
+            db.ActasRegistrales.AddRange(
+                new ActaRegistral { NumeroActa = "901", Anio = 2026, TitularPrincipal = "Fixture restringida" },
+                new ActaRegistral { TipoActa = TipoActa.Matrimonio, NumeroActa = "903", Anio = 2026,
+                    TitularPrincipal = "Fixture matrimonial", VisibleEnConsulta = true },
+                new ActaRegistral { TipoActa = TipoActa.Defuncion, NumeroActa = "904", Anio = 2026,
+                    TitularPrincipal = "Fixture defunción", VisibleEnConsulta = true });
             await db.SaveChangesAsync();
             assignments.Values.Add((worker.Id, Request, DateTimeOffset.UtcNow.AddHours(1)));
             assignments.Values.Add((worker.Id, Expired, DateTimeOffset.UtcNow.AddHours(-1)));
@@ -976,6 +1124,26 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         {
             if (app is not null)
                 await app.DisposeAsync();
+            if (Directory.Exists(RegistryFolder))
+            {
+                foreach (var file in Directory.EnumerateFiles(RegistryFolder))
+                    File.Delete(file);
+                Directory.Delete(RegistryFolder);
+            }
+        }
+
+        internal async Task<OriginalDigital> GetOriginalAsync()
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>().OriginalesDigitales.AsNoTracking().SingleAsync();
+        }
+
+        internal async Task RevokeAptitudeAsync()
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = (await users.FindByNameAsync("evaluador"))!;
+            Assert.True((await users.RemoveClaimAsync(user, new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoAptitud))).Succeeded);
         }
 
         internal HttpClient Client(CookieContainer? cookies = null) =>
