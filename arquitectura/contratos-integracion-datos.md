@@ -23,7 +23,7 @@ Este documento define contratos lógicos para Azure Functions OCR y la pasarela 
 | `correlationId` | UUID/GUID | Sí | También se persiste en auditoría. |
 | `idempotencyKey` | VARCHAR(100) | Sí | Derivada de expediente, documento y versión. |
 | `expedienteId` | UUID/GUID | Sí | Debe existir y estar accesible al operador. |
-| `tipoActa` | VARCHAR(20) | Sí | Nacimiento, Matrimonio o Defunción. |
+| `tipoActa` | VARCHAR(20) | Sí | Nacimiento, Matrimonio o Defunción. Los valores del contrato son compatibles con el catálogo técnico. El origen y uso de OCR de cada tipo se rigen por CU-08 y AUD-19. |
 | `documentRef` | VARCHAR(300) | Sí | Referencia lógica al archivo; no se envía una credencial. |
 | `documentHash` | CHAR(64) | Sí | Hash del archivo enviado o referenciado. |
 | `expectedFields` | Lista | Sí | Campos registrales que se desean extraer. |
@@ -82,7 +82,7 @@ sequenceDiagram
 | :--- | :--- | :--- | :--- |
 | Crear orden | Expediente, importe, moneda, idempotencia | `orderRef`, estado y correlación | Crear o reutilizar una orden Pendiente. |
 | Consultar orden | `orderRef`, correlación | Estado actual, código y fecha | Actualizar solo con respuesta válida. |
-| Confirmar pago | Orden, referencia de retorno, idempotencia | Confirmado o Rechazado | Pasar a revisión solo si está Confirmado. |
+| Confirmar pago | Orden, referencia de retorno, idempotencia | Confirmado o Rechazado | Aplicar CU-02. La orden, expediente, importe y moneda deben corresponder al pago confirmado. |
 | Conciliar | Periodo o referencia, correlación | Resultado conciliado y código | Marcar Conciliada solo con evidencia SAT. |
 
 ### Estados SAT

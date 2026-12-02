@@ -52,4 +52,30 @@ public sealed class MvcSurfaceTests
             .Select(File.ReadAllText)
             .Where(content => content.Contains("TODO", StringComparison.OrdinalIgnoreCase)));
     }
+
+    [Fact]
+    public void AccountViewsAndIdentityMigrationExposeSecureEntryPoints()
+    {
+        var account = Path.Combine(ProjectRoot, "Views", "Cuenta");
+        Assert.All(["Login.cshtml", "Register.cshtml", "ForgotPassword.cshtml", "ForgotPasswordConfirmation.cshtml"], file => Assert.True(File.Exists(Path.Combine(account, file)), file));
+        var login = File.ReadAllText(Path.Combine(account, "Login.cshtml"));
+        Assert.Contains("asp-action=\"Login\"", login);
+        Assert.Contains("autocomplete=\"current-password\"", login);
+        Assert.Contains("PersonalMunicipal", login);
+        Assert.Contains("Ciudadano", login);
+        Assert.Contains("asp-action=\"Register\"", login);
+        Assert.Contains("asp-action=\"ForgotPassword\"", login);
+
+        var layout = File.ReadAllText(Path.Combine(ProjectRoot, "Views", "Shared", "_Layout.cshtml"));
+        Assert.Contains("Acceso Ciudadano", layout);
+        Assert.Contains("Acceso Institucional / Intranet", layout);
+        Assert.Contains("Cerrar sesión", layout);
+        Assert.Contains("Cuenta", layout);
+
+        var migrations = Path.Combine(ProjectRoot, "Data", "IdentityMigrations");
+        var initialMigration = Directory.EnumerateFiles(migrations, "*_IdentityInitial.cs").Single();
+        var migrationContent = File.ReadAllText(initialMigration);
+        Assert.Contains("AspNetUsers", migrationContent);
+        Assert.DoesNotContain("DropTable", migrationContent[..migrationContent.IndexOf("protected override void Down", StringComparison.Ordinal)]);
+    }
 }

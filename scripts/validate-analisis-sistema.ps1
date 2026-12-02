@@ -102,7 +102,7 @@ function Test-DocumentSet {
             continue
         }
 
-        $content = Get-Content -LiteralPath $path -Raw
+        $content = Get-Content -LiteralPath $path -Raw -Encoding UTF8
         $contents[$file] = $content
         $tableRows = [regex]::Matches($content, "(?m)^\|.*\|\r?$")
         if ($tableRows.Count -lt 3) {
@@ -114,9 +114,8 @@ function Test-DocumentSet {
 
         if ($idPatterns.ContainsKey($file)) {
             $idPattern = $idPatterns[$file]
-            $ids = [regex]::Matches($content, "(?m)^\|\s*\**($idPattern)\**\s*\|") |
-                ForEach-Object { $_.Groups[1].Value } |
-                Select-Object -Unique
+            $ids = [regex]::Matches($content, "(?m)^\|[ \t]*\**($idPattern)\**[ \t]*\|") |
+                ForEach-Object { $_.Groups[1].Value }
             if ($ids.Count -eq 0) {
                 Add-ValidationError ("{0}: no contiene identificadores en la primera columna." -f $file)
             }
@@ -154,12 +153,98 @@ foreach ($entry in $contents.GetEnumerator()) {
     }
 }
 
-if ($contents.ContainsKey("07-requisitos-no-funcionales.md") -and $contents.ContainsKey("02-historias-de-usuario.md")) {
-    foreach ($story in ([regex]::Matches($contents["02-historias-de-usuario.md"], "\bHU-\d+\b") |
-        ForEach-Object Value |
-        Select-Object -Unique)) {
-        if ($contents["07-requisitos-no-funcionales.md"] -notmatch "(?m)^\|\s*$story\s*\|") {
-            Add-ValidationError ("07-requisitos-no-funcionales.md: la matriz de cobertura no incluye '{0}'." -f $story)
+function Get-DocumentRows {
+    param([string]$File, [string]$IdPattern)
+
+    foreach ($line in ($contents[$File] -split '\r?\n')) {
+        if ($line -cmatch "^\|[ \t]*\**($IdPattern)\**[ \t]*\|.*\|[ \t]*$") {
+            [pscustomobject]@{
+                Id = $Matches[1]
+                Cells = $line.Trim().Trim('|').Split('|').Trim()
+            }
+        }
+    }
+}
+
+$coverageFile = "07-requisitos-no-funcionales.md"
+$stories = @{}
+foreach ($row in (Get-DocumentRows "02-historias-de-usuario.md" 'HU-\d+')) {
+    $stories[$row.Id] = $row
+}
+$cases = @{}
+foreach ($row in (Get-DocumentRows "08-casos-de-uso.md" 'CU-\d+')) {
+    $cases[$row.Id] = $row
+}
+
+if ($contents.ContainsKey($coverageFile)) {
+    $coveredStories = [System.Collections.Generic.HashSet[string]]::new()
+    $coveredRequirements = [System.Collections.Generic.HashSet[string]]::new()
+    $coveragePatterns = @('ACT-\d+', 'RF-\d+', 'RNF-\d+', 'AC-\d+', 'RC-\d+', 'DA-\d+', 'CU-\d+')
+    foreach ($row in (Get-DocumentRows $coverageFile 'HU-\d+')) {
+        $storyId = $row.Id
+        if (-not $coveredStories.Add($storyId)) {
+            Add-ValidationError ("{0}: fila de cobertura duplicada para '{1}'." -f $coverageFile, $storyId)
+        }
+        if ($row.Cells.Count -ne 9 -or [string]::IsNullOrWhiteSpace($row.Cells[8])) {
+            Add-ValidationError ("{0}: '{1}' requiere las nueve columnas de cobertura y evidencia de aceptacion." -f $coverageFile, $storyId)
+            continue
+        }
+
+        for ($index = 0; $index -lt $coveragePatterns.Count; $index++) {
+            $pattern = $coveragePatterns[$index]
+            if ($row.Cells[$index + 1] -cnotmatch "^(?:$pattern)(?:,[ \t]*(?:$pattern))*$") {
+                Add-ValidationError ("{0}: '{1}' requiere enlaces de cobertura '{2}'." -f $coverageFile, $storyId, $pattern)
+            }
+        }
+
+        $story = $stories[$storyId]
+        if ($null -eq $story -or $story.Cells.Count -ne 6) {
+            Add-ValidationError ("{0}: '{1}' requiere una historia con actor y referencias." -f $coverageFile, $storyId)
+            continue
+        }
+        if ($row.Cells[1] -cne $story.Cells[1]) {
+            Add-ValidationError ("{0}: el actor de '{1}' difiere del de la historia." -f $coverageFile, $storyId)
+        }
+
+        $storyLinks = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($link in [regex]::Matches($story.Cells[5], '\b(?:RF|RNF|CU)-\d+\b').Value) {
+            [void]$storyLinks.Add($link)
+        }
+        $coverageLinks = [string[]](@($row.Cells[2], $row.Cells[3], $row.Cells[7]) -split ',\s*')
+        if (-not $storyLinks.SetEquals($coverageLinks)) {
+            Add-ValidationError ("{0}: los enlaces RF, RNF y CU de '{1}' deben coincidir con la historia." -f $coverageFile, $storyId)
+        }
+
+        $caseRequirements = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($caseId in ($row.Cells[7] -split ',\s*')) {
+            $case = $cases[$caseId]
+            if ($null -eq $case -or $case.Cells.Count -ne 7 -or $case.Cells[6] -cnotmatch "\b$([regex]::Escape($storyId))\b") {
+                Add-ValidationError ("{0}: '{1}' requiere un enlace de retorno desde '{2}'." -f $coverageFile, $storyId, $caseId)
+                continue
+            }
+            foreach ($requirement in [regex]::Matches($case.Cells[6], '\bRF-\d+\b').Value) {
+                [void]$caseRequirements.Add($requirement)
+            }
+        }
+        foreach ($requirement in ($row.Cells[2] -split ',\s*')) {
+            if (-not $caseRequirements.Contains($requirement)) {
+                Add-ValidationError ("{0}: los casos de '{1}' no cubren '{2}'." -f $coverageFile, $storyId, $requirement)
+            }
+            [void]$coveredRequirements.Add($requirement)
+        }
+        foreach ($requirement in ($row.Cells[3] -split ',\s*')) {
+            [void]$coveredRequirements.Add($requirement)
+        }
+    }
+
+    foreach ($storyId in $stories.Keys) {
+        if (-not $coveredStories.Contains($storyId)) {
+            Add-ValidationError ("{0}: la matriz de cobertura no incluye '{1}'." -f $coverageFile, $storyId)
+        }
+    }
+    foreach ($id in $knownIds) {
+        if ($id -cmatch '^(?:RF|RNF)-\d+$' -and -not $coveredRequirements.Contains($id)) {
+            Add-ValidationError ("{0}: requisito '{1}' sin cobertura." -f $coverageFile, $id)
         }
     }
 }

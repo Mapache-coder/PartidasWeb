@@ -22,7 +22,7 @@ Los contratos de datos de OCR y SAT se detallan en [contratos-integracion-datos.
 | ID | Integracion | Exito | Fallo y recuperacion |
 | :--- | :--- | :--- | :--- |
 | EXT-10 | RENIEC | Identidad validada y resultado asociado. | Mantener pendiente, mostrar alerta y permitir reintento controlado. |
-| EXT-11 | SAT | Pago confirmado y conciliado. | No cambiar estado ante timeout; consultar antes de repetir. |
+| EXT-11 | SAT | Pago confirmado habilita revisión. La conciliación cierra el control financiero según CU-02. | Conservar estado ante timeout y consultar la misma orden antes de repetir. |
 | EXT-12 | Firma Digital | Documento firmado y certificado validado. | No entregar; conservar aprobado y permitir reintento autorizado. |
 
 ```mermaid

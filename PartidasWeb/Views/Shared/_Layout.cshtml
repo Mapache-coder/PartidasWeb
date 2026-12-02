@@ -20,13 +20,14 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                    <ul class="navbar-nav me-auto">
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Home" asp-action="Index">Inicio</a>
                         </li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Buscar">Buscar acta</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Validar">Validar firma</a></li>
                         @if (User.IsInRole("Ciudadano"))
                         {
-                            <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Buscar">Buscar acta</a></li>
                             <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Seguimiento">Mis trámites</a></li>
                         }
                         @if (User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador"))
@@ -34,7 +35,23 @@
                             <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Bandeja">Mesa de Partes</a></li>
                         }
                     </ul>
-                    <span class="navbar-text">@User.Identity?.Name</span>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var role = User.IsInRole("Administrador") ? "Administrador" :
+                                User.IsInRole("Registrador") ? "Registrador" :
+                                User.IsInRole("OperadorMesaPartes") ? "Operador de Mesa de Partes" : "Ciudadano";
+                            <span class="navbar-text small">@User.Identity.Name · @role</span>
+                            <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
+                                <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesión</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-light btn-sm" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.Ciudadano">Acceso Ciudadano</a>
+                            <a class="btn btn-outline-light btn-sm" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.PersonalMunicipal">Acceso Institucional / Intranet</a>
+                        }
+                    </div>
                 </div>
             </div>
         </nav>

@@ -22,13 +22,21 @@ La arquitectura documentada es descriptiva y no sustituye la implementacion. Las
 
 ## Implementacion actual
 
-La primera vertical implementada se encuentra en `PartidasWeb/`: `Data/` contiene `AuditoriaDbContext`, `Models/` las entidades y view models, `Options/` la configuración validada por ambiente, `Services/` los casos de uso y adaptadores externos, y `Controllers/`/`Views/` los flujos de Ciudadano y Mesa de Partes. Las vistas incluyen el dashboard institucional, bandeja filtrable, revisión OCR, duplicidades, reportes, validación y CRUD de actas. El tema visual usa Bootstrap 5 y Bootswatch Flatly.
+La primera vertical implementada se encuentra en `PartidasWeb/`: `Data/` contiene `AuditoriaDbContext` e `IdentityDbContext`, `Models/` las entidades y view models, `Options/` la configuración validada por ambiente, `Services/` los casos de uso y adaptadores externos, y `Controllers/`/`Views/` los flujos de Ciudadano y Mesa de Partes. Las vistas incluyen el dashboard institucional, bandeja filtrable, revisión OCR, duplicidades, reportes, validación, CRUD de actas y acceso unificado por perfiles. El tema visual usa Bootstrap 5 y Bootswatch Flatly.
 
 Las claves de OCR y SAT deben configurarse mediante User Secrets, variables de entorno o un proveedor seguro. La aplicación no ejecuta migraciones automáticamente; para aplicar la migración inicial de forma controlada:
 
 ```powershell
 dotnet ef database update --project .\PartidasWeb\PartidasWeb.csproj
 ```
+
+Identity usa una migración y un historial separados de AuditoriaDB. Para crear las tablas de usuarios, roles y tokens de forma controlada:
+
+```powershell
+dotnet ef database update --context IdentityDbContext --project .\PartidasWeb\PartidasWeb.csproj --startup-project .\PartidasWeb\PartidasWeb.csproj
+```
+
+La aplicación registra cuentas ciudadanas desde `/Cuenta/Register`. Las cuentas institucionales y los roles `OperadorMesaPartes`, `Registrador` y `Administrador` deben ser provisionados por un administrador mediante el mecanismo operativo seguro de Identity; nunca se aceptan roles enviados desde el navegador.
 
 En entornos no locales se exige una API key externa y se rechaza el sandbox de firma. La prueba automatizada usa SQL Server LocalDB aislado y valida el índice único registral.
 

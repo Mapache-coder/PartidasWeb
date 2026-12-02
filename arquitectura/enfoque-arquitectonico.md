@@ -27,21 +27,23 @@ flowchart TD
     inicio[Busqueda de acta] --> solicitud[Crear expediente]
     solicitud --> pago[Pago SAT]
     pago --> revision[Revision del operador]
-    revision --> duplicidad{Duplicado?}
-    duplicidad -- Si --> alerta[Alerta y revision]
-    duplicidad -- No --> ocr[OCR Azure Functions si aplica]
-    ocr --> decision{Aprobado?}
-    decision -- No --> subsanacion[Subsanacion y alerta en pantalla]
+    revision --> duplicidad{Misma clave registral?}
+    duplicidad -- Si --> bloqueo[Bloqueo confirmado]
+    duplicidad -- No --> ocr[Revisar coincidencias y OCR si aplica]
+    ocr --> decision{Decision de revision}
+    decision -- Observar --> subsanacion[Subsanacion y alerta en pantalla]
     subsanacion --> revision
-    decision -- Si --> firma[Firma PKI]
-    firma --> entrega[PDF/A y QR]
+    decision -- Rechazar --> rechazo[Registrar motivo y aplicar politica aprobada]
+    decision -- Aprobar --> preparar[Preparar PDF/A con QR]
+    preparar --> firma[Firmar y validar]
+    firma --> entrega[Habilitar descarga autorizada]
 ```
 
 ## Cualidades priorizadas
 
 | Prioridad | Cualidad | Objetivo | Evidencia |
 | :--- | :--- | :--- | :--- |
-| Alta | Seguridad | Proteger datos y operaciones por roles. | AC-01, RF-11, RF-12, RNF-02 |
-| Alta | Rendimiento | Responder consultas en menos de 2 segundos. | AC-02, RNF-01 |
+| Alta | Seguridad | Proteger datos y operaciones por rol y recurso. | AC-01, RF-11, RF-12, RNF-02, SEG-11 |
+| Alta | Rendimiento | Mantener el percentil 95 inferior a 2 s bajo la carga acordada. | AC-02, RNF-01 |
 | Alta | Disponibilidad | Recuperar estados y documentos ante fallos. | AC-03, RNF-03, RCV-01 |
 | Media | Mantenibilidad | Evolucionar modulos con contratos claros. | AC-04, RNF-04 |

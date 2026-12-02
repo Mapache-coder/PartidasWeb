@@ -28,12 +28,12 @@
 | :--- | :--- | :--- | :--- | :--- |
 | REQ-RC-01 | Acceso | Permitir autoregistro y recuperacion de contraseña para ciudadanos. | El flujo valida identidad minima, confirma el resultado y registra la operacion. | RF-01, HU-13, CU-01 |
 | REQ-RC-02 | Actas | Buscar y tramitar actas de nacimiento, matrimonio y defuncion. | El expediente conserva tipo de acta, solicitante, estado y trazabilidad. | RF-02, RF-03, HU-01, HU-02 |
-| REQ-RC-03 | Digitalizacion | Permitir a ACT-02 escanear y digitalizar actas fisicas de matrimonio y defuncion. | El original digitalizado conserva origen, formato, hash, fecha y operador. | ACT-02, ALM-01, CU-08 |
+| REQ-RC-03 | Digitalización | Permitir a ACT-02 digitalizar actas físicas de matrimonio y defunción. La fuente de nacimiento y su alcance OCR están pendientes en AUD-19. | El original aceptado conserva origen, formato, hash, fecha y operador. | ACT-02, ALM-01, CU-08 |
 | REQ-RC-04 | OCR | Ejecutar OCR mediante Azure Functions y exigir revision humana. | La confianza, campos, correcciones y revisor quedan asociados al original. | RF-16, HU-12, ALM-04 |
-| REQ-RC-05 | Duplicidad | Aplicar indice unico `(TipoActa, NumeroActa, Anio)` y comparar titulares/DNI. | El indice impide duplicados exactos y una coincidencia potencial genera alerta antes de confirmar. | RF-17, RC-03, CU-03 |
+| REQ-RC-05 | Duplicidad | Aplicar el índice único `(TipoActa, NumeroActa, Anio)` y comparar titulares o DNI normalizados. | El duplicado exacto se bloquea. Con clave distinta, una coincidencia genera una alerta y permite continuar si el operador documenta su decisión. | RF-17, RC-03, CU-03, CU-08, ERR-04, ERR-10 |
 | REQ-RC-06 | Validacion | Permitir observaciones, subsanacion y aprobacion por roles. | La decision conserva motivo, evidencia, responsable y fecha. | RF-05, RF-12, RF-14, CU-03 |
 | REQ-RC-07 | Firma | Solicitar firma PKI y validar el certificado antes de entregar. | El documento final relaciona hash, firma, certificado, estado y expediente. | RF-06, ACT-07, EXT-03, CU-04 |
-| REQ-RC-08 | Entrega | Generar PDF/A con QR y permitir descarga del documento firmado. | La verificacion publica devuelve autenticidad y estado sin exponer datos innecesarios. | RF-07, CU-04 |
+| REQ-RC-08 | Entrega | Incorporar el QR al PDF/A que se envía a firma y permitir la descarga protegida del artefacto final. | La copia descargada conserva la firma válida. La verificación pública divulga solo autenticidad y estado. | RF-07, CU-04, SEG-11, AUD-18 |
 | REQ-RC-09 | Alertas | Mostrar alertas de estado y acciones requeridas dentro de la plataforma. | Las alertas se visualizan en pantalla y no dependen de correo, SMS o mensajeria externa. | RF-15, HU-11, CU-07 |
 | REQ-RC-10 | Auditoria | Registrar autenticacion, roles, accesos, cambios de estado, OCR, pagos y firma. | Cada evento conserva actor, fecha, recurso, resultado y correlacion. | RF-13, RNF-02, ALM-05 |
 
@@ -42,16 +42,17 @@
 | ID | Categoria | Requisito | Evidencia | Referencias |
 | :--- | :--- | :--- | :--- | :--- |
 | REQ-NF-01 | Seguridad | Proteger datos civiles mediante autenticacion estandar, roles, minimo privilegio y cifrado. | Eventos de acceso y decisiones de rol auditables. | AC-01, RF-11, RF-12, RC-04 |
-| REQ-NF-02 | Rendimiento | Mantener consultas de actas y bandejas en menos de 2 segundos bajo carga normal. | Medicion de consultas y reportes. | AC-02, RNF-01 |
+| REQ-NF-02 | Rendimiento | Mantener el percentil 95 inferior a 2 s bajo la carga acordada para las operaciones de RNF-01. | Medición por operación con volumen, concurrencia y resultados registrados. | AC-02, RNF-01, AUD-21 |
 | REQ-NF-03 | Disponibilidad | Conservar expedientes, archivos y estados ante fallos transitorios y restauraciones. | Pruebas de respaldo, restauracion e integridad. | AC-03, RNF-03, RCV-01 |
 | REQ-NF-04 | Mantenibilidad | Mantener modulos documentados y contratos externos sustituibles. | Diagramas C4, tablas y validador documental. | AC-04, RNF-04, DA-03 |
+| REQ-NF-05 | Accesibilidad | Comprobar que los recorridos principales pueden operarse con teclado y controles identificables. | Evidencia por recorrido, perfil y dispositivo aprobado. | AC-05, RNF-05, DA-04, AUD-21 |
 
 ## Integraciones externas
 
 | ID | Frontera | Proposito | Datos minimos | Control |
 | :--- | :--- | :--- | :--- | :--- |
-| INT-RC-01 | SAT | Procesar y conciliar la tasa de la solicitud. | Correlacion, concepto, importe, estado y referencia. | Servicio tercerizado, idempotencia, timeout y auditoria. |
-| INT-RC-02 | RENIEC | Validar identidad cuando el flujo lo requiera. | DNI/CE, datos minimos, finalidad, resultado y correlacion. | Servicio tercerizado, minimizacion y respuesta no concluyente. |
+| INT-RC-01 | SAT | Procesar y conciliar la tasa de la solicitud conforme a CU-02 y al [contrato SAT](../arquitectura/contratos-integracion-datos.md#contrato-sat). | Correlación, concepto, importe, moneda, estado y referencia. | Idempotencia y auditoría. Tarifa, vigencia y excepciones sujetas a AUD-17. |
+| INT-RC-02 | RENIEC | Verificar identidad en el alta cuando la política aprobada lo exija. Otros usos requieren finalidad y aprobación según AUD-16. | Identificador admitido, datos mínimos, finalidad, resultado y correlación. | Ante respuesta no concluyente mantener verificación pendiente y aplicar SEG-12 y EXT-10. |
 | INT-RC-03 | Firma Digital PKI | Firmar y validar documentos aprobados. | Documento/hash, firmante, certificado, resultado y correlacion. | Servicio tercerizado, integridad, vigencia y estado de firma. |
 
 ## Control SDD y futuras extensiones

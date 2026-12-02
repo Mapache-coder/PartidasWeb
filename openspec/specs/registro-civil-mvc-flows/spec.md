@@ -10,19 +10,34 @@ Ofrece flujos MVC accesibles y consistentes para que ciudadanos gestionen solici
 
 La aplicación SHALL presentar un layout común en español con identidad de MuniHuamanga, Bootstrap 5, tema Flatly, navegación adaptable y enlaces condicionados por autenticación y rol.
 
+#### Scenario: Visitante del portal
+
+- **WHEN** una persona no autenticada abre el portal
+- **THEN** ve Inicio, Buscar Acta y Validar Firma, además de botones diferenciados para Acceso Ciudadano y Acceso Institucional / Intranet
+
 #### Scenario: Ciudadano autenticado
 
 - **WHEN** el ciudadano abre cualquier vista protegida
-- **THEN** ve navegación hacia búsqueda, solicitudes, seguimiento, alertas y cierre de sesión en una pantalla responsive
+- **THEN** ve navegación hacia búsqueda, solicitudes, seguimiento, alertas y cierre de sesión en una pantalla responsive, junto con su nombre y rol
 
 #### Scenario: Operador autenticado
 
-- **WHEN** un operador abre el portal
-- **THEN** ve enlaces a bandeja, validación, OCR, subsanación, reportes y auditoría según sus permisos
+- **WHEN** un operador, registrador o administrador abre el portal
+- **THEN** ve enlaces a bandeja, validación, OCR, subsanación, reportes y auditoría según sus permisos, junto con su nombre y rol
+
+#### Scenario: Pantalla pequeña
+
+- **WHEN** la ventana tiene ancho reducido
+- **THEN** la navegación se agrupa en un menú accesible sin ocultar los accesos de autenticación
 
 ### Requirement: Gestionar flujo ciudadano
 
-La aplicación SHALL permitir al ciudadano buscar actas, iniciar una solicitud, consultar el pago, revisar el estado, responder subsanaciones y descargar documentos entregados.
+La aplicación SHALL permitir al ciudadano autenticarse o registrarse, buscar actas, iniciar una solicitud, consultar el pago, revisar el estado, responder subsanaciones y descargar documentos entregados.
+
+#### Scenario: Seleccionar perfil ciudadano
+
+- **WHEN** una persona abre el login y selecciona Ciudadano
+- **THEN** ve campos de DNI o identificador ciudadano, contraseña, acceso a registro y recuperación de contraseña
 
 #### Scenario: Buscar y solicitar acta
 
@@ -43,6 +58,11 @@ La aplicación SHALL permitir al ciudadano buscar actas, iniciar una solicitud, 
 
 La aplicación SHALL permitir al Operador de Mesa de Partes consultar su bandeja autorizada, revisar actas, corregir OCR, detectar duplicidad, observar expedientes y registrar decisiones.
 
+#### Scenario: Seleccionar perfil institucional
+
+- **WHEN** una persona abre el login y selecciona Personal Municipal
+- **THEN** ve campos de usuario institucional, contraseña y un aviso de acceso restringido a personal autorizado
+
 #### Scenario: Validar expediente pagado
 
 - **WHEN** el operador abre un expediente En Revision
@@ -61,6 +81,16 @@ La aplicación SHALL permitir al Operador de Mesa de Partes consultar su bandeja
 ### Requirement: Enforzar autorización y errores de interfaz
 
 La aplicación SHALL verificar autenticación y rol en cada operación protegida y SHALL mostrar errores accionables sin filtrar detalles internos.
+
+#### Scenario: Acceso anónimo a login
+
+- **WHEN** una persona no autenticada solicita `/Cuenta/Login`
+- **THEN** recibe el formulario de autenticación sin información sensible ni errores internos
+
+#### Scenario: Login inválido
+
+- **WHEN** se envían credenciales inválidas o un perfil incompatible
+- **THEN** la vista muestra un mensaje genérico, conserva solo el perfil seleccionado y no revela si el usuario existe
 
 #### Scenario: Rol insuficiente
 

@@ -22,11 +22,15 @@
 </div>
 <div class="row g-3 mb-4">
     <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="RegistroCivil" asp-action="Buscar"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">⌕</div><h3 class="h5">Buscar acta</h3><p class="text-muted mb-0">Consulta partidas de nacimiento, matrimonio y defunción.</p></div></a></div>
-    <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="RegistroCivil" asp-action="Solicitar"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">＋</div><h3 class="h5">Solicitar acta</h3><p class="text-muted mb-0">Inicia un expediente y revisa su seguimiento.</p></div></a></div>
+    <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.Ciudadano"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">＋</div><h3 class="h5">Acceso Ciudadano</h3><p class="text-muted mb-0">Solicita actas y revisa tus trámites.</p></div></a></div>
     @if (Model.IsOperator)
     {
         <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Bandeja"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">☷</div><h3 class="h5">Bandeja de expedientes</h3><p class="text-muted mb-0">Revisa y atiende solicitudes pendientes.</p></div></a></div>
         <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Reportes"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▥</div><h3 class="h5">Reportes</h3><p class="text-muted mb-0">Consulta indicadores operativos autorizados.</p></div></a></div>
+    }
+    @if (User.Identity?.IsAuthenticated != true)
+    {
+        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.PersonalMunicipal"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▣</div><h3 class="h5">Acceso Institucional</h3><p class="text-muted mb-0">Ingresa a la intranet como personal autorizado.</p></div></a></div>
     }
 </div>
 

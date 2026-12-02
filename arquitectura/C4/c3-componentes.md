@@ -7,7 +7,7 @@ Esta vista muestra componentes logicos de la aplicacion de Registro Civil. No pr
 | C4-C3-01 | Coordinador de expedientes | Aplicacion | Coordinar estados, solicitudes y subsanaciones. | RF-03, RF-14 |
 | C4-C3-02 | Coordinador de pagos | Aplicacion | Crear ordenes, confirmar y conciliar pagos SAT. | RF-04 |
 | C4-C3-03 | Validador documental | Aplicacion | Revisar actas, observaciones y duplicidad. | RF-05, RF-17 |
-| C4-C3-04 | Coordinador de firma y entrega | Aplicacion | Solicitar firma, generar PDF/A, QR y descarga. | RF-06, RF-07 |
+| C4-C3-04 | Coordinador de firma y entrega | Aplicación | Preparar el PDF/A con QR, solicitar y validar la firma y habilitar descarga autorizada. | RF-06, RF-07, CU-04 |
 | C4-C3-05 | Gestor de alertas | Aplicacion | Mostrar alertas de estado y acciones dentro de la plataforma. | RF-15 |
 | C4-C3-06 | Servicio de roles | Identidad y roles | Validar cuenta, sesion y rol. | RF-11, RF-12 |
 | C4-C3-07 | Registro de auditoria | Identidad y roles | Registrar accesos y decisiones basicas. | RF-13, RNF-02 |

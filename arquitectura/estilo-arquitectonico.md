@@ -11,7 +11,7 @@ El estilo es un monolito modular para Registro Civil: una unidad de despliegue c
 | MOD-03 | Expedientes | Gestionar estados y datos del tramite. | Solicitudes, estados y titulares. |
 | MOD-04 | Pagos | Coordinar ordenes y conciliacion SAT. | Ordenes, pagos y correlacion. |
 | MOD-05 | Validacion y OCR | Revisar, digitalizar y procesar actas. | Observaciones, OCR y duplicidad. |
-| MOD-06 | Firma y entrega | Generar firma, PDF/A y QR. | Documento, firma y descarga. |
+| MOD-06 | Firma y entrega | Preparar el PDF/A con QR, firmar y habilitar descarga autorizada. | Documento final firmado y verificación pública según CU-04. |
 | MOD-07 | Auditoria | Registrar operaciones y respaldos. | Eventos y evidencias. |
 | MOD-08 | Integraciones | Encapsular SAT, RENIEC y Firma Digital. | Estados, errores y correlacion. |
 | MOD-09 | Documentos | Gestionar archivos, hashes y versiones. | Actas, OCR y firmas. |
