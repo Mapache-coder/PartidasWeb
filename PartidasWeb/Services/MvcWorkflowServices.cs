@@ -26,13 +26,14 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
 
     public Task<List<ExpedienteSummaryViewModel>> GetCitizenExpedientesAsync(string ciudadanoId, Guid? id, CancellationToken cancellationToken) =>
         db.Expedientes.AsNoTracking()
-            .Where(x => x.CiudadanoId == ciudadanoId && (!id.HasValue || x.ExpedienteId == id))
+            .Where(x => x.SolicitudCiudadana == null && x.CiudadanoId == ciudadanoId && (!id.HasValue || x.ExpedienteId == id))
             .OrderByDescending(x => x.FechaActualizacionUtc)
-            .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.NumeroExpediente, x.TipoActa, x.Estado, x.FechaActualizacionUtc))
+            .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.NumeroExpediente, x.TipoActa, x.Estado,
+                x.FechaActualizacionUtc, null, null, null, null, false))
             .ToListAsync(cancellationToken);
 
     public Task<bool> CanSubsanarAsync(Guid id, string owner, CancellationToken cancellationToken) =>
-        db.Expedientes.AnyAsync(x => x.ExpedienteId == id && x.CiudadanoId == owner &&
+        db.Expedientes.AnyAsync(x => x.SolicitudCiudadana == null && x.ExpedienteId == id && x.CiudadanoId == owner &&
             x.Estado == EstadoExpediente.Subsanacion, cancellationToken);
 
     private IQueryable<Expediente> AssignedWork(IReadOnlyCollection<Guid> assignedIds) =>
@@ -170,7 +171,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
     private static void ApplyActa(ActaEditViewModel model, ActaRegistral acta)
     {
         acta.TipoActa = model.TipoActa;
-        acta.NumeroActa = RegistryKey.Normalize(model.NumeroActa);
+        acta.NumeroActa = model.NumeroActa.Trim();
         acta.Anio = model.Anio;
         acta.TitularPrincipal = model.TitularPrincipal.Trim();
         acta.TitularSecundario = string.IsNullOrWhiteSpace(model.TitularSecundario) ? null : model.TitularSecundario.Trim();

@@ -1,0 +1,271 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using PartidasWeb.Data;
+using PartidasWeb.Filters;
+using PartidasWeb.Models;
+
+namespace PartidasWeb.Services;
+
+public sealed record CotizacionSolicitud(Guid ExpedienteId, decimal Importe, string Moneda, Guid ClaveIdempotencia,
+    Guid Correlacion, Guid Revision, string Concepto);
+
+public sealed record HechoVerificadoSolicitud(Guid ExpedienteId, TipoHechoSolicitud Tipo, Guid Referencia, Guid? OrdenId,
+    DateTimeOffset OcurridoUtc, Guid Revision, Guid Correlacion, decimal? Importe = null, string? Moneda = null);
+
+public sealed record ResultadoSolicitud(string Codigo, Guid? ExpedienteId = null, EstadoExpediente? Estado = null)
+{
+    public bool Exito => Codigo is "CREADA" or "REINTENTO" or "APLICADO" or "CONCILIACION_EXCEPCIONAL";
+}
+
+public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider clock, PortalAuditWriter audit)
+{
+    public const decimal Tarifa = 13.40m;
+    public const string Moneda = "PEN";
+    private static readonly TimeSpan Reserva = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan Plazo = TimeSpan.FromHours(48);
+
+    public Task<ResumenActaSolicitable?> PrepararAsync(TipoActa tipo, string numero, short anio, CancellationToken ct) =>
+        RegistryKey.Find(db, tipo, numero, anio).Where(x => x.VisibleEnConsulta)
+            .Select(x => new ResumenActaSolicitable(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio))
+            .SingleOrDefaultAsync(ct);
+
+    public Task<List<ExpedienteSummaryViewModel>> ConsultarAsync(string solicitante, Guid? id, CancellationToken ct) =>
+        db.SolicitudesCiudadanas.AsNoTracking()
+            .Where(x => x.SolicitanteId == solicitante && (!id.HasValue || x.ExpedienteId == id))
+            .OrderByDescending(x => x.Expediente.FechaActualizacionUtc)
+            .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.Expediente.NumeroExpediente, x.Expediente.TipoActa,
+                x.Expediente.Estado, x.Expediente.FechaActualizacionUtc,
+                x.Expediente.Estado == EstadoExpediente.PendientePago ? x.ReservaHastaUtc : null,
+                x.PlazoHastaUtc, x.Importe, x.Moneda, x.PagoIncierto || x.ConciliacionExcepcional))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<HitoSolicitudViewModel>> HistorialAsync(string solicitante, Guid id, CancellationToken ct)
+    {
+        var created = await db.SolicitudesCiudadanas.AsNoTracking()
+            .Where(x => x.SolicitanteId == solicitante && x.ExpedienteId == id)
+            .Select(x => (DateTimeOffset?)x.Expediente.FechaCreacionUtc).SingleOrDefaultAsync(ct);
+        if (created is null)
+            return [];
+        var hechos = await db.HechosSolicitudes.AsNoTracking().Where(x => x.ExpedienteId == id && x.Tipo != TipoHechoSolicitud.OrdenAsociada)
+            .OrderBy(x => x.OcurridoUtc)
+            .Select(x => new HitoSolicitudViewModel(x.Estado, x.OcurridoUtc,
+                x.Tipo == TipoHechoSolicitud.PagoIncierto || x.Resultado == "CONCILIACION_EXCEPCIONAL")).ToListAsync(ct);
+        hechos.Insert(0, new(EstadoExpediente.PendientePago, created.Value));
+        return hechos;
+    }
+
+    public async Task<ResultadoSolicitud> CrearAsync(string solicitante, Guid actaId, Guid clave, bool confirmada,
+        CancellationToken ct)
+    {
+        if (!confirmada || clave == Guid.Empty || actaId == Guid.Empty || string.IsNullOrWhiteSpace(solicitante) || solicitante.Length > 450)
+            return new("CONFIRMACION_INVALIDA");
+
+        await using var transaction = await LockAsync(solicitante, ct);
+        var anterior = await db.SolicitudesCiudadanas.AsNoTracking().SingleOrDefaultAsync(
+            x => x.SolicitanteId == solicitante && x.ClaveIdempotencia == clave, ct);
+        if (anterior is not null)
+            return anterior.ActaRegistralId == actaId
+                ? new("REINTENTO", anterior.ExpedienteId)
+                : new("CLAVE_EN_USO");
+
+        var acta = await db.ActasRegistrales.AsNoTracking().Where(x => x.ActaRegistralId == actaId && x.VisibleEnConsulta)
+            .Select(x => new { x.TipoActa }).SingleOrDefaultAsync(ct);
+        if (acta is null)
+            return new("ACTA_NO_ELEGIBLE");
+
+        var cupos = await db.CuposSolicitudes.AsNoTracking().Where(x => x.SolicitanteId == solicitante)
+            .Select(x => new { x.ActaRegistralId, x.Posicion }).ToListAsync(ct);
+        if (cupos.Any(x => x.ActaRegistralId == actaId))
+            return new("SOLICITUD_ACTIVA_DUPLICADA");
+        var posicion = Enumerable.Range(1, 3).Except(cupos.Select(x => x.Posicion)).FirstOrDefault();
+        if (posicion == 0)
+            return new("CUPO_AGOTADO");
+
+        var now = clock.GetUtcNow();
+        var expediente = new Expediente
+        {
+            CiudadanoId = solicitante, ActaRegistralId = actaId, TipoActa = acta.TipoActa,
+            Estado = EstadoExpediente.PendientePago, FechaCreacionUtc = now, FechaActualizacionUtc = now
+        };
+        expediente.NumeroExpediente = $"V2-{expediente.ExpedienteId:N}";
+        db.SolicitudesCiudadanas.Add(new SolicitudCiudadana
+        {
+            Expediente = expediente, SolicitanteId = solicitante, ActaRegistralId = actaId,
+            ClaveIdempotencia = clave, Copias = 1, Importe = Tarifa, Moneda = Moneda, ReservaHastaUtc = now + Reserva,
+            Cupo = new CupoSolicitud { SolicitanteId = solicitante, ActaRegistralId = actaId, Posicion = posicion }
+        });
+        await db.SaveChangesAsync(ct);
+        if (transaction is not null)
+            await transaction.CommitAsync(ct);
+        return new("CREADA", expediente.ExpedienteId, expediente.Estado);
+    }
+
+    public Task<CotizacionSolicitud?> CotizarAsync(Guid expediente, Guid correlacion, CancellationToken ct) =>
+        db.SolicitudesCiudadanas.AsNoTracking()
+            .Where(x => x.ExpedienteId == expediente && x.Cupo != null && x.Expediente.Estado == EstadoExpediente.PendientePago
+                && x.OrdenId == null && !x.PagoIncierto && !x.ConciliacionExcepcional && x.ReservaHastaUtc > clock.GetUtcNow())
+            .Select(x => new CotizacionSolicitud(expediente, x.Importe, x.Moneda, x.ClaveIdempotencia, correlacion, x.Revision, "COPIA_PARTIDA"))
+            .SingleOrDefaultAsync(ct);
+
+    public async Task<ResultadoSolicitud> AplicarAsync(HechoVerificadoSolicitud hecho, CancellationToken ct)
+    {
+        ResultadoSolicitud resultado;
+        try
+        {
+            resultado = await AplicarEnTransaccionAsync(hecho, ct);
+        }
+        catch (Exception)
+        {
+            await AuditarHechoAsync(hecho, ResultadoAuditoria.Error, "ERROR_TRANSICION");
+            throw;
+        }
+        var categoria = resultado.Codigo == "CONCILIACION_EXCEPCIONAL" ? ResultadoAuditoria.Pendiente
+            : resultado.Exito ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo;
+        await AuditarHechoAsync(hecho, categoria, resultado.Codigo, resultado.ExpedienteId);
+        return resultado;
+    }
+
+    private async Task<ResultadoSolicitud> AplicarEnTransaccionAsync(HechoVerificadoSolicitud hecho, CancellationToken ct)
+    {
+        if (hecho.Referencia == Guid.Empty || hecho.OrdenId == Guid.Empty || hecho.Correlacion == Guid.Empty ||
+            (hecho.OrdenId is null && hecho.Tipo is not (TipoHechoSolicitud.AusenciaDefinitiva or TipoHechoSolicitud.PagoIncierto)) ||
+            !Enum.IsDefined(hecho.Tipo) || hecho.OcurridoUtc > clock.GetUtcNow())
+            return new("HECHO_INVALIDO");
+
+        var solicitante = await db.SolicitudesCiudadanas.AsNoTracking().Where(x => x.ExpedienteId == hecho.ExpedienteId)
+            .Select(x => x.SolicitanteId).SingleOrDefaultAsync(ct);
+        if (solicitante is null)
+            return new("RECURSO_NO_DISPONIBLE");
+
+        await using var transaction = await LockAsync(solicitante, ct);
+        if (transaction is not null)
+        {
+            if (hecho.OrdenId is { } orden)
+                await AdquirirBloqueoAsync($"M03:Orden:{orden:N}", ct);
+            await AdquirirBloqueoAsync($"M03:Hecho:{hecho.Tipo}:{hecho.Referencia:N}", ct);
+        }
+        var solicitud = await db.SolicitudesCiudadanas.Include(x => x.Expediente).Include(x => x.Cupo)
+            .SingleAsync(x => x.ExpedienteId == hecho.ExpedienteId, ct);
+        var previo = await db.HechosSolicitudes.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Tipo == hecho.Tipo && x.Referencia == hecho.Referencia, ct);
+        if (previo is not null)
+            return previo.ExpedienteId == hecho.ExpedienteId && previo.OrdenId == hecho.OrdenId &&
+                previo.OcurridoUtc == hecho.OcurridoUtc && previo.Importe == hecho.Importe && previo.Moneda == hecho.Moneda
+                ? new(previo.Resultado, previo.ExpedienteId, previo.Estado) : new("REFERENCIA_EN_USO");
+
+        if (hecho.OcurridoUtc < solicitud.Expediente.FechaCreacionUtc)
+            return new("HECHO_INVALIDO");
+        if (hecho.Tipo != TipoHechoSolicitud.OrdenAsociada && hecho.OrdenId != solicitud.OrdenId)
+            return new("ORDEN_NO_VINCULADA");
+        if (hecho.Tipo is TipoHechoSolicitud.OrdenAsociada or TipoHechoSolicitud.PagoConfirmado)
+        {
+            if (hecho.Importe != solicitud.Importe || hecho.Moneda != solicitud.Moneda)
+                return new("TARIFA_NO_COINCIDE");
+        }
+        else if (hecho.Importe is not null || hecho.Moneda is not null)
+            return new("HECHO_INVALIDO");
+
+        // An authentic payment after closure/expiry is evidence even with a superseded revision.
+        var estado = solicitud.Expediente.Estado;
+        var confirmacionExcepcional = hecho.Tipo == TipoHechoSolicitud.PagoConfirmado && (estado == EstadoExpediente.CerradaSinPago ||
+            estado == EstadoExpediente.PendientePago && (clock.GetUtcNow() >= solicitud.ReservaHastaUtc || solicitud.ConciliacionExcepcional));
+        if (!confirmacionExcepcional && hecho.Revision != solicitud.Revision)
+            return new("CONFLICTO_CONCURRENCIA");
+
+        var codigo = "APLICADO";
+        var pendiente = estado == EstadoExpediente.PendientePago && solicitud.Cupo is not null;
+        switch (hecho.Tipo)
+        {
+            case TipoHechoSolicitud.OrdenAsociada when pendiente && solicitud.OrdenId is null &&
+                !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional && clock.GetUtcNow() < solicitud.ReservaHastaUtc:
+                if (await db.SolicitudesCiudadanas.AnyAsync(x => x.OrdenId == hecho.OrdenId, ct))
+                    return new("ORDEN_EN_USO");
+                solicitud.OrdenId = hecho.OrdenId;
+                break;
+            case TipoHechoSolicitud.PagoIncierto when pendiente:
+                solicitud.PagoIncierto = true;
+                break;
+            case TipoHechoSolicitud.AusenciaDefinitiva when pendiente && !solicitud.ConciliacionExcepcional &&
+                hecho.OcurridoUtc >= solicitud.ReservaHastaUtc:
+                solicitud.PagoIncierto = false;
+                Finalizar(solicitud, EstadoExpediente.CerradaSinPago);
+                break;
+            case TipoHechoSolicitud.PagoConfirmado when confirmacionExcepcional:
+                solicitud.ConciliacionExcepcional = true;
+                codigo = "CONCILIACION_EXCEPCIONAL";
+                break;
+            case TipoHechoSolicitud.PagoConfirmado when pendiente:
+                solicitud.PagoIncierto = false;
+                solicitud.PagoConfirmadoUtc = hecho.OcurridoUtc.ToUniversalTime();
+                solicitud.PlazoHastaUtc = solicitud.PagoConfirmadoUtc + Plazo;
+                solicitud.Expediente.Estado = EstadoExpediente.Pagada;
+                break;
+            case TipoHechoSolicitud.Publicacion when estado == EstadoExpediente.Pagada && solicitud.Cupo is not null:
+                Finalizar(solicitud, EstadoExpediente.Entregado);
+                break;
+            case TipoHechoSolicitud.DevolucionCompletada when estado == EstadoExpediente.Pagada && solicitud.Cupo is not null:
+                Finalizar(solicitud, EstadoExpediente.Devuelta);
+                break;
+            default:
+                return new("TRANSICION_NO_PERMITIDA");
+        }
+
+        solicitud.Revision = Guid.NewGuid();
+        solicitud.Expediente.FechaActualizacionUtc = clock.GetUtcNow();
+        db.HechosSolicitudes.Add(new HechoSolicitud
+        {
+            Tipo = hecho.Tipo, Referencia = hecho.Referencia, ExpedienteId = hecho.ExpedienteId, OrdenId = hecho.OrdenId,
+            OcurridoUtc = hecho.OcurridoUtc.ToUniversalTime(), Importe = hecho.Importe, Moneda = hecho.Moneda,
+            Correlacion = hecho.Correlacion, Resultado = codigo, Estado = solicitud.Expediente.Estado
+        });
+        await db.SaveChangesAsync(ct);
+        if (transaction is not null)
+            await transaction.CommitAsync(ct);
+        return new(codigo, solicitud.ExpedienteId, solicitud.Expediente.Estado);
+    }
+
+    private void Finalizar(SolicitudCiudadana solicitud, EstadoExpediente estado)
+    {
+        solicitud.Expediente.Estado = estado;
+        db.CuposSolicitudes.Remove(solicitud.Cupo!);
+    }
+
+    private Task AuditarHechoAsync(HechoVerificadoSolicitud hecho, ResultadoAuditoria resultado, string codigo, Guid? expediente = null) =>
+        audit.SaveAsync([new AuditoriaLog
+        {
+            CorrelationId = hecho.Correlacion == Guid.Empty ? Guid.NewGuid() : hecho.Correlacion,
+            ExpedienteId = expediente,
+            ActorId = hecho.Tipo == TipoHechoSolicitud.Publicacion ? "M05" : "M04",
+            Operacion = "M03.HechoSolicitud", Recurso = "M03", Resultado = resultado, CodigoError = codigo,
+            FechaUtc = clock.GetUtcNow()
+        }]);
+
+    private async Task<IDbContextTransaction?> LockAsync(string solicitante, CancellationToken ct)
+    {
+        if (!db.Database.IsRelational())
+            return null;
+
+        var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        try
+        {
+            var resource = "M03:Solicitante:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(solicitante.ToUpperInvariant())));
+            await AdquirirBloqueoAsync(resource, ct);
+            return transaction;
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            throw;
+        }
+    }
+
+    private Task AdquirirBloqueoAsync(string recurso, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            DECLARE @resultado int;
+            EXEC @resultado = sys.sp_getapplock @Resource = {recurso}, @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction', @LockTimeout = 10000;
+            IF @resultado < 0 THROW 51065, 'No se obtuvo el bloqueo de solicitud.', 1;
+            """, ct);
+}

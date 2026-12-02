@@ -1,0 +1,120 @@
+# citizen-requests Specification
+
+## Purpose
+Permitir solicitar y consultar expedientes ciudadanos sobre actas existentes, garantizando cupos, trazabilidad e integración futura con SAT simulado.
+
+## Requirements
+
+### Requirement: Registrar una solicitud ciudadana sobre un acta existente
+
+M03 SHALL registrar una copia por solicitud con sesión ciudadana completa, confirmación de datos y referencia a un acta indexada elegible, propia o de terceros permitidos. SHALL derivar el solicitante de la sesión, conservar el importe histórico de 13.40 PEN calculado en servidor y evitar modificaciones al catálogo (RF-03/33, RN-01 a RN-06, RN-16/20/21/24).
+
+#### Scenario: Solicitud propia o de tercero permitido
+
+- **WHEN** el ciudadano con sesión completa confirma los datos de un acta elegible y obtiene cupo
+- **THEN** se crea un expediente propio en SOL-PENDIENTE-PAGO para una copia, con tarifa de 13.40 PEN y el identificador del acta existente
+- **AND** el solicitante se identifica por separado del titular y el alta no crea ni modifica actas
+
+#### Scenario: Acta no elegible
+
+- **WHEN** el acta no existe en el catálogo, no está indexada o está restringida para ese acceso
+- **THEN** se rechaza el alta sin crear expediente, reserva ni orden de pago
+
+#### Scenario: Reintento de la misma confirmación
+
+- **WHEN** el ciudadano repite el alta con la misma clave idempotente y los mismos datos
+- **THEN** obtiene el expediente ya registrado sin ocupar otro cupo
+
+### Requirement: Reservar y liberar cupos de forma atómica
+
+M03 SHALL limitar a tres los cupos activos totales por ciudadano mediante restricciones SQL, reservando por 15 minutos con retención ante incertidumbre. SHALL impedir en SQL dos solicitudes activas del mismo ciudadano sobre la misma acta y liberar de forma idempotente al cierre definitivo sin pago, publicación durable o devolución cobrada (PD-02, RN-04/14/27).
+
+#### Scenario: Cuarto cupo y altas concurrentes
+
+- **WHEN** se confirma un alta con tres cupos ocupados o dos altas diferentes compiten por el último cupo
+- **THEN** se rechazan las altas que excederían el límite
+- **AND** cada rechazo deja el estado persistido sin expediente ni reserva parcial
+
+#### Scenario: Duplicidad activa y nueva solicitud después del cierre
+
+- **WHEN** el mismo ciudadano usa claves distintas para solicitar la misma acta, incluso en operaciones concurrentes
+- **THEN** solo una solicitud puede quedar activa y las demás reciben un conflicto de negocio
+- **AND** después del cierre definitivo puede registrar otra solicitud con una clave nueva si tiene cupo
+- **AND** un reintento con la clave y los datos originales devuelve el expediente anterior sin reactivarlo
+
+#### Scenario: Cierre definitivo sin pago
+
+- **WHEN** el proceso automático revisa una reserva vencida con evidencia suficiente de ausencia definitiva de pago
+- **THEN** la transición a SOL-CERRADA-SIN-PAGO y la liberación ocurren juntas una sola vez
+
+#### Scenario: Vencimiento con pago incierto
+
+- **WHEN** vence la reserva y falta evidencia suficiente de ausencia de pago o el pago sigue incierto
+- **THEN** el cupo se mantiene y la solicitud queda pendiente de conciliación sin avanzar a atención
+
+#### Scenario: Hechos de liberación de otros módulos
+
+- **WHEN** el contrato interno recibe un hecho ficticio válido de publicación durable o devolución completada
+- **THEN** libera el cupo una sola vez con la transición autorizada
+- **AND** una mera autorización o anulación de devolución sin cobro conserva el cupo
+
+### Requirement: Restringir el seguimiento de solicitudes a su propietario
+
+El seguimiento ciudadano SHALL aplicar sesión completa y control de propiedad en listado, detalle y accesos directos, incluidos expedientes solicitados para terceros (PD-01/05, RF-11/33, RN-16/17).
+
+#### Scenario: Seguimiento propio
+
+- **WHEN** un ciudadano con sesión completa consulta sus solicitudes
+- **THEN** obtiene solo los expedientes en los que consta como solicitante con estado, historial y plazo disponibles
+
+#### Scenario: Sesión incompleta o expediente ajeno
+
+- **WHEN** una sesión incompleta o revocada intenta consultar expedientes o el ciudadano accede directamente a un expediente ajeno
+- **THEN** el servidor deniega el acceso sin exponer información del expediente
+
+### Requirement: Validar transiciones y definir el contrato de pago confirmado
+
+M03 SHALL aceptar solo hechos autorizados con revisión vigente. El contrato con M04 SHALL correlacionar expediente, orden, importe, moneda y confirmación verificable. SHALL fijar 48 horas consecutivas desde la confirmación válida una sola vez, sin ejecutar pagos (PD-03, RF-04/23/32, RN-06/08/24 a RN-26).
+
+#### Scenario: Estado arbitrario o revisión obsoleta
+
+- **WHEN** el navegador intenta imponer un estado o se recibe una transición con revisión obsoleta
+- **THEN** el servidor rechaza el cambio sin alterar el estado, cupo ni plazo
+
+#### Scenario: Asociación de orden protegida ante incertidumbre o pago
+
+- **WHEN** se pide una cotización para crear una orden o se intenta asociar una referencia nueva, incluso en carrera con un hecho de incertidumbre
+- **THEN** solo se admite sobre una reserva vigente sin orden, sin pago incierto ni conciliación excepcional y, para la asociación, con revisión vigente comprobada bajo el mismo bloqueo SQL
+- **AND** un intento rechazado conserva orden, evidencia y cupo, y el reintento idéntico de la asociación devuelve su resultado original sin sustituir una orden pagada
+
+#### Scenario: Confirmación válida y repetición
+
+- **WHEN** M04 acredita una confirmación dentro del flujo ordinario de una reserva vigente para una orden asociada, con importe y moneda válidos y expediente en SOL-PENDIENTE-PAGO
+- **THEN** el contrato prevé pasar a SOL-PAGADA y fijar el vencimiento a 48 horas consecutivas desde el instante UTC confirmado
+- **AND** una confirmación repetida, una subsanación o un vencimiento posterior conservan los instantes originales
+
+#### Scenario: Confirmación no acreditada o tardía
+
+- **WHEN** el pago permanece pendiente, fallido o incierto, la evidencia es inválida o se acredita una confirmación tardía incluso tras el cierre
+- **THEN** no se habilita atención ni se inicia el plazo
+- **AND** la evidencia auténtica tardía se conserva para conciliación excepcional sin reapertura ni reapropiación automática de un cupo
+
+#### Scenario: Carrera entre confirmación y cierre
+
+- **WHEN** el cierre de una reserva compite en SQL con una confirmación de pago
+- **THEN** se reevalúan el estado y la evidencia dentro de la transacción sin confirmar simultáneamente el pago ordinario y el cierre sin pago
+- **AND** el cierre ya confirmado deriva la confirmación posterior a conciliación excepcional y conserva su evidencia
+
+### Requirement: Auditar operaciones de solicitudes ciudadanas
+
+M03 SHALL auditar altas, consultas, denegaciones, conflictos y transiciones con resultado, actor interno, referencia segura, fecha UTC y correlación, conforme a la política vigente (RF-13, RN-40, RNF-10, DEC-13).
+
+#### Scenario: Resultado efectivo y datos mínimos
+
+- **WHEN** una operación se confirma o se rechaza, incluso antes de la acción MVC
+- **THEN** la auditoría refleja su resultado efectivo y omite datos innecesarios del titular, DNI, secretos y evidencia sensible de pago
+
+#### Scenario: Fallo de auditoría
+
+- **WHEN** falla la escritura de auditoría
+- **THEN** el fallo queda observable con correlación y datos mínimos, se mantiene la decisión de acceso y el fallo no convierte un rechazo o una escritura no confirmada en éxito

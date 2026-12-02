@@ -1,6 +1,53 @@
-@model IReadOnlyCollection<ExpedienteSummaryViewModel>
+@model SeguimientoSolicitudViewModel
 @{
     ViewData["Title"] = "Mis trámites";
 }
 <h1>Mis trámites</h1>
-<div class="table-responsive"><table class="table table-striped"><thead><tr><th>Expediente</th><th>Tipo</th><th>Estado</th><th>Actualizado</th></tr></thead><tbody>@foreach (var item in Model) { <tr><td>@item.NumeroExpediente</td><td>@item.TipoActa</td><td><span class="badge text-bg-info">@item.Estado</span></td><td>@item.FechaActualizacionUtc.ToLocalTime()</td></tr> }</tbody></table></div>
+@if (Model.Expedientes.Count == 0)
+{
+    <p>Todavía no tienes trámites.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead><tr><th>Expediente</th><th>Tipo</th><th>Estado</th><th>Actualizado (UTC)</th><th>Reserva hasta (UTC)</th><th>Plazo hasta (UTC)</th><th>Tarifa</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Expedientes)
+            {
+                <tr>
+                    <td><a asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">@item.NumeroExpediente</a></td>
+                    <td>@item.TipoActa</td>
+                    <td>@Estado(item.Estado) @(item.EnConciliacion ? "· En conciliación" : "")</td>
+                    <td>@Fecha(item.FechaActualizacionUtc)</td>
+                    <td>@Fecha(item.ReservaHastaUtc)</td>
+                    <td>@Fecha(item.PlazoHastaUtc)</td>
+                    <td>@(item.Importe is { } importe ? $"{importe:0.00} {item.Moneda}" : "—")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.Historial.Count > 0)
+{
+    <h2>Historial</h2>
+    <ul>
+    @foreach (var hito in Model.Historial)
+    {
+        <li>@Fecha(hito.FechaUtc) UTC · @Estado(hito.Estado) @(hito.EnConciliacion ? "· En conciliación" : "")</li>
+    }
+    </ul>
+}
+<a asp-action="Solicitar" class="btn btn-outline-primary">Solicitar acta</a>
+
+@functions {
+    private static string Fecha(DateTimeOffset? fecha) => fecha?.UtcDateTime.ToString("dd/MM/yyyy HH:mm") ?? "—";
+    private static string Estado(EstadoExpediente estado) => estado switch
+    {
+        EstadoExpediente.PendientePago => "Pendiente de pago",
+        EstadoExpediente.CerradaSinPago => "Cerrada sin pago",
+        EstadoExpediente.EnRevision => "En revisión",
+        _ => estado.ToString()
+    };
+}

@@ -67,7 +67,7 @@ namespace PartidasWeb.Data.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)")
-                        .HasComputedColumnSql("UPPER(LTRIM(RTRIM([NumeroActa])))", true);
+                        .HasComputedColumnSql(NormalizedActNumberSql, true);
 
                     b.Property<decimal?>("OcrConfianza")
                         .HasPrecision(5, 4)

@@ -24,7 +24,7 @@ La propuesta técnica sigue BD-03. En AuditoriaDbContext, cada ocupación enlaza
 
 Serializar por solicitante el alta, la confirmación y el cierre mediante transacciones SQL locales. Reevaluar ocupación, estado, revisión y evidencia dentro de la transacción (CT-09). La creación del expediente, su reserva y la transición inicial se confirman juntas. La misma clave para la misma operación reutiliza el expediente anterior. Una reutilización con otros datos se rechaza. Una clave nueva sobre la misma acta obtiene un conflicto de negocio mientras esté activa. Verificar carreras con conexiones separadas e inspeccionar el estado confirmado (RNF-06).
 
-La reserva vence a los 15 minutos en UTC. La revisión automática cierra solo con evidencia positiva y suficiente de ausencia de pago, validada y correlacionada con la solicitud. El paso del tiempo, el silencio y un resultado incierto conservan el cupo. El cierre y la liberación quedan en una misma transacción y repetir el hecho no libera una ocupación nueva. La publicación durable y la devolución completada se prueban mediante contratos internos ficticios de liberación. La autorización o anulación de una devolución sin cobro conserva el cupo.
+La reserva vence a los 15 minutos en UTC. El receptor interno cierra automáticamente al procesar un hecho definitivo de ausencia de pago emitido desde el vencimiento y vinculado con el expediente y su orden si existe. El paso del tiempo, el silencio y un resultado incierto conservan el cupo. El cierre y la liberación quedan en una misma transacción y repetir el hecho no libera una ocupación nueva. La publicación durable y la devolución completada se prueban mediante contratos internos ficticios de liberación. La autorización o anulación de una devolución sin cobro conserva el cupo.
 
 ### Contrato con pagos y plazo
 
@@ -36,6 +36,8 @@ La reserva vence a los 15 minutos en UTC. La revisión automática cierra solo c
 
 Los resultados pendientes, inciertos o fallidos dejan el expediente sin habilitación para atención y sin inicio de plazo. Si se acredita un pago tardío, conservar su evidencia y correlación de forma idempotente para conciliación excepcional. Mantener el estado y el cupo que correspondían antes del hecho, sin reapertura ni inicio de plazo automáticos. La subsanación y el vencimiento no reinician el plazo ni cancelan el trámite. La confirmación, la ausencia suficiente de pago, la publicación y la devolución se verifican con hechos ficticios internos.
 
+La cotización para crear una orden exige reserva vigente sin orden asociada ni incertidumbre. La asociación vuelve a comprobar esas guardas y la revisión dentro de la transacción SQL. Si prevalece la incertidumbre, se conserva el intento para conciliación aunque aún no se conozca su referencia. La asociación que sí se confirmó admite el reintento idéntico mediante su hecho registrado.
+
 ### Auditoría y fallos
 
 Registrar operación, actor interno, referencia interna permitida, correlación, instante UTC y resultado efectivo en altas, consultas, denegaciones, conflictos y transiciones. Omitir DNI, titular, credenciales y evidencia sensible de pago. Conservar la política vigente de seguridad ante fallo de auditoría, incluida la observabilidad correlacionada y la validez de la denegación. Una transacción rechazada o revertida nunca se registra como exitosa.
@@ -45,6 +47,6 @@ Registrar operación, actor interno, referencia interna permitida, correlación,
 | Pendiente | Guarda vigente mientras se resuelve |
 | --- | --- |
 | Conciliación operativa y proveedor SAT | La futura integración deberá definir cómo acredita la ausencia de pago y cómo resuelve excepciones. En este incremento se usan hechos ficticios explícitos y se retiene el cupo ante evidencia insuficiente. |
-| Disponibilidad del catálogo | El archivado habilita la revisión de los deltas y la implementación contra las especificaciones consolidadas. |
+| Catálogo consolidado | Se usa el criterio de catálogo visible al confirmar la solicitud. Los originales y la aptitud quedan fuera de ese control de alta. |
 
-En la implementación posterior, revisar expedientes y vínculos heredados antes de exigir campos nuevos. Incorporar cambios de esquema incrementales tras verificar esos datos, sin reconstruir historiales ni inferir propietario, cupos o pagos ausentes.
+La migración de AuditoriaDbContext amplía el identificador de ciudadano y agrega metadatos V2, ocupaciones e historial de hechos. Los expedientes anteriores conservan datos y acceso mediante su vínculo verificado. Los expedientes V2 usan el identificador interno de cuenta. La reversión queda bloqueada cuando eliminaría solicitudes nuevas.

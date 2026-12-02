@@ -161,7 +161,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/RegistroCivil/Subsanacion/{portal.Request}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/RegistroCivil/Subsanacion/{portal.Correction}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/RegistroCivil/Seguimiento/{portal.Request}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await unbound.GetAsync("/RegistroCivil/Seguimiento")).StatusCode);
+        Assert.DoesNotContain("SIN-VINCULO-CIUDADANO", await unbound.GetStringAsync("/RegistroCivil/Seguimiento"));
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/RegistroCivil/Descargar/{portal.Request}")).StatusCode);
         var before = await portal.CountRecordsAsync();
         using (var request = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", new Dictionary<string, string>
@@ -169,7 +169,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             ["__RequestVerificationToken"] = Portal.Token(correction),
             ["TipoActa"] = "0", ["CiudadanoId"] = "80000001", ["NumeroActa"] = "888", ["Anio"] = "2026"
         }))
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, request.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, request.StatusCode);
         Assert.Equal(before, await portal.CountRecordsAsync());
 
         var inbox = await Portal.ReadFormAsync(worker, "/MesaPartes/Bandeja");
@@ -184,6 +184,73 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.OK, (await administrator.GetAsync("/MesaPartes/Reportes")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await worker.GetAsync("/MesaPartes/Reportes")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await signer.GetAsync("/MesaPartes/Reportes")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CitizenRequestsRequireConfirmationAndProtectOwnership()
+    {
+        using var owner = await portal.SignInAsync("80000003", LoginProfile.Ciudadano);
+        using var other = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
+        var page = await owner.GetStringAsync("/RegistroCivil/Solicitar");
+        var criteria = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Portal.Token(page), ["Busqueda.TipoActa"] = "0",
+            ["Busqueda.NumeroActa"] = "901", ["Busqueda.Anio"] = "2026"
+        };
+        using var unavailable = await Portal.PostAsync(owner, "/RegistroCivil/PrepararSolicitud", criteria);
+        Assert.Equal(HttpStatusCode.NotFound, unavailable.StatusCode);
+        criteria["Busqueda.NumeroActa"] = "900";
+        using var prepared = await Portal.PostAsync(owner, "/RegistroCivil/PrepararSolicitud", criteria);
+        Assert.Equal(HttpStatusCode.OK, prepared.StatusCode);
+        var confirmation = await prepared.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("80000100", confirmation);
+        Assert.Contains("13.40", confirmation);
+        var fields = new Dictionary<string, string>
+        {
+            ["ActaId"] = Portal.Field(confirmation, "ActaId"), ["Clave"] = Portal.Field(confirmation, "Clave"),
+            ["Confirmada"] = "true", ["CiudadanoId"] = "80000002", ["Importe"] = "0.01"
+        };
+        using var missingToken = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
+        fields["__RequestVerificationToken"] = Portal.Token(confirmation);
+        var before = await portal.CountRecordsAsync();
+        using var created = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        var detail = created.Headers.Location!.OriginalString;
+        using var replay = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(detail, replay.Headers.Location!.OriginalString);
+        fields["Clave"] = Guid.NewGuid().ToString();
+        using var duplicate = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
+        var status = await owner.GetStringAsync(detail);
+        Assert.Contains("Pendiente de pago", status);
+        Assert.Contains("Historial", status);
+        Assert.DoesNotContain("80000100", status);
+        var request = status.Substring(status.IndexOf("V2-", StringComparison.Ordinal), 35);
+        Assert.Contains(request, await owner.GetStringAsync("/RegistroCivil/Seguimiento"));
+        Assert.DoesNotContain(request, await other.GetStringAsync("/RegistroCivil/Seguimiento"));
+        using var notOwned = await other.GetAsync(detail);
+        Assert.Equal(HttpStatusCode.NotFound, notOwned.StatusCode);
+        using var visitor = portal.Client();
+        Assert.Equal(HttpStatusCode.Redirect, (await visitor.GetAsync(detail)).StatusCode);
+        using var incomplete = await portal.StartLoginAsync(visitor, "80000002", LoginProfile.Ciudadano);
+        Assert.Equal(HttpStatusCode.Redirect, (await visitor.GetAsync(detail)).StatusCode);
+        var after = await portal.CountRecordsAsync();
+        Assert.Equal((before.Item1, before.Item2 + 1), after);
+        var propia = await portal.AddOwnActAsync("80000003");
+        fields["ActaId"] = propia.ToString();
+        fields["Clave"] = Guid.NewGuid().ToString();
+        using var requestedOwnAct = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(HttpStatusCode.Redirect, requestedOwnAct.StatusCode);
+        Assert.NotEqual(detail, requestedOwnAct.Headers.Location!.OriginalString);
+        var audit = await portal.AuditAsync();
+        Assert.Contains(audit, x => x.Operacion == "RegistroCivil.Solicitar" && x.CodigoError == "CREADA" && x.ExpedienteId != null);
+        Assert.Contains(audit, x => x.Operacion == "RegistroCivil.Solicitar" && x.CodigoError == "SOLICITUD_ACTIVA_DUPLICADA" &&
+            x.Resultado == ResultadoAuditoria.Rechazo && x.ExpedienteId == null && x.CorrelationId != Guid.Empty);
+        Assert.Contains(audit, x => x.Operacion == "RegistroCivil.Seguimiento" && x.CodigoError == "ACCESO_DENEGADO" && x.ExpedienteId == null);
+        portal.FailNextAuditFor("RegistroCivil.Seguimiento");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(detail)).StatusCode);
+        await portal.WaitForDiagnosticAsync("Fallo de auditoría de RegistroCivil.Seguimiento");
     }
 
     [Fact]
@@ -373,8 +440,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var response = await visitor.GetAsync("/RegistroCivil/Create");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal(initial, await portal.CountRecordsAsync());
-        var diagnostic = await portal.AuditFailure.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.Contains("RegistroCivil.Create", diagnostic);
+        await portal.WaitForDiagnosticAsync("Fallo de auditoría de RegistroCivil.Create");
+        var diagnostic = Assert.Single(portal.Diagnostics, line => line.StartsWith("Fallo de auditoría de RegistroCivil.Create", StringComparison.Ordinal));
         Assert.Matches(@"Correlación [0-9a-f-]{36}", diagnostic);
         Assert.DoesNotContain("fixture sensible", diagnostic);
     }
@@ -534,7 +601,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var unsuccessful = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
         Assert.False(portal.HasMail(email, IdentityChallengePurpose.ResetPassword));
         using var stillValid = await prior.GetAsync("/RegistroCivil/Seguimiento");
-        Assert.Equal(HttpStatusCode.NotFound, stillValid.StatusCode); // No legacy ownership claim on this fixture.
+        Assert.Equal(HttpStatusCode.OK, stillValid.StatusCode);
+        Assert.Contains("Todavía no tienes trámites", WebUtility.HtmlDecode(await stillValid.Content.ReadAsStringAsync()));
         using var beforeInterval = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
         Assert.False(portal.HasMail(email, IdentityChallengePurpose.ResetPassword));
         portal.Clock.Advance(TimeSpan.FromSeconds(60));
@@ -548,7 +616,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         portal.Clock.Advance(TimeSpan.FromMinutes(30));
         using var expired = await PostLinkAsync(formBrowser, expiredLink, password: "ExpiradaFicticia!345");
         using var stillAuthorized = await prior.GetAsync("/RegistroCivil/Seguimiento");
-        Assert.Equal(HttpStatusCode.NotFound, stillAuthorized.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, stillAuthorized.StatusCode);
         fields["Email"] = email;
         using var reissued = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
         var link = portal.MailFor(email, IdentityChallengePurpose.ResetPassword);
@@ -1011,7 +1079,6 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         internal Guid Record { get; } = Guid.NewGuid();
         internal Guid Correction { get; } = Guid.NewGuid();
         internal string RegistryFolder { get; } = Path.Combine(Path.GetTempPath(), $"PartidasWeb-RegistryHttp-{Guid.NewGuid():N}");
-        internal Task<string> AuditFailure => diagnostics.Message.Task;
         internal void FailNextAudit() => auditInterceptor.FailNext = true;
         internal void FailNextAuditFor(string operation) => auditInterceptor.FailOperation = operation;
         internal IEnumerable<string> Diagnostics => diagnostics.Captured;
@@ -1053,6 +1120,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddSingleton<IAssignedExpedientes>(assignments);
             builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PortalAuthorizationResultHandler>();
             builder.Services.AddScoped<MvcWorkflowServices>();
+            builder.Services.AddScoped<SolicitudesCiudadanas>();
             builder.Configuration["RegistryCatalog:PrivateRoot"] = RegistryFolder;
             builder.Services.AddRegistryCatalog(builder.Configuration);
             builder.Services.AddControllersWithViews(options =>
@@ -1237,6 +1305,20 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             return (await db.ActasRegistrales.CountAsync(), await db.Expedientes.CountAsync());
         }
 
+        internal async Task<Guid> AddOwnActAsync(string dni)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            var acta = new ActaRegistral
+            {
+                TipoActa = TipoActa.Matrimonio, NumeroActa = "PROPIA-FICTICIA", Anio = 2026,
+                TitularPrincipal = "Titular ficticio", DniTitularPrincipal = dni, VisibleEnConsulta = true
+            };
+            db.ActasRegistrales.Add(acta);
+            await db.SaveChangesAsync();
+            return acta.ActaRegistralId;
+        }
+
         internal async Task<bool> HasActaAsync(string number)
         {
             await using var scope = app.Services.CreateAsyncScope();
@@ -1373,7 +1455,6 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
 
         private sealed class DiagnosticProvider : ILoggerProvider, ILogger
         {
-            public TaskCompletionSource<string> Message { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
             public ConcurrentQueue<string> Captured { get; } = new();
             public ILogger CreateLogger(string categoryName) => this;
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -1387,8 +1468,6 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                     return;
                 var text = formatter(state, exception);
                 Captured.Enqueue(text);
-                if (text.StartsWith("Fallo de auditoría", StringComparison.Ordinal))
-                    Message.TrySetResult(text);
             }
         }
     }

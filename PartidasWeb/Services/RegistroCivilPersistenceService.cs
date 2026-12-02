@@ -38,7 +38,7 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
             return PersistenceResult<ActaRegistral>.Fail(PersistenceFailure.NotFound, "EXPEDIENTE_NO_ENCONTRADO");
         }
 
-        acta.NumeroActa = Normalize(acta.NumeroActa);
+        acta.NumeroActa = acta.NumeroActa.Trim();
         acta.TitularPrincipal = NormalizeName(acta.TitularPrincipal);
         acta.TitularSecundario = NormalizeNullableName(acta.TitularSecundario);
         acta.DniTitularPrincipal = NormalizeNullable(acta.DniTitularPrincipal);
@@ -83,7 +83,8 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
         byte[]? expectedRowVersion = null,
         CancellationToken cancellationToken = default)
     {
-        var expediente = await db.Expedientes.SingleOrDefaultAsync(x => x.ExpedienteId == expedienteId, cancellationToken);
+        var expediente = await db.Expedientes.SingleOrDefaultAsync(
+            x => x.ExpedienteId == expedienteId && x.SolicitudCiudadana == null, cancellationToken);
         if (expediente is null)
         {
             return PersistenceResult<Expediente>.Fail(PersistenceFailure.NotFound, "EXPEDIENTE_NO_ENCONTRADO");

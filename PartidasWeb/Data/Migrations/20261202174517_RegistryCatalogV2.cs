@@ -8,13 +8,26 @@ namespace PartidasWeb.Data.Migrations
     /// <inheritdoc />
     public partial class RegistryCatalogV2 : Migration
     {
+        // Unicode whitespace recognized by .NET string.Trim(). Binary matching
+        // applies only to trimming. The catalog keeps its existing case collation.
+        internal const string NormalizedActNumberSql = """
+            UPPER(TRIM(
+                NCHAR(9) + NCHAR(10) + NCHAR(11) + NCHAR(12) + NCHAR(13) + NCHAR(32) +
+                NCHAR(133) + NCHAR(160) + NCHAR(5760) +
+                NCHAR(8192) + NCHAR(8193) + NCHAR(8194) + NCHAR(8195) + NCHAR(8196) +
+                NCHAR(8197) + NCHAR(8198) + NCHAR(8199) + NCHAR(8200) + NCHAR(8201) + NCHAR(8202) +
+                NCHAR(8232) + NCHAR(8233) + NCHAR(8239) + NCHAR(8287) + NCHAR(12288)
+                FROM [NumeroActa] COLLATE Latin1_General_100_BIN2
+            ) COLLATE DATABASE_DEFAULT)
+            """;
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("""
+            migrationBuilder.Sql($"""
                 IF EXISTS (
                     SELECT 1 FROM dbo.ActasRegistrales
-                    GROUP BY TipoActa, UPPER(LTRIM(RTRIM(NumeroActa))), Anio
+                    GROUP BY TipoActa, {NormalizedActNumberSql}, Anio
                     HAVING COUNT_BIG(*) > 1
                 )
                     THROW 51060, 'Hay colisiones en la clave registral normalizada. Se requiere revisión autorizada.', 1;
@@ -80,7 +93,7 @@ namespace PartidasWeb.Data.Migrations
                 type: "nvarchar(40)",
                 maxLength: 40,
                 nullable: true,
-                computedColumnSql: "UPPER(LTRIM(RTRIM([NumeroActa])))",
+                computedColumnSql: NormalizedActNumberSql,
                 stored: true);
 
             migrationBuilder.CreateTable(

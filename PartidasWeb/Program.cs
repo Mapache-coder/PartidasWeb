@@ -22,6 +22,7 @@ builder.Services.AddDbContext<IdentityDbContext>(options =>
         sql => sql.MigrationsHistoryTable("__IdentityMigrationsHistory", "dbo")));
 
 builder.Services.AddScoped<MvcWorkflowServices>();
+builder.Services.AddScoped<SolicitudesCiudadanas>();
 builder.Services.AddRegistryCatalog(builder.Configuration);
 builder.Services.AddV2Identity(builder.Configuration.GetSection(IdentityMailOptions.SectionName));
 

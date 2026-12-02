@@ -82,6 +82,12 @@ M03 SHALL aceptar solo hechos autorizados con revisión vigente. El contrato con
 - **WHEN** el navegador intenta imponer un estado o se recibe una transición con revisión obsoleta
 - **THEN** el servidor rechaza el cambio sin alterar el estado, cupo ni plazo
 
+#### Scenario: Asociación de orden protegida ante incertidumbre o pago
+
+- **WHEN** se pide una cotización para crear una orden o se intenta asociar una referencia nueva, incluso en carrera con un hecho de incertidumbre
+- **THEN** solo se admite sobre una reserva vigente sin orden, sin pago incierto ni conciliación excepcional y, para la asociación, con revisión vigente comprobada bajo el mismo bloqueo SQL
+- **AND** un intento rechazado conserva orden, evidencia y cupo, y el reintento idéntico de la asociación devuelve su resultado original sin sustituir una orden pagada
+
 #### Scenario: Confirmación válida y repetición
 
 - **WHEN** M04 acredita una confirmación dentro del flujo ordinario de una reserva vigente para una orden asociada, con importe y moneda válidos y expediente en SOL-PENDIENTE-PAGO

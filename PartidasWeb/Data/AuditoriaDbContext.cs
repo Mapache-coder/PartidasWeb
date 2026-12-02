@@ -10,6 +10,9 @@ public sealed class AuditoriaDbContext(DbContextOptions<AuditoriaDbContext> opti
     public DbSet<OriginalDigital> OriginalesDigitales => Set<OriginalDigital>();
     public DbSet<PagoSat> PagosSat => Set<PagoSat>();
     public DbSet<AuditoriaLog> AuditoriaLogs => Set<AuditoriaLog>();
+    public DbSet<SolicitudCiudadana> SolicitudesCiudadanas => Set<SolicitudCiudadana>();
+    public DbSet<CupoSolicitud> CuposSolicitudes => Set<CupoSolicitud>();
+    internal DbSet<HechoSolicitud> HechosSolicitudes => Set<HechoSolicitud>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

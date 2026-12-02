@@ -43,12 +43,15 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
     private static readonly object AuditedKey = new();
     private static readonly object CorrelationKey = new();
     private static readonly object MailKey = new();
+    private static readonly object ExpedienteKey = new();
 
     public static void SetOutcome(HttpContext http, ResultadoAuditoria result, string code) =>
         http.Items.TryAdd(OutcomeKey, (result, code));
 
     public static Guid GetCorrelation(HttpContext http) =>
         http.Items.TryGetValue(CorrelationKey, out var value) && value is Guid id ? id : Guid.Empty;
+
+    internal static void SetExpediente(HttpContext http, Guid id) => http.Items[ExpedienteKey] = id;
 
     public static void SetMailOutcome(HttpContext http, ResultadoAuditoria result, string code) =>
         http.Items.TryAdd(MailKey, (result, code));
@@ -95,6 +98,7 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
                 new()
                 {
                     CorrelationId = correlation,
+                    ExpedienteId = result == ResultadoAuditoria.Exito && http.Items[ExpedienteKey] is Guid id ? id : null,
                     ActorId = actor,
                     Operacion = operation,
                     Recurso = resource,

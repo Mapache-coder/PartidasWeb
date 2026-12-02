@@ -32,7 +32,7 @@ La aplicación SHALL presentar una navegación común en español, adaptable y a
 
 ### Requirement: Gestionar flujo ciudadano
 
-La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud ciudadana SHALL respetar la separación entre trámite y escritura del catálogo registral (RF-12, RN-16, RN-19, RN-34).
+La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud SHALL respetar la separación del catálogo (RF-12, RN-16/19/34) y aplicar las guardas de citizen-requests (RF-03/33).
 
 #### Scenario: Seleccionar perfil ciudadano
 
@@ -41,8 +41,8 @@ La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticació
 
 #### Scenario: Buscar y solicitar acta
 
-- **WHEN** el ciudadano selecciona una coincidencia permitida y existe un recorrido de solicitud autorizado que usa el registro existente sin mutar el catálogo
-- **THEN** puede crear un expediente propio pendiente de pago
+- **WHEN** el ciudadano con sesión completa confirma una coincidencia elegible, propia o de tercero permitido, mediante una acción autorizada con antifalsificación válida
+- **THEN** puede crear un expediente propio pendiente de pago sobre el acta existente si obtiene cupo, sin mutar el catálogo
 
 #### Scenario: Solicitud heredada acoplada al alta registral
 
@@ -156,6 +156,11 @@ La aplicación SHALL exigir una concesión explícita de mantenimiento al person
 - **WHEN** una cuenta con permiso de mantenimiento envía una escritura sin la protección antifalsificación exigida
 - **THEN** el servidor rechaza la petición antes de cualquier efecto sobre el catálogo
 
+#### Scenario: Operación sobre un original privado
+
+- **WHEN** se solicita leer, cargar, verificar o sustituir un original
+- **THEN** el servidor comprueba el permiso específico y el recurso, exige versión vigente cuando aplica y antifalsificación en escrituras, y deniega sin revelar el archivo cuando falte alguna condición (RF-20, PER-23/24/25)
+
 ### Requirement: Consultar públicamente evidencia de emisión
 
 La consulta pública SHALL depender de un registro confiable de emisión y usar una respuesta neutral mientras no exista evidencia verificable. El estado OCR, la existencia de un expediente y la existencia de un acta SHALL quedar fuera del criterio de verificación (RF-27, RN-34, CU-14, UI-03).
@@ -179,3 +184,22 @@ La consulta pública SHALL depender de un registro confiable de emisión y usar 
 
 - **WHEN** una búsqueda pública de existencia ya disponible presenta coincidencias permitidas
 - **THEN** solo devuelve los campos mínimos autorizados, sin reproducir titulares, DNI, PDF ni enlaces privados
+
+### Requirement: Consultar públicamente existencia de actas indexadas
+
+El portal SHALL consultar gratuitamente la existencia indexada por tipo, número y año completos. La respuesta pública SHALL limitarse a existencia visible y orientación, separada de la consulta de emisión. El límite inicial SHALL ser configurable con 30 consultas por minuto por IP como valor predeterminado (RF-02, RN-01/19/21, PER-01, CP-02).
+
+#### Scenario: Coincidencia indexada visible
+
+- **WHEN** una persona presenta un criterio permitido que coincide con un acta indexada y autorizada para consulta
+- **THEN** obtiene solo el resultado mínimo, aun si existe un original privado, sin titulares, DNI, ubicación física, estado de aptitud, identificadores internos, archivos ni enlaces privados
+
+#### Scenario: Sin coincidencia visible
+
+- **WHEN** no existe coincidencia indexada visible o el acta está restringida
+- **THEN** la misma respuesta orienta a revisar los criterios o contactar a Registro Civil sin afirmar inexistencia física ni iniciar solicitudes o pagos
+
+#### Scenario: Criterios inválidos o consultas masivas
+
+- **WHEN** los criterios son inválidos, incompletos o exceden los límites aplicables
+- **THEN** el servidor rechaza la consulta sin suministrar datos registrales privados ni un listado que facilite enumeración

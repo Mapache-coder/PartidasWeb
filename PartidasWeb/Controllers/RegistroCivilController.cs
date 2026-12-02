@@ -10,7 +10,7 @@ namespace PartidasWeb.Controllers;
 
 [Authorize]
 public sealed class RegistroCivilController(MvcWorkflowServices workflows, PortalAccount account,
-    IAuthorizationService authorization, RegistryOriginals originals) : Controller
+    IAuthorizationService authorization, RegistryOriginals originals, SolicitudesCiudadanas solicitudes) : Controller
 {
     [HttpGet]
     [AllowAnonymous]
@@ -40,23 +40,72 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
-    public IActionResult Solicitar() => SolicitudNoDisponible();
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Solicitar() => View(new FormularioSolicitudViewModel(new()));
 
     [HttpPost]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
     [ValidateAntiForgeryToken]
-    public IActionResult Solicitar(CreateExpedienteViewModel model) => SolicitudNoDisponible();
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> PrepararSolicitud([Bind(Prefix = "Busqueda")] ActaSearchViewModel busqueda, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            return SolicitudRechazada("CRITERIO_INVALIDO", new(busqueda), 400);
+
+        var acta = await solicitudes.PrepararAsync(busqueda.TipoActa!.Value, busqueda.NumeroActa, busqueda.Anio, ct);
+        return acta is null ? SolicitudRechazada("ACTA_NO_ELEGIBLE", new(busqueda), 404)
+            : View(nameof(Solicitar), new FormularioSolicitudViewModel(busqueda, acta, Guid.NewGuid()));
+    }
+
+    [HttpPost]
+    [Authorize(Policy = PortalPolicies.Ciudadano)]
+    [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Solicitar(ConfirmarSolicitudViewModel model, CancellationToken ct)
+    {
+        if (await account.GetUserAsync() is not { } owner)
+            return NotFound();
+        if (!ModelState.IsValid)
+            return SolicitudRechazada("CONFIRMACION_INVALIDA", new(new()), 400);
+
+        var result = await solicitudes.CrearAsync(owner.Id, model.ActaId, model.Clave, model.Confirmada, ct);
+        if (result.ExpedienteId is { } id)
+        {
+            PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, result.Codigo);
+            PortalAuditMiddleware.SetExpediente(HttpContext, id);
+            return RedirectToAction(nameof(Seguimiento), new { id });
+        }
+
+        var status = result.Codigo switch
+        {
+            "CONFIRMACION_INVALIDA" => 400,
+            "ACTA_NO_ELEGIBLE" => 404,
+            _ => 409
+        };
+        return SolicitudRechazada(result.Codigo, new(new()), status);
+    }
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Seguimiento(Guid? id, CancellationToken cancellationToken)
     {
-        var owner = await account.GetLegacyCitizenKeyAsync();
-        if (owner is null || !ModelState.IsValid)
+        if (!ModelState.IsValid || await account.GetUserAsync() is not { } owner)
             return NotFound();
 
-        var results = await workflows.GetCitizenExpedientesAsync(owner, id, cancellationToken);
-        return id.HasValue && results.Count == 0 ? NotFound() : View(results);
+        var results = await solicitudes.ConsultarAsync(owner.Id, id, cancellationToken);
+        IReadOnlyList<HitoSolicitudViewModel> historial = [];
+        if (id is { } expediente && results.Count > 0)
+            historial = await solicitudes.HistorialAsync(owner.Id, expediente, cancellationToken);
+        if ((!id.HasValue || results.Count == 0) && await account.GetLegacyCitizenKeyAsync() is { } legacy)
+            results.AddRange(await workflows.GetCitizenExpedientesAsync(legacy, id, cancellationToken));
+        if (id is { } encontrado)
+        {
+            if (results.Count == 0)
+                return NotFound();
+            PortalAuditMiddleware.SetExpediente(HttpContext, encontrado);
+        }
+        return View(new SeguimientoSolicitudViewModel(results.OrderByDescending(x => x.FechaActualizacionUtc).ToList(), historial));
     }
 
     [HttpGet]
@@ -265,9 +314,18 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
         return View(model);
     }
 
-    private IActionResult SolicitudNoDisponible()
+    private IActionResult SolicitudRechazada(string codigo, FormularioSolicitudViewModel model, int status)
     {
-        Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-        return View(nameof(Solicitar));
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, codigo);
+        Response.StatusCode = status;
+        ModelState.AddModelError(string.Empty, codigo switch
+        {
+            "ACTA_NO_ELEGIBLE" => "No hay un acta disponible para solicitar con esos datos.",
+            "CUPO_AGOTADO" => "Ya tienes tres solicitudes activas.",
+            "SOLICITUD_ACTIVA_DUPLICADA" => "Ya tienes una solicitud activa para esta acta.",
+            "CLAVE_EN_USO" => "Vuelve a buscar el acta para confirmar una nueva solicitud.",
+            _ => "Revisa los datos y confirma la solicitud."
+        });
+        return View(nameof(Solicitar), model);
     }
 }

@@ -28,7 +28,7 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
 
             var gate = new TwoSaves();
             var concurrent = new DbContextOptionsBuilder<AuditoriaDbContext>(options).AddInterceptors(gate).Options;
-            var outcomes = await Task.WhenAll(InsertAsync(concurrent, " abc "), InsertAsync(concurrent, "ABC"));
+            var outcomes = await Task.WhenAll(InsertAsync(concurrent, "\tabc\u00a0"), InsertAsync(concurrent, "ABC"));
             Assert.Equal(1, outcomes.Count(success => success));
 
             await using var inspection = new AuditoriaDbContext(options);
@@ -43,6 +43,66 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
             Assert.False(await new MvcWorkflowServices(inspection).UpdateActaAsync(edit, acta.RowVersion));
             Assert.Equal(1, await inspection.ActasRegistrales.CountAsync());
             Assert.Empty(await inspection.Expedientes.ToListAsync());
+        });
+
+    [LocalDbFact]
+    public Task CatalogNormalizesLegacyNumbersWithoutChangingTheirStoredText() =>
+        WithDisposableDatabaseAsync(async connection =>
+        {
+            const string initial = "20261101024712_InitialAuditoriaDb";
+            const string catalog = "20261202174517_RegistryCatalogV2";
+            var options = new DbContextOptionsBuilder<AuditoriaDbContext>().UseSqlServer(connection).Options;
+            await using var db = new AuditoriaDbContext(options);
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync(initial);
+            var expediente = Guid.NewGuid();
+            var acta = Guid.NewGuid();
+            var duplicate = Guid.NewGuid();
+            const string original = "\tClávE\t-٠١\u00a0\u3000";
+            const string normalized = "CLÁVE\t-٠١";
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT dbo.Expedientes (ExpedienteId, NumeroExpediente, CiudadanoId, TipoActa, Estado, FechaCreacionUtc, FechaActualizacionUtc)
+                VALUES ({expediente}, 'HEREDADO-CLAVE', 'FICTICIO', 'Nacimiento', 'Borrador', SYSUTCDATETIME(), SYSUTCDATETIME())
+                """);
+
+            async Task InsertLegacyAsync(Guid id, string number) =>
+                await db.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT dbo.ActasRegistrales (ActaRegistralId, ExpedienteId, TipoActa, NumeroActa, Anio, TitularPrincipal,
+                        DocumentoFuenteHash, DocumentoFuenteRef, FechaRegistroUtc)
+                    VALUES ({id}, {expediente}, 'Nacimiento', {number}, 2001, 'Titular ficticio', REPLICATE('F', 64), 'REF-LEGADA', SYSUTCDATETIME())
+                    """);
+
+            await InsertLegacyAsync(acta, original);
+            await InsertLegacyAsync(duplicate, normalized);
+            var collision = await Assert.ThrowsAsync<SqlException>(() => migrator.MigrateAsync(catalog));
+            Assert.Equal(51060, collision.Number);
+            Assert.Equal([initial], await db.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(2, await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM dbo.ActasRegistrales").SingleAsync());
+
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ActasRegistrales SET NumeroActa = 'SEGUNDA-CLAVE' WHERE ActaRegistralId = {duplicate}");
+            await migrator.MigrateAsync(catalog);
+            Assert.Equal([initial, catalog], await db.Database.GetAppliedMigrationsAsync());
+            var legacy = await db.ActasRegistrales.Where(x => x.ActaRegistralId == acta)
+                .Select(x => new { x.NumeroActa, x.ExpedienteId, Key = EF.Property<string>(x, "NumeroActaNormalizado") })
+                .SingleAsync();
+            Assert.Equal(original, legacy.NumeroActa);
+            Assert.Equal(expediente, legacy.ExpedienteId);
+            Assert.Equal(normalized, legacy.Key);
+
+            var whitespace = new string(Enumerable.Range(char.MinValue, char.MaxValue + 1)
+                .Select(i => (char)i).Where(char.IsWhiteSpace).ToArray());
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ActasRegistrales SET VisibleEnConsulta = 1 WHERE ActaRegistralId = {acta}");
+            var services = new MvcWorkflowServices(db);
+            Assert.True(await services.FindActaAsync(new ActaSearchViewModel
+            {
+                TipoActa = TipoActa.Nacimiento, Anio = 2001,
+                NumeroActa = whitespace[..12] + "cláve\t-٠١" + whitespace[12..]
+            }));
+
+            var indexViolation = await Assert.ThrowsAsync<SqlException>(
+                () => InsertLegacyAsync(Guid.NewGuid(), "\u2003cláve\t-٠١\r\n"));
+            Assert.Contains(indexViolation.Number, new[] { 2601, 2627 });
+            Assert.Equal(2, await db.ActasRegistrales.CountAsync());
         });
 
     [LocalDbFact]
@@ -78,12 +138,12 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
                     INSERT dbo.ActasRegistrales (ActaRegistralId, ExpedienteId, TipoActa, NumeroActa, Anio, TitularPrincipal, DocumentoFuenteHash, DocumentoFuenteRef, FechaRegistroUtc)
                     VALUES ({id}, {expediente}, 'Nacimiento', {number}, 2001, 'Titular ficticio', REPLICATE('F', 64), 'REF-LEGADA', SYSUTCDATETIME())
                     """);
-            var collision = await Assert.ThrowsAsync<SqlException>(() => migrator.MigrateAsync());
+            var collision = await Assert.ThrowsAsync<SqlException>(() => migrator.MigrateAsync(catalog));
             Assert.Equal(51060, collision.Number);
             Assert.Equal([initial], await db.Database.GetAppliedMigrationsAsync());
             // Resolve the intentionally seeded collision only in this disposable catalog.
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ActasRegistrales SET NumeroActa = 'OTRA-CLAVE' WHERE ActaRegistralId = {second}");
-            await migrator.MigrateAsync();
+            await migrator.MigrateAsync(catalog);
             Assert.Equal([initial, catalog], await db.Database.GetAppliedMigrationsAsync());
             Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
             var legacy = await db.ActasRegistrales.AsNoTracking().OrderBy(x => x.NumeroActa).ToListAsync();
@@ -98,7 +158,7 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
             Assert.Empty(await db.OriginalesDigitales.ToListAsync());
             await migrator.MigrateAsync(initial);
             Assert.Equal([initial], await db.Database.GetAppliedMigrationsAsync());
-            await migrator.MigrateAsync();
+            await migrator.MigrateAsync(catalog);
 
             var root = Path.Combine(Path.GetTempPath(), $"PartidasWeb-RegistryFiles-{Guid.NewGuid():N}");
             var originalTestRoot = root + "-versiones";

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PartidasWeb.Data.Migrations;
 using PartidasWeb.Models;
 
 namespace PartidasWeb.Data.Configurations;
@@ -26,7 +27,7 @@ public sealed class ExpedienteConfiguration : IEntityTypeConfiguration<Expedient
         builder.ToTable("Expedientes");
         builder.HasKey(x => x.ExpedienteId);
         builder.Property(x => x.NumeroExpediente).HasMaxLength(40).IsRequired();
-        builder.Property(x => x.CiudadanoId).HasMaxLength(20).IsRequired();
+        builder.Property(x => x.CiudadanoId).HasMaxLength(450).IsRequired();
         builder.Property(x => x.CorreoContacto).HasMaxLength(254);
         RegistroCivilConfigurationHelpers.ConfigureEnum(builder.Property(x => x.TipoActa));
         RegistroCivilConfigurationHelpers.ConfigureEnum(builder.Property(x => x.Estado));
@@ -53,7 +54,7 @@ public sealed class ActaRegistralConfiguration : IEntityTypeConfiguration<ActaRe
         builder.Property(x => x.DocumentoFuenteHash).HasMaxLength(64).IsFixedLength();
         builder.Property(x => x.DocumentoFuenteRef).HasMaxLength(300);
         builder.Property<string>("NumeroActaNormalizado").HasMaxLength(40)
-            .HasComputedColumnSql("UPPER(LTRIM(RTRIM([NumeroActa])))", stored: true);
+            .HasComputedColumnSql(RegistryCatalogV2.NormalizedActNumberSql, stored: true);
         RegistroCivilConfigurationHelpers.ConfigureEnum(builder.Property(x => x.TipoActa));
         RegistroCivilConfigurationHelpers.ConfigureNullableEnum(builder.Property(x => x.OcrEstado));
         builder.Property(x => x.OcrConfianza).HasPrecision(5, 4);

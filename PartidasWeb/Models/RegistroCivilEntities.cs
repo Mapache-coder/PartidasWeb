@@ -14,7 +14,10 @@ public enum EstadoExpediente
     EnRevision,
     Subsanacion,
     Firmado,
-    Entregado
+    Entregado,
+    Pagada,
+    CerradaSinPago,
+    Devuelta
 }
 
 public enum EstadoPagoSat
@@ -57,6 +60,7 @@ public sealed class Expediente
 
     public ICollection<ActaRegistral> Actas { get; } = new List<ActaRegistral>();
     public ActaRegistral? ActaRegistral { get; set; }
+    public SolicitudCiudadana? SolicitudCiudadana { get; set; }
     public ICollection<PagoSat> Pagos { get; } = new List<PagoSat>();
     public ICollection<AuditoriaLog> AuditoriaLogs { get; } = new List<AuditoriaLog>();
 }

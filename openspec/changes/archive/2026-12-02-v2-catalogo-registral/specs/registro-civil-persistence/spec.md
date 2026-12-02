@@ -28,7 +28,7 @@ El sistema SHALL conservar identificadores estables, tipo, estado, titulares, fe
 
 ### Requirement: Prevenir duplicidad de actas
 
-El sistema SHALL impedir duplicados exactos con la clave compuesta de demostración de tipo, número normalizado y año, y SHALL advertir coincidencias de titulares o DNI al personal autorizado para revisarlas (RF-17, RN-20/23, CP-17).
+El sistema SHALL impedir duplicados exactos por tipo, número normalizado y año. La normalización SHALL quitar espacios Unicode exteriores, incluidos tabuladores, y comparar sin distinción de mayúsculas con el criterio SQL del catálogo, conservando el número almacenado al migrar. El sistema SHALL advertir coincidencias de titulares o DNI al personal autorizado (RF-17, RN-20/23, CP-17).
 
 #### Scenario: Duplicado exacto
 

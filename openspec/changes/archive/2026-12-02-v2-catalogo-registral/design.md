@@ -14,7 +14,7 @@
 
 ### Catálogo y consulta
 
-- M02 conserva el identificador del acta y un índice único relacional sobre `(TipoActa, NumeroActa, Anio)`. La búsqueda y la escritura comparten la normalización validada de la clave. La verificación previa orienta la interfaz y el índice decide conflictos concurrentes. Una coincidencia parcial de titulares o DNI se revisa solo en contexto institucional autorizado. La corrección exige versión vigente y antifalsificación. Los fallos dejan el estado anterior y generan evidencia minimizada.
+- M02 conserva el identificador del acta y un índice único relacional sobre `(TipoActa, NumeroActaNormalizado, Anio)`. La clave elimina de los extremos los espacios Unicode reconocidos por `string.Trim()`, incluidos los tabuladores. SQL aplica la misma expresión al diagnóstico previo, la columna calculada y el número consultado, con las reglas de mayúsculas de la base. Los números heredados no se reescriben y los nuevos conservan mayúsculas, minúsculas y caracteres internos del valor capturado. La verificación previa orienta la interfaz y el índice decide conflictos concurrentes. Una coincidencia parcial de titulares o DNI se revisa solo en contexto institucional autorizado. La corrección exige versión vigente y antifalsificación. Los fallos dejan el estado anterior y generan evidencia minimizada.
 - RF-02 usa CT-05 y una proyección pública de existencia con tipo, número y año completos. Ante ausencia, restricción o visibilidad sin determinar, informar que no hay coincidencia visible y orientar a Registro Civil. La política aplica una ventana fija por IP de conexión con `RegistryCatalog:QueriesPerMinute`, inicialmente 30, sin confiar en cabeceras de IP que envíe el cliente. Titular, DNI, ubicación física, archivo, hash, URL, identificadores internos y aptitud quedan fuera de la respuesta, aun con cookie. RF-27 conserva su propia ruta y evidencia de emisión.
 - Reutilizar la autorización archivada con CT-03, PER-01/21/22 y PER-23/24/25. `CatalogoRegistralLectura` permite consultar originales, `CatalogoRegistralEscritura` habilita mantenimiento y carga, y `CatalogoRegistralAptitud` es una concesión explícita e independiente para evaluar. Cada operación comprueba el recurso, la versión y la antifalsificación cuando corresponde. El rol por sí solo no concede acceso. RF-02 es consulta pública y no renueva la sesión ciudadana.
 
@@ -59,7 +59,14 @@ SELECT MigrationId FROM dbo.__EFMigrationsHistory ORDER BY MigrationId;
 SELECT MigrationId FROM dbo.__IdentityMigrationsHistory ORDER BY MigrationId;
 SELECT COUNT_BIG(*) AS ClavesNormalizadasEnColision FROM (
     SELECT 1 AS Colision FROM dbo.ActasRegistrales
-    GROUP BY TipoActa, UPPER(LTRIM(RTRIM(NumeroActa))), Anio
+    GROUP BY TipoActa, UPPER(TRIM(
+        NCHAR(9) + NCHAR(10) + NCHAR(11) + NCHAR(12) + NCHAR(13) + NCHAR(32) +
+        NCHAR(133) + NCHAR(160) + NCHAR(5760) +
+        NCHAR(8192) + NCHAR(8193) + NCHAR(8194) + NCHAR(8195) + NCHAR(8196) +
+        NCHAR(8197) + NCHAR(8198) + NCHAR(8199) + NCHAR(8200) + NCHAR(8201) + NCHAR(8202) +
+        NCHAR(8232) + NCHAR(8233) + NCHAR(8239) + NCHAR(8287) + NCHAR(12288)
+        FROM NumeroActa COLLATE Latin1_General_100_BIN2
+    ) COLLATE DATABASE_DEFAULT), Anio
     HAVING COUNT_BIG(*) > 1
 ) AS c;
 SELECT COUNT_BIG(*) AS ExpedientesConVariasActas FROM (

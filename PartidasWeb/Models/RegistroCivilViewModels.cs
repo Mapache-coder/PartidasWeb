@@ -13,21 +13,22 @@ public sealed class ActaSearchViewModel
     public bool? Exists { get; set; }
 }
 
-public sealed class CreateExpedienteViewModel
-{
-    [Required, Display(Name = "Tipo de acta")]
-    public TipoActa? TipoActa { get; set; }
-    [Required, StringLength(20), Display(Name = "DNI o CE")]
-    public string CiudadanoId { get; set; } = string.Empty;
-    [EmailAddress, StringLength(254), Display(Name = "Correo de contacto")]
-    public string? CorreoContacto { get; set; }
-    [Required, StringLength(40), Display(Name = "Número de acta")]
-    public string NumeroActa { get; set; } = string.Empty;
-    [Range(1900, 9999), Display(Name = "Año")]
-    public short Anio { get; set; }
-}
+public sealed record ConfirmarSolicitudViewModel(Guid ActaId, Guid Clave, bool Confirmada);
 
-public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string NumeroExpediente, TipoActa TipoActa, EstadoExpediente Estado, DateTimeOffset FechaActualizacionUtc);
+public sealed record ResumenActaSolicitable(Guid Id, TipoActa Tipo, string Numero, short Anio);
+
+public sealed record FormularioSolicitudViewModel(ActaSearchViewModel Busqueda, ResumenActaSolicitable? Acta = null,
+    Guid? Clave = null);
+
+public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string NumeroExpediente, TipoActa TipoActa,
+    EstadoExpediente Estado, DateTimeOffset FechaActualizacionUtc, DateTimeOffset? ReservaHastaUtc = null,
+    DateTimeOffset? PlazoHastaUtc = null, decimal? Importe = null, string? Moneda = null,
+    bool EnConciliacion = false);
+
+public sealed record HitoSolicitudViewModel(EstadoExpediente Estado, DateTimeOffset FechaUtc, bool EnConciliacion = false);
+
+public sealed record SeguimientoSolicitudViewModel(IReadOnlyList<ExpedienteSummaryViewModel> Expedientes,
+    IReadOnlyList<HitoSolicitudViewModel> Historial);
 
 public sealed class SubsanacionViewModel
 {
