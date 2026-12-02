@@ -10,7 +10,8 @@ using PartidasWeb.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews(options => options.Filters.Add<AuditActionFilter>());
-builder.Services.AddScoped<AuditActionFilter>();
+builder.Services.AddPortalAccess();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, PortalAuthorizationResultHandler>();
 builder.Services.AddDbContext<AuditoriaDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddDbContext<IdentityDbContext>(options =>
@@ -75,12 +76,6 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
     options.SlidingExpiration = true;
 });
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("Ciudadano", policy => policy.RequireRole("Ciudadano"));
-    options.AddPolicy("OperadorMesaPartes", policy => policy.RequireRole("OperadorMesaPartes", "Registrador", "Administrador"));
-});
-
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -91,6 +86,7 @@ if (!app.Environment.IsDevelopment())
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseMiddleware<PortalAuditMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();

@@ -36,7 +36,7 @@ public sealed class MvcSurfaceTests
 
         var operatorViews = Path.Combine(ProjectRoot, "Views", "MesaPartes");
         Assert.Contains("method=\"get\"", File.ReadAllText(Path.Combine(operatorViews, "Bandeja.cshtml")));
-        Assert.Contains("asp-action=\"Validar\"", File.ReadAllText(Path.Combine(operatorViews, "Duplicidad.cshtml")));
+        Assert.Contains("asp-action=\"Revisar\"", File.ReadAllText(Path.Combine(operatorViews, "Duplicidad.cshtml")));
         Assert.Contains("Previsualización", File.ReadAllText(Path.Combine(operatorViews, "Ocr.cshtml")));
         Assert.Contains("Exportaciones", File.ReadAllText(Path.Combine(operatorViews, "Reportes.cshtml")));
     }

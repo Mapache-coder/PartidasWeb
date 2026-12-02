@@ -4,7 +4,7 @@
 
 ### Requirement: Presentar navegación institucional responsive
 
-La aplicación SHALL presentar un layout común en español con identidad de MuniHuamanga, Bootstrap 5, tema Flatly, navegación adaptable y enlaces condicionados por autenticación y rol. El acceso público de RF-27 SHALL identificarse como consulta de emisión y usar un lenguaje neutral sobre su resultado.
+La aplicación SHALL presentar una navegación común en español, adaptable y accesible, con enlaces condicionados por autenticación, capacidades y permisos (RF-12, RF-30). El acceso público de RF-27 SHALL identificarse como «Consultar emisión» y usar un lenguaje neutral sobre su resultado. La evolución visual de MiPartida Digital se rige por RF-30 y queda para su propio incremento.
 
 #### Scenario: Visitante del portal
 

@@ -13,7 +13,7 @@ public sealed class ActaSearchViewModel
     public IReadOnlyCollection<ActaSearchResultViewModel> Results { get; set; } = [];
 }
 
-public sealed record ActaSearchResultViewModel(Guid ActaRegistralId, TipoActa TipoActa, string NumeroActa, short Anio, string TitularPrincipal);
+public sealed record ActaSearchResultViewModel(TipoActa TipoActa, string NumeroActa, short Anio);
 
 public sealed class CreateExpedienteViewModel
 {
@@ -58,6 +58,7 @@ public sealed class HomeDashboardViewModel
     public int SolicitudesAtendidas { get; init; }
     public int AlertasPendientes { get; init; }
     public bool IsOperator { get; init; }
+    public bool CanReadReports { get; init; }
 }
 
 public sealed class InboxFilterViewModel
@@ -123,21 +124,6 @@ public sealed class ReportsViewModel
     public bool HasData => TotalExpedientes > 0;
 }
 
-public sealed class PublicValidationViewModel
-{
-    public Guid? ExpedienteId { get; set; }
-    public string? NumeroExpediente { get; init; }
-    public string? NumeroActa { get; init; }
-    public TipoActa? TipoActa { get; init; }
-    public short? Anio { get; init; }
-    public string? TitularPrincipal { get; init; }
-    public bool FirmaValida { get; init; }
-    public bool Encontrado { get; init; }
-    public bool IsInternalReview { get; set; }
-    public string? Decision { get; set; }
-    public string? Observacion { get; set; }
-}
-
 public sealed record ActaListItemViewModel(
     Guid ActaRegistralId,
     Guid ExpedienteId,
@@ -151,6 +137,7 @@ public sealed class ActaListViewModel
 {
     public TipoActa? TipoActa { get; set; }
     public EstadoExpediente? Estado { get; set; }
+    public bool CanEdit { get; init; }
     public IReadOnlyCollection<ActaListItemViewModel> Items { get; init; } = [];
 }
 

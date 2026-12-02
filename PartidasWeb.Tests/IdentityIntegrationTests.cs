@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +17,7 @@ public sealed class IdentityIntegrationTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddOptions();
-        services.AddDataProtection();
+        services.AddDataProtection().UseEphemeralDataProtectionProvider();
         services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
         services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()));
         services.AddIdentityCore<ApplicationUser>(options =>

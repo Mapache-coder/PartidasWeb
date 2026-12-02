@@ -30,7 +30,9 @@ public sealed class CuentaController(
         var profileRole = model.Profile == LoginProfile.Ciudadano
             ? ApplicationRoles.Ciudadano
             : null;
-        if (user is null || profileRole is null && !await HasInstitutionalRoleAsync(user))
+        if (user is null || !(profileRole is null
+            ? await HasInstitutionalRoleAsync(user)
+            : await userManager.IsInRoleAsync(user, profileRole)))
         {
             ModelState.AddModelError(string.Empty, "No se pudo validar el usuario o el perfil seleccionado.");
             return View(model);
@@ -39,13 +41,6 @@ public sealed class CuentaController(
         var result = await signInManager.PasswordSignInAsync(user, model.Password, false, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, "No se pudo validar el usuario o el perfil seleccionado.");
-            return View(model);
-        }
-
-        if (profileRole is not null && !await userManager.IsInRoleAsync(user, profileRole))
-        {
-            await signInManager.SignOutAsync();
             ModelState.AddModelError(string.Empty, "No se pudo validar el usuario o el perfil seleccionado.");
             return View(model);
         }

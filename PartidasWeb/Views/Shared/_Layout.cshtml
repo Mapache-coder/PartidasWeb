@@ -1,4 +1,14 @@
-﻿<!DOCTYPE html>
+﻿@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
+@using PartidasWeb.Services
+@using Microsoft.AspNetCore.Authorization
+@{
+    var consultaPublica = ViewData["ConsultaPublica"] is true;
+    var worker = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Trabajador)).Succeeded;
+    var citizen = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Ciudadano)).Succeeded;
+    var catalog = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.CatalogoLectura)).Succeeded;
+    var reports = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Reportes)).Succeeded;
+}
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
@@ -25,23 +35,31 @@
                             <a class="nav-link" asp-controller="Home" asp-action="Index">Inicio</a>
                         </li>
                         <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Buscar">Buscar acta</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Validar">Validar firma</a></li>
-                        @if (User.IsInRole("Ciudadano"))
+                        <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Validar">Consultar emisión</a></li>
+                        @if (citizen)
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Seguimiento">Mis trámites</a></li>
                         }
-                        @if (User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador"))
+                        @if (worker)
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Bandeja">Mesa de Partes</a></li>
                         }
+                        @if (catalog)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Index">Catálogo registral</a></li>
+                        }
+                        @if (reports)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Reportes">Reportes</a></li>
+                        }
                     </ul>
                     <div class="d-flex align-items-center gap-2">
-                        @if (User.Identity?.IsAuthenticated == true)
+                        @if (!consultaPublica && User.Identity?.IsAuthenticated == true)
                         {
                             var role = User.IsInRole("Administrador") ? "Administrador" :
                                 User.IsInRole("Registrador") ? "Registrador" :
                                 User.IsInRole("OperadorMesaPartes") ? "Operador de Mesa de Partes" : "Ciudadano";
-                            <span class="navbar-text small">@User.Identity.Name · @role</span>
+                            <span class="navbar-text small">@role</span>
                             <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
                                 <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesión</button>
                             </form>

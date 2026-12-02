@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PartidasWeb.Models;
 using PartidasWeb.Services;
@@ -9,16 +10,20 @@ namespace PartidasWeb.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly MvcWorkflowServices _workflows;
+        private readonly IAuthorizationService _authorization;
 
-        public HomeController(ILogger<HomeController> logger, MvcWorkflowServices workflows)
+        public HomeController(ILogger<HomeController> logger, MvcWorkflowServices workflows, IAuthorizationService authorization)
         {
             _logger = logger;
             _workflows = workflows;
+            _authorization = authorization;
         }
 
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            return View(await _workflows.GetDashboardAsync(User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador"), cancellationToken));
+            var isWorker = (await _authorization.AuthorizeAsync(User, PortalPolicies.Trabajador)).Succeeded;
+            var canReadReports = (await _authorization.AuthorizeAsync(User, PortalPolicies.Administrador)).Succeeded;
+            return View(await _workflows.GetDashboardAsync(isWorker, canReadReports, cancellationToken));
         }
 
         public IActionResult Privacy()

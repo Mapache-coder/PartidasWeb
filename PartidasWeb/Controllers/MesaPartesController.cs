@@ -1,44 +1,101 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using PartidasWeb.Filters;
 using PartidasWeb.Models;
 using PartidasWeb.Services;
 
 namespace PartidasWeb.Controllers;
 
-[Authorize(Policy = "OperadorMesaPartes")]
-public sealed class MesaPartesController(MvcWorkflowServices workflows) : Controller
+[Authorize]
+public sealed class MesaPartesController(MvcWorkflowServices workflows, PortalAccount account, IAssignedExpedientes assignments,
+    IAuthorizationService authorization) : Controller
 {
     [HttpGet]
+    [Authorize(Policy = PortalPolicies.Trabajador)]
     public async Task<IActionResult> Bandeja(InboxFilterViewModel filter, CancellationToken cancellationToken)
     {
-        filter.Items = await workflows.GetOperatorInboxAsync(filter, cancellationToken);
+        filter.Items = await workflows.GetOperatorInboxAsync(filter, await ActiveAssignmentsAsync(cancellationToken), cancellationToken);
         return View(filter);
     }
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> Validar(Guid? id, CancellationToken cancellationToken) =>
-        View(await workflows.GetPublicValidationAsync(id, User.Identity?.IsAuthenticated == true && (User.IsInRole("OperadorMesaPartes") || User.IsInRole("Registrador") || User.IsInRole("Administrador")), cancellationToken));
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Validar()
+    {
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Pendiente, "SIN_EMISION_VERIFICABLE");
+        return View();
+    }
+
+    [HttpGet]
+    [Authorize(Policy = PortalPolicies.Trabajador)]
+    public async Task<IActionResult> Revisar(Guid id, CancellationToken cancellationToken) =>
+        await CanReviewAsync(id, cancellationToken)
+            ? View(new OperatorDecisionViewModel { ExpedienteId = id })
+            : NotFound();
 
     [HttpPost]
+    [Authorize(Policy = PortalPolicies.Trabajador)]
     [ValidateAntiForgeryToken]
-    public IActionResult Validar(OperatorDecisionViewModel model) =>
-        ModelState.IsValid ? RedirectToAction(nameof(Bandeja)) : View(model);
+    public async Task<IActionResult> Revisar(OperatorDecisionViewModel model, CancellationToken cancellationToken)
+    {
+        if (!await CanReviewAsync(model.ExpedienteId, cancellationToken))
+            return NotFound();
+        if (!ModelState.IsValid)
+            return View(nameof(Revisar), model);
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, "El registro de decisiones todavía no está disponible.");
+    }
 
     [HttpPost]
+    [Authorize(Policy = PortalPolicies.Trabajador)]
     [ValidateAntiForgeryToken]
-    public IActionResult Observaciones(OperatorObservationViewModel model) =>
-        ModelState.IsValid ? RedirectToAction(nameof(Bandeja)) : View(model);
+    public Task<IActionResult> Validar(OperatorDecisionViewModel model, CancellationToken cancellationToken) =>
+        Revisar(model, cancellationToken);
+
+    [HttpPost]
+    [Authorize(Policy = PortalPolicies.Trabajador)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Observaciones(OperatorObservationViewModel model, CancellationToken cancellationToken)
+    {
+        if (!await CanReviewAsync(model.ExpedienteId, cancellationToken))
+            return NotFound();
+        if (!ModelState.IsValid)
+            return View(model);
+
+        return StatusCode(StatusCodes.Status503ServiceUnavailable, "El registro de observaciones todavía no está disponible.");
+    }
 
     [HttpGet]
-    public IActionResult Ocr(Guid id) => View(new OcrReviewViewModel { ExpedienteId = id, Estado = EstadoOcr.Pendiente });
+    [Authorize(Policy = PortalPolicies.Trabajador)]
+    public IActionResult Ocr(Guid id) => NotFound();
 
     [HttpGet]
-    public IActionResult Duplicidad(Guid id) => View(new DuplicateReviewViewModel { ExpedienteId = id });
+    [Authorize(Policy = PortalPolicies.Trabajador)]
+    public async Task<IActionResult> Duplicidad(Guid id, CancellationToken cancellationToken) =>
+        await CanReviewAsync(id, cancellationToken)
+            ? View(new DuplicateReviewViewModel { ExpedienteId = id })
+            : NotFound();
 
     [HttpGet]
-    public async Task<IActionResult> Reportes(CancellationToken cancellationToken) => View(await workflows.GetReportsAsync(cancellationToken));
+    [Authorize(Policy = PortalPolicies.Reportes)]
+    public async Task<IActionResult> Reportes(CancellationToken cancellationToken)
+    {
+        var isAdministrator = (await authorization.AuthorizeAsync(User, PortalPolicies.Administrador)).Succeeded;
+        var scope = isAdministrator ? null : await ActiveAssignmentsAsync(cancellationToken);
+        return View(await workflows.GetReportsAsync(scope, cancellationToken));
+    }
 
     [HttpGet]
-    public IActionResult Observaciones(Guid id) => View(new OperatorObservationViewModel { ExpedienteId = id, FechaLimite = DateTime.Today.AddDays(5) });
+    [Authorize(Policy = PortalPolicies.Trabajador)]
+    public async Task<IActionResult> Observaciones(Guid id, CancellationToken cancellationToken) =>
+        await CanReviewAsync(id, cancellationToken)
+            ? View(new OperatorObservationViewModel { ExpedienteId = id })
+            : NotFound();
+
+    private async Task<IReadOnlyCollection<Guid>> ActiveAssignmentsAsync(CancellationToken cancellationToken) =>
+        await account.GetUserAsync() is { } worker ? await assignments.GetActiveAsync(worker.Id, cancellationToken) : [];
+
+    private async Task<bool> CanReviewAsync(Guid id, CancellationToken cancellationToken) =>
+        await workflows.CanReviewAsync(id, await ActiveAssignmentsAsync(cancellationToken), cancellationToken);
 }
