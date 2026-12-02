@@ -11,7 +11,7 @@
 - Separar datos de demostración de fixtures automatizados. Reiniciar solo bases de prueba explícitamente identificadas; no ejecutar borrado sobre base municipal, producción ni recursos desconocidos.
 - Los identificadores de este documento son alias lógicos estables. No son DNI reales, claves de acceso, tokens, referencias SAT reales ni rutas definitivas. Generar contraseñas de prueba mediante mecanismo seguro fuera de Git; cuentas institucionales provisionadas por vía autorizada.
 
-## 2. Volumen de datos propuesto
+## 2. Volumen de datos aprobado y distribución candidata
 
 | Conjunto | Nacimiento | Matrimonio | Defunción | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -21,7 +21,7 @@
 | Subconjunto digital verificado y apto | 490 | 105 | 105 | 700 |
 | Subconjunto digital no apto o pendiente de verificación | 35 | 8 | 7 | 50 |
 
-La cobertura de indexación real es desconocida. El escenario incluye además búsquedas sin coincidencia, que no crean acta ni orden. Las 750 digitalizadas incluyen 700 aptas y 50 pendientes/no aptas; no se supone que el 75 % pase siempre directo a firma. Distribución propuesta exclusivamente para pruebas. Generar aproximadamente 1500 personas ficticias relacionadas de forma coherente, 20 cuentas ciudadanas, 4 operadores, 2 firmantes, 1 administrador y 1 cajero; las personas registrales y las cuentas no son la misma entidad. No introducir tarifa internacional ni registros de otras municipalidades.
+La cobertura de indexación real es desconocida. El escenario incluye además búsquedas sin coincidencia, que no crean acta ni orden. Como distribución candidata, las 750 digitalizadas pueden incluir 700 aptas y 50 pendientes/no aptas; no se supone que el 75 % pase siempre directo a firma. Distribución propuesta exclusivamente para pruebas. Generar aproximadamente 1500 personas ficticias relacionadas de forma coherente, 20 cuentas ciudadanas, 4 operadores, 2 firmantes, 1 administrador y 1 cajero; las personas registrales y las cuentas no son la misma entidad. No introducir tarifa internacional ni registros de otras municipalidades.
 
 ## 3. Catálogo mínimo reproducible
 
@@ -39,7 +39,7 @@ La cobertura de indexación real es desconocida. El escenario incluye además b�
 | C-BAJA | Ciudadano | Cuenta deshabilitada | Acceso denegado. |
 | C-CUPO | Ciudadano | Habilitada, dos trámites activos de fixture | Carrera por último cupo. |
 | T-01 a T-04 | OperadorMesaPartes | Cuentas institucionales habilitadas, disponibilidad variable | Asignación y evaluación. |
-| F-01, F-02 | Registrador | Cuentas de prueba; certificado real autorizado solo en escenario manual | Firma y asignación. |
+| F-01, F-02 | Registrador | Cuentas ficticias con asignación explícita | Revisión, observación y aprobación simulada. |
 | A-01 | Administrador | Permisos administrativos específicos | Configuración y auditoría, no firma/caja por defecto. |
 | K-01 | CajeroSat | Cuenta de caja simulada | Cobro único. Segunda sesión de caja en prueba concurrente. |
 
@@ -59,7 +59,7 @@ Usar dominios reservados como `example.invalid` solamente con capturador/doble l
 | ACT-REF-01 | Nacimiento | Persona ficticia distinta | Indexada, física; fuente deteriorada no recuperable en escenario | Evaluar devolución solo después de pago e imposibilidad motivada. |
 | ACT-N-03 / ACT-M-02 | Nacimiento / matrimonio | Titulares ficticios adicionales | Indexadas y aptas | Fixtures independientes para dos solicitudes activas de C-CUPO. |
 
-Generar oficina registral ficticia única, año, libro, folio y número de acta coherentes y clave candidata única según PD-06. Fechas plausibles: inscripción compatible con evento; matrimonio con dos personas distintas; defunción no anterior a nacimiento cuando ambos eventos estén representados. No reconstruir una partida oficial ni copiar datos reales. Las coincidencias nominales deben tener claves distintas; para duplicidad exacta reutilizar la clave de prueba de ACT-N-01, no crear un duplicado confirmado.
+Generar oficina registral ficticia única, año, libro, folio y número de acta coherentes y clave única de demo tipo, número y año según PD-06. Fechas plausibles: inscripción compatible con evento; matrimonio con dos personas distintas; defunción no anterior a nacimiento cuando ambos eventos estén representados. No reconstruir una partida oficial ni copiar datos reales. Las coincidencias nominales deben tener claves distintas; para duplicidad exacta reutilizar la clave de prueba de ACT-N-01, no crear un duplicado confirmado.
 
 ### 3.3. Solicitudes, pagos y documentos por escenario
 
@@ -67,12 +67,12 @@ Generar oficina registral ficticia única, año, libro, folio y número de acta 
 | --- | --- | --- | --- | --- |
 | SOL-DIR | C-A | ACT-N-01 | SOL-PENDIENTE-PAGO; PAG-PENDIENTE | Confirmar pago → SOL-PREPARACION → firma. |
 | SOL-MAN | C-A | ACT-M-01 | SOL-EN-ATENCION; PAG-CONFIRMADO; T-01 asignado | Digitalizar y verificar o subsanar. |
-| SOL-FIRMA | C-A | ACT-D-01 | SOL-PENDIENTE-FIRMA; CER-PREPARADO; F-01 asignado | Firma válida → SOL-DISPONIBLE; negativa no publica. |
+| SOL-FIRMA | C-A | ACT-D-01 | SOL-PENDIENTE-FIRMA; CER-PREPARADO; F-01 asignado | Aprobación simulada íntegra → SOL-DISPONIBLE; el fallo no publica. |
 | SOL-REF | C-A | ACT-REF-01 | SOL-NO-EMITIBLE; PAG-CONFIRMADO; motivo documentado | DEV-EVALUACION → DEV-AUTORIZADA → DEV-COBRADA según política. |
 | SOL-VENCE | C-B | ACT-D-02 | SOL-EN-ATENCION; pago confirmado, reloj fijo | Alertas y vencimiento sin cancelación automática. |
 | SOL-CUPO-1/2 | C-CUPO | ACT-N-03 y ACT-M-02 | Dos solicitudes pagadas activas | Carrera por cupo con ACT-N-01 y ACT-D-01. |
 
-Cada fila de escenario es una **fixture aislada**, no cargar todas las solicitudes C-A simultáneamente (superaría el límite). Para probar el recorrido completo, empezar con SOL-DIR y crear estados mediante casos de uso. Los fixtures de estado avanzado deben respetar guardas, historial, asignación, pago y evidencia; nunca marcar un PDF sin firma como válido para el escenario real. Dobles criptográficos solo en pruebas unitarias/contrato; no sustituir evidencia de firma real. Tarifa inicial histórica de cada pago S/ 13.40 PEN, referencia opaca y única; generar código de barras solo tras autorización y QR antes de firmar. Casos de pago incierto, rechazo, devolución, carga inválida y almacenamiento fallido se ejecutan en variantes aisladas.
+Cada fila de escenario es una **fixture aislada**, no cargar todas las solicitudes C-A simultáneamente (superaría el límite). Para probar el recorrido completo, empezar con SOL-DIR y crear estados mediante casos de uso. Los fixtures de estado avanzado deben respetar guardas, historial, asignación, pago y evidencia; registrar la aprobación en modo SIMULADO con evidencia ficticia separada de cualquier reconocimiento criptográfico. Tarifa inicial histórica de cada pago S/ 13.40 PEN, referencia opaca y única; generar código de barras solo tras autorización y QR al preparar. Casos de pago incierto, rechazo, devolución, carga inválida y almacenamiento fallido se ejecutan en variantes aisladas.
 
 ### 3.4. Lote aislado para reportes
 
@@ -84,18 +84,18 @@ Propuesta de control aritmético: 10 solicitudes en un mismo periodo, de las cua
 | --- | --- | --- |
 | Original apto | PDF ficticio multipágina, marca «DEMOSTRACIÓN — SIN VALOR OFICIAL» | Hash, versión, legibilidad y relación con acta. |
 | Original no apto | Documento incompleto, archivo de formato no admitido o tamaño fuera de límite | Denegar/observar; no sustituir original válido. No usar malware real. |
-| PDF preparado | Identificador opaco y QR antes de firma, misma versión fuente | No alterar tras firma. |
-| Firmado válido | Firma local real de un PDF ficticio con DNIe y lector; validar según PD-07 | Certificado, firmante, integridad y correspondencia, archivo final recuperable. |
-| Firmado inválido | Copia alterada, firmante distinto, versión antigua o PDF distinto | No emitir; conservar evidencia privada. |
+| PDF preparado | Identificador opaco y QR antes de firma, misma versión fuente | Preservar los bytes publicados. |
+| Emisión simulada | PDF ficticio marcado, QR y aprobación por firmante asignado | Evidencia SIMULADO, versión, actor interno, fecha, correlación y SHA-256 final. |
+| Resultado incoherente | Copia alterada, firmante distinto, versión antigua o PDF distinto | No emitir; conservar evidencia privada. |
 | SAT simulado | Resultados deterministas: confirmado, rechazado, incierto, repetido, tardío | Sin dinero, una confirmación; conciliación antes de reintentar. |
 | RENIEC simulado | Coincidente, no coincidente, indisponible | No verificar identidad sin resultado coincidente. |
-| Correo | Capturador local, fallo controlado; envío real únicamente a buzón autorizado | Confirmación, segundo paso y recuperación; sin secretos en logs. |
-| IA | Base de conocimiento controlada: S/ 13.40, dos días calendario, máximo tres, guía de uso; doble fallido | Responder o fallback, sin acceso privado ni acciones privilegiadas. |
+| Correo | Mailpit local, fallo controlado; envío real únicamente a buzón autorizado | Confirmación, segundo paso y recuperación; sin secretos en logs. |
+| IA | Base de conocimiento controlada: S/ 13.40, 48 horas consecutivas, máximo tres, guía de uso; doble fallido | Responder o fallback, sin acceso privado ni acciones privilegiadas. |
 | Almacenamiento | Directorio/Blob privado; fallo de escritura y lectura controlado | No publicar sin archivo recuperable; restauración verificable. |
 
 ## 5. Casos de prueba funcionales
 
-Los siguientes casos son especificaciones de prueba, no ejecuciones. Se reinician las fixtures entre escenarios, se usan conexiones independientes en concurrencia y se verifica el estado persistido, además de la respuesta HTTP/interfaz. Los valores PD son candidatos, no políticas aprobadas.
+Los siguientes casos son especificaciones de prueba, no ejecuciones. Se reinician las fixtures entre escenarios, se usan conexiones independientes en concurrencia y se verifica el estado persistido, además de la respuesta HTTP/interfaz. Aplican las decisiones aprobadas y sus pendientes residuales.
 
 ### CP-01. Alta y recuperación
 
@@ -132,19 +132,19 @@ Los siguientes casos son especificaciones de prueba, no ejecuciones. Se reinicia
 - **Acciones:** Evaluar con aprobación, observación e imposibilidad en ejecuciones separadas; intentar acceso cruzado.
 - **Resultado esperado:** Solo asignado decide; motivo y evidencia; imposibilidad motivada inicia evaluación, sin cobro automático.
 
-### CP-06. Firma real y rechazo
+### CP-06. Aprobación simulada y rechazo
 
-- **Requisito principal:** RF-06. **Nivel:** Integración + manual hardware. **Dependencia:** PD-07.
-- **Preparación:** PDF preparado ficticio; F-01 autorizado; DNIe y lector disponibles; muestras inválidas.
-- **Acciones:** Firmar localmente; validar cadena, identidad del firmante, integridad y correspondencia; repetir con PDF alterado, distinto y firmante no autorizado.
-- **Resultado esperado:** Solo resultado válido y correspondiente avanza; no PIN ni clave en servidor; evidencia real separada de dobles.
+- **Requisito principal:** RF-06. **Nivel:** integración y E2E. **Dependencia:** PD-07.
+- **Preparación:** PDF ficticio con QR, versión vigente, pago confirmado y F-01 asignado.
+- **Acciones:** aprobar con «Firmar documento» y repetir el POST de forma concurrente; probar recurso ajeno, falta de antifalsificación, versión anterior, pago incierto, devolución incompatible y fallo de persistencia.
+- **Resultado esperado:** una única emisión privada marcada, hash de bytes finales y evidencia SIMULADO. Los casos negativos mantienen bloqueada la descarga.
 
 ### CP-07. Emisión y descargas
 
 - **Requisito principal:** RF-07. **Nivel:** Integración + E2E. **Dependencia:** PD-07.
 - **Preparación:** SOL-FIRMA con preparación vigente; resultado válido de CP-06.
 - **Acciones:** Publicar tras validar; descargar dos veces como C-A y acceder como C-B; simular fallo de almacenamiento.
-- **Resultado esperado:** QR previo a firma, mismo hash final en redescargas, ningún cobro adicional; fallo o usuario ajeno no entrega.
+- **Resultado esperado:** QR previo a publicación, mismo hash final en redescargas, ningún cobro adicional; fallo o usuario ajeno no entrega.
 
 ### CP-08. Reportes filtrados
 
@@ -284,7 +284,7 @@ Los siguientes casos son especificaciones de prueba, no ejecuciones. Se reinicia
 - **Requisito principal:** RF-27. **Nivel:** Integración + E2E. **Dependencia:** PD-07.
 - **Preparación:** Emisión de CP-07, referencia desconocida, muestra anulada de prueba si se modela.
 - **Acciones:** Consultar QR y modificar código; intentar acceder a PDF por URL pública.
-- **Resultado esperado:** Información mínima del registro; código desconocido/anulado no válido; no confundir con validación criptográfica de copia presentada.
+- **Resultado esperado:** Solo estado y modo SIMULADO, sin titular ni PDF. Código desconocido o anulado no figura disponible.
 
 ### CP-28. Chatbot y respaldo
 
@@ -339,13 +339,13 @@ Los siguientes casos son especificaciones de prueba, no ejecuciones. Se reinicia
 
 | ID | RNF | Ejecución propuesta | Criterio esperado | Dependencia |
 | --- | --- | --- | --- | --- |
-| CP-NF-01 | RNF-01 | k6: búsqueda, bandeja, seguimiento y reportes; 50 VU candidato, medir p95 y tasa de fallos por operación; excluir/medir por separado firma, correo, IA y cargas. | p95 < 2 s y fallos inesperados < 1 % como metas propuestas; registrar entorno, dataset, duración y resultados. | PD-09 |
+| CP-NF-01 | RNF-01 | k6: búsqueda, bandeja, seguimiento y reportes; 50 VU, medir p95 y tasa de fallos por operación; excluir/medir por separado firma, correo, IA y cargas. | p95 < 2 s como objetivo aprobado; fallos inesperados < 1 % como umbral candidato; registrar entorno, dataset, duración y resultados. | PD-09 |
 | CP-NF-02 | RNF-02 | Pruebas de autorización, CSRF, entradas, abuso, HTTPS y revisión de logs. | Cero accesos indebidos en escenarios ejecutados; sin secretos en logs. | — |
 | CP-NF-03 | RNF-03 | Sondear disponibilidad durante ventana acordada, provocar fallos de adaptadores y reiniciar aplicación. | Estado durable, reintentos idempotentes; objetivo 99,5 % propuesto, no SLA. | PD-09 |
 | CP-NF-04 | RNF-04 | Revisar grafo de dependencias, controladores, migraciones y restauración aislada. | Sin ciclos ni escritura ajena directa; restauración verificada; sin OCR/Redis obligatorio. | PD-10 |
 | CP-NF-05 | RNF-05 | Recorridos principales en ambos temas, teclado, etiquetas, contraste y foco; herramientas y revisión manual. | Registrar criterios WCAG 2.2 AA comprobados y hallazgos; no declarar conformidad total sin evaluación. | PD-09 |
 | CP-NF-06 | RNF-06 | Ejecutar CP-03/04/17/21/26 con SQL Server real de pruebas, conexiones separadas y barrera concurrente. | Cero violaciones de invariantes, verificar estado persistido después de cada carrera. | PD-01, PD-02, PD-06 |
-| CP-NF-07 | RNF-07 | Validar hash, versiones, repositorio privado, PDF alterado y URL ajena. | Cero publicaciones/descargas inválidas en casos ejecutados; evidencia de firma y acceso. | PD-07 |
+| CP-NF-07 | RNF-07 | Validar hash, versiones, repositorio privado, PDF alterado y URL ajena. | Cero publicaciones/descargas inválidas en casos ejecutados; evidencia de aprobación simulada y acceso. | PD-07 |
 | CP-NF-08 | RNF-08 | Recorrido ciudadano y panel institucional móvil/escritorio, confirmación previa, seguimiento y tema. | Tareas completables, mensajes claros; documentar problemas y correcciones. | PD-09 |
 | CP-NF-09 | RNF-09 | Pruebas de contrato con dobles y configuración local/nube. | Cambiar adaptador sin cambiar caso de uso; sin credenciales institucionales reales. | PD-05, PD-07, PD-08 |
 | CP-NF-10 | RNF-10 | Ejecutar dotnet test con datos aislados y revisar correlación de fallos. | Resultados reproducibles; errores trazables sin secretos. | — |
@@ -356,16 +356,16 @@ Los siguientes casos son especificaciones de prueba, no ejecuciones. Se reinicia
 
 1. Confirmar rama y commit, entorno de pruebas y configuración de proveedores. No ejecutar comandos de borrado o migración contra una base compartida sin autorización.
 2. Preparar datos deterministas mediante seed idempotente o fixtures aisladas, reloj controlable y claves lógicas; generar PDF de prueba de manera reproducible. Las migraciones se revisarán en PD-10.
-3. Ejecutar pruebas unitarias, integración SQL, recorridos UI, firma manual y carga k6 por separado. Usar la infraestructura de `PartidasWeb.Tests` tras revisión del código; no se presupone framework adicional ni script existente para este catálogo.
+3. Ejecutar pruebas unitarias, integración SQL, recorridos UI, aprobación simulada y carga k6 por separado. Usar la infraestructura de `PartidasWeb.Tests` tras revisión del código; no se presupone framework adicional ni script existente para este catálogo.
 4. Registrar `CasoId`, commit, fecha UTC, ambiente, dataset/versión, configuración no secreta, resultado esperado/observado, estado (No ejecutado, Aprobado, Fallido, Bloqueado, Diferido), evidencia redactada y hallazgo. No adjuntar PIN, contraseña, OTP, token, DNI real ni PDF real.
-5. Repetir pruebas críticas después de corregir defectos y antes de archivar cambios OpenSpec. Firma real, correo real (si se exige para demo) y Azure requieren evidencia manual adicional; simulaciones no acreditan una integración institucional.
+5. Repetir pruebas críticas después de corregir defectos y antes de archivar cambios OpenSpec. Aprobación simulada, correo autorizado y Azure requieren evidencia de los recorridos de demo.
 
 ### Guion mínimo de exposición
 
 - Registro y verificación por correo de un ciudadano de prueba; recuperación de contraseña demostrable.
-- Ruta directa de nacimiento, pago simulado y firma real sobre PDF ficticio; descarga y QR.
+- Ruta directa de nacimiento, pago simulado y aprobación simulada de PDF ficticio; descarga y QR.
 - Ruta manual de matrimonio, digitalización y revisión; mostrar que una nueva solicitud reutiliza el original apto.
 - Defunción u otro caso excepcional preparado con imposibilidad documentada; devolución en caja simulada y rechazo de segundo cobro.
 - Mostrar cupo máximo de tres, bloqueo de acceso a recurso ajeno, tema claro/oscuro, chatbot y auditoría.
 
-No es necesario esperar 48 horas reales: probar el plazo con un reloj de prueba, sin alterar timestamps históricos en producción. No se considera cumplido un caso sin evidencia observada. OCR y exportación permanecen diferidos. Los objetivos de carga y recuperación requieren ratificación y medición (PD-09). Consultar `20-matriz-de-trazabilidad.md` y `21-validacion-del-analisis.md` para cobertura y decisiones pendientes.
+No es necesario esperar 48 horas reales: probar el plazo con un reloj de prueba, sin alterar timestamps históricos en producción. No se considera cumplido un caso sin evidencia observada. OCR y exportación permanecen diferidos. Los objetivos aprobados de carga y recuperación requieren medición (PD-09). Consultar `20-matriz-de-trazabilidad.md` y `21-validacion-del-analisis.md` para cobertura y decisiones pendientes.

@@ -10,12 +10,12 @@
 | --- | --- | --- | --- | --- |
 | ACT-01 | Ciudadano / Solicitante | Principal | Persona registrada con identidad simulada y correo confirmado. | Registro, acceso en dos pasos, recuperación de contraseña, búsqueda, confirmación, pago, seguimiento, subsanación, descarga y consulta de devolución. |
 | ACT-02 | Operador de Mesa de Partes / Registro Civil | Principal | Trabajador municipal autorizado para atender trámites asignados. | Localizar, digitalizar y verificar actas de los tres tipos, observar, preparar documentos, derivar a firma y solicitar devolución justificada. |
-| ACT-03 | Registrador Civil / Firmante | Principal | Responsable autorizado para revisar y certificar documentos. | Revisar PDF, devolver por observación, firmar con DNIe y lector, verificar resultado y autorizar emisión según permisos. |
+| ACT-03 | Registrador Civil / Firmante | Principal | Responsable autorizado y asignado para la aprobación simulada. | Revisar versión preparada, observar con motivo o aprobar con «Firmar documento». |
 | ACT-04 | Administrador del sistema | Soporte | Responsable de configuración y supervisión. | Gestionar cuentas institucionales, roles, disponibilidad, tarifa, auditoría, indicadores y autorización de devoluciones. |
 | ACT-05 | Pasarela SAT | Sistema externo simulado | Adaptador de recaudación sin dinero real. | Generar órdenes, simular confirmaciones y consultar transacciones. |
 | ACT-06 | RENIEC | Sistema externo simulado | Adaptador de identidad con datos ficticios. | Validar DNI y fecha de emisión contra registros de prueba. |
-| ACT-07 | Componente de firma digital | Sistema externo | Herramienta local de firma o integración autorizada, según disponibilidad. | Firmar PDF de prueba mediante DNIe y facilitar validación del resultado. |
-| ACT-08 | Verificador público | Externo humano | Persona que dispone del código de verificación o QR de una emisión. | Consultar información mínima de autenticidad y estado, sin acceder al archivo registral completo. |
+| ACT-07 | Componente de firma digital | Sistema externo futuro | Herramienta o integración de firma oficial sujeta a autorización posterior. | Identificador histórico conservado para trazabilidad fuera del MVP. |
+| ACT-08 | Verificador público | Externo humano | Persona que dispone del código de verificación o QR de una emisión. | Consultar estado y modo SIMULADO con datos mínimos, sin acceder al archivo registral completo. |
 | ACT-09 | Visitante | Principal | Persona sin cuenta o sin sesión iniciada. | Consultar existencia de actas, tarifa, requisitos, chatbot y opciones de registro. |
 | ACT-10 | Cajero SAT simulado | Soporte | Usuario institucional autorizado para registrar devoluciones ficticias. | Consultar código de barras, verificar beneficiario, importe y estado; registrar cobro único simulado. |
 | ACT-11 | Proveedor de correo | Sistema externo | Servicio de entrega de correo transaccional. | Enviar confirmación de cuenta, código de acceso y enlace de recuperación. |
@@ -27,8 +27,8 @@ ACT-08 y ACT-09 son capacidades públicas que puede ejercer una misma persona; n
 
 - **ACT-01:** puede solicitar actas propias o de terceros permitidos; siempre se registra su identidad. Una copia y un pago independiente por solicitud, máximo tres solicitudes activas, tarifa única inicial S/ 13.40. No puede solicitar actas no indexadas ni acceder a documentos de otros solicitantes. Puede volver a descargar sus emisiones autorizadas.
 - **ACT-02:** atiende solicitudes asignadas automáticamente; no modifica pagos ni firma por defecto. Digitaliza originales de nacimiento, matrimonio y defunción cuando corresponda. El OCR no es obligatorio. Registra motivos de observación o imposibilidad de emisión.
-- **ACT-03:** revisa documentos preparados, incluidos los derivados automáticamente por estar verificados y aptos. No puede emitir sin firma válida ni entregar un documento distinto al preparado. PIN y clave privada permanecen fuera de la aplicación. La prueba con DNIe no equivale a una certificación municipal oficial.
-- **ACT-04:** supervisa los plazos de dos días calendario y puede gestionar disponibilidad y configuración. No obtiene automáticamente facultades de firma o caja. La autorización administrativa de devolución y la reasignación justificada son propuestas de control.
+- **ACT-03:** revisa el PDF preparado y aprueba una emisión simulada solo sobre recursos asignados, con versión vigente, pago confirmado y sin devolución incompatible.
+- **ACT-04:** supervisa el plazo de 48 horas y autoriza devoluciones motivadas con permiso explícito. Caja registra el cobro simulado por separado. La facultad de cambiar tarifa sigue pendiente.
 - **ACT-10:** solo registra devoluciones previamente autorizadas; debe impedir doble uso del código, incluso ante concurrencia. No modifica importes ni genera pagos reales.
 - **ACT-09 / ACT-08:** consulta limitada, sin exposición de PDFs, datos personales innecesarios ni búsquedas masivas.
 
@@ -55,7 +55,7 @@ Los nombres físicos deben verificarse contra el código Identity existente ante
 | ACT-04 | REQ-RC-10, REQ-RC-11, REQ-RC-15, REQ-RC-18 |
 | ACT-05 | REQ-RC-13 |
 | ACT-06 | REQ-RC-01 |
-| ACT-07 | REQ-RC-07 |
+| ACT-07 | Referencia histórica a REQ-RC-07. Integración futura fuera del MVP. |
 | ACT-08 | REQ-RC-08 |
 | ACT-09 | REQ-RC-02, REQ-RC-17, REQ-RC-19 |
 | ACT-10 | REQ-RC-16 |

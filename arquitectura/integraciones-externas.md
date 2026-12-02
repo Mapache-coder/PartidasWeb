@@ -4,15 +4,15 @@
 
 ## 1. Alcance y catálogo
 
-Actualiza EXT-01 a EXT-12 originales. Los adaptadores son componentes internos del monolito, no microservicios. SAT y RENIEC son simuladores controlados, no sistemas institucionales conectados. Firma se realiza localmente; el servidor prepara, valida y publica. Correo es necesario para identidad; IA externa es opcional con respaldo funcional. No hay endpoints institucionales ni credenciales reales. Aplicar CT-01/12–16/17–22/26, DEC-02/03/04/12 y SEG-19/20.
+Actualiza EXT-01 a EXT-12 originales. Los adaptadores son componentes internos del monolito, no microservicios. SAT y RENIEC son simuladores controlados, no sistemas institucionales conectados. M05 prepara, recibe la aprobación simulada y publica dentro del monolito. Correo es necesario para identidad; IA externa es opcional con respaldo funcional. No hay endpoints institucionales ni credenciales reales. Aplicar CT-01/12–16/17–22/26, DEC-02/03/04/12 y SEG-19/20.
 
 | ID | Integración | Modalidad demo | Propietario | Datos mínimos / contrato |
 | --- | --- | --- | --- | --- |
 | EXT-01 | RENIEC | Simulador interno SQL | M01 | DNI ficticio y fecha emisión; coincidencia y correlación (CT-01). |
 | EXT-02 | SAT | Simulador interno | M04 | Orden, importe PEN, resultado, referencia, conciliación (CT-12–16). |
-| EXT-03 | Firma digital | Herramienta local y DNIe; validador servidor | M05 | PDF preparado/firmado, hash, certificado y resultado (CT-17–19). |
+| EXT-03 | Firma oficial | Herramienta o proveedor futuro, condicionado a autorización | M05 | Referencia histórica; fuera de la demo obligatoria. EXT-12 describe el modo interno vigente. |
 | EXT-04 | Azure Functions OCR | Diferido RF-16 | M02 | Futuro original/versionado; sin provisión ni dependencia MVP. |
-| EXT-13 | Correo | Mailpit local candidato; SMTP/API autorizado para demo Azure | M06 | Destino, plantilla, referencia a desafío, correlación (CT-20/21). |
+| EXT-13 | Correo | Mailpit local aprobado; SMTP/API autorizado para demo Azure | M06 | Destino, plantilla, referencia a desafío, correlación (CT-20/21). |
 | EXT-14 | IA | Azure OpenAI/Microsoft Foundry si disponible; respaldo local | M07 | Pregunta general y conocimiento aprobado; respuesta minimizada (CT-22). |
 | EXT-15 | Almacenamiento | Directorio local / Azure Blob Storage privado | Infraestructura | Ref opaca, bytes, hash, resultado (CT-26). |
 
@@ -45,37 +45,29 @@ Crear orden desde importe de servidor (S/ 13.40 inicial, PEN), persistir referen
 | Tardío después de cierre | Conciliación excepcional PD-02; no reactivar automáticamente. |
 | Devolución autorizada | M04 genera código opaco de uso único, caja verifica beneficiario y consume atómicamente. No dinero real. |
 
-No integrar tarjetas, cuentas bancarias, servicios SAT reales ni pasarelas comerciales. La aprobación de devolución, expiración y formato Code 128 son candidatos PD-04. No exponer controles de simulación privilegiados a visitantes; definir escenarios de demo autorizados.
+No integrar tarjetas, cuentas bancarias, servicios SAT reales ni pasarelas comerciales. PD-04 aprueba autorización administrativa, caja separada y Code 128 opaco de uso único. Vencimiento, anulación y reemisión siguen pendientes. No exponer controles de simulación privilegiados a visitantes; definir escenarios de demo autorizados.
 
-## 5. Firma digital — EXT-12
+## 5. Aprobación simulada interna — EXT-12
 
-Prueba de concepto temprana con lector y DNIe del firmante autorizado que consienta su uso, sobre documentos exclusivamente ficticios y marcados antes de firmar. El certificado real puede incluir datos personales del titular; no publicar sus PDFs en Git ni conservarlos fuera del propósito autorizado. Herramientas candidatas: Firma Perú/ReFirma u otra compatible, sin afirmar que estén instaladas, sean interoperables o estén habilitadas para el usuario. No enviar PIN, clave privada ni operar el lector desde Azure.
+M05 realiza aprobación interna simulada. El servidor habilita el proveedor solo en demo controlada; ningún parámetro de usuario selecciona el modo. La demo puede iniciar sin endpoints ni claves de DNIe/ReFirma, OCR o SAT real.
 
 ```mermaid
 sequenceDiagram
-    participant F as Firmante
-    participant W as M05 PartidasWeb
-    participant L as Herramienta local y DNIe
-    participant V as Validador servidor
-    F->>W: Descargar preparado autorizado
-    W-->>F: PDF con QR y marca de demo
-    F->>L: Firmar localmente con DNIe
-    L-->>F: PDF firmado
-    F->>W: Cargar resultado
-    W->>V: Validar firma y correspondencia
-    V-->>W: Resultado verificable
-    alt Valido y guardas satisfechas
-        W-->>F: Emision confirmada
-    else Invalido o indeterminado
-        W-->>F: Bloqueo y correccion autorizada
-    end
+    actor F as Firmante asignado
+    participant W as M05 en PartidasWeb
+    participant P as Almacén privado
+    F->>W: Revisar versión preparada
+    F->>W: Firmar documento
+    W->>W: Validar permisos, pago, versión y devolución
+    W->>P: Guardar PDF de prueba y comprobar SHA-256
+    W-->>F: Una emisión confirmada o fallo recuperable
 ```
 
-Validar formato, criptografía PDF, cobertura de contenido y modificaciones permitidas, cadena de confianza, vigencia y revocación según política de validación, identidad autorizada y correspondencia con versión preparada. No basta con una imagen de firma, nombre del certificado ni hash de bytes sin validar firma. El QR se crea antes de firmar y habilita al publicar; no certifica cualquier archivo por sí solo. Si no se consigue validar el DNIe, mostrar bloqueo y registrar limitación de demo; un certificado de prueba podrá demostrar el recorrido técnico claramente rotulado, nunca sustituir ni afirmar una prueba DNIe exitosa. PD-07.
+Registrar modo SIMULADO, actor interno, fecha, versión y correlación. El PDF ficticio lleva QR y leyenda visible. La publicación requiere integridad de bytes, recuperabilidad y persistencia; el QR solo muestra estado y modo. Un proveedor oficial y un certificado de prueba son opciones futuras que requieren nueva especificación. Referencias EXT-03, EXT-12, RF-06, RF-07, RF-27 y SEG-17.
 
 ## 6. Correo transaccional — EXT-13
 
-M01 genera y consume desafíos de identidad; M06 transporta mensajes. Confirmación, segundo paso y recuperación requieren entrega al correo correspondiente. Mailpit es opción local sin enviar correo real; la demo Azure requiere proveedor autorizado y recepción real en buzones de prueba consentidos, o indicar que se trata de un recorrido local simulado si no se configura. Azure Communication Services Email/SMTP autorizado son candidatos, no decisiones confirmadas ni servicios provisionados.
+M01 genera y consume desafíos de identidad; M06 transporta mensajes. Confirmación, segundo paso y recuperación requieren entrega al correo correspondiente. Mailpit es el perfil local aprobado; la demo Azure requiere proveedor autorizado y recepción real en buzones de prueba consentidos, o indicar que se trata de un recorrido local simulado si no se configura. Azure Communication Services Email/SMTP autorizado son candidatos, no decisiones confirmadas ni servicios provisionados.
 
 | Mensaje | Reglas |
 | --- | --- |
@@ -99,12 +91,12 @@ M07 orienta sobre trámites, tarifa, plazo, búsqueda, recuperación y devoluci�
 | PI-03 | Importe manipulado | No confirmar pago. |
 | PI-04 | Pago incierto / duplicado | Consultar misma orden; un único efecto. |
 | PI-05 | Dos cobros de devolución | Un único éxito simulado. |
-| PI-06 | DNIe local sobre PDF ficticio | Evidencia de firma válida y correspondencia, o bloqueo explícito. |
-| PI-07 | PDF distinto, alterado o certificado no confiable | No publicar. |
+| PI-06 | Botón de aprobación simulada sobre PDF ficticio | Una emisión privada y marcada; QR mínimo y evidencia SIMULADO. |
+| PI-07 | PDF distinto, alterado, obsoleto o operación ajena | Bloquear publicación. |
 | PI-08 | Confirmación, segundo paso y recuperación | Recepción y consumo válidos; no bypass ante fallo. |
 | PI-09 | Reenvío y expiración | No reutilizar desafío inválido ni registrar secreto. |
 | PI-10 | IA no disponible / solicitud de datos privados | Fallback y ninguna divulgación o mutación. |
 | PI-11 | Blob sin permisos o archivo perdido | Bloqueo seguro y correlación. |
 | PI-12 | Reinicio con trabajo pendiente | Reanudar sin duplicar efectos. |
 
-Pendientes PD-02/04/05/06/07/08/09/10. No se han conectado servicios, validado certificado ni enviado correo. Fuentes internas: [contratos](contratos-integracion-datos.md), [almacenamiento](almacenamiento-documental.md), [reglas](../analisis-de-sistema/13-reglas-de-negocio.md), [errores](../analisis-de-sistema/09-gestion-de-errores.md), [auditoría](../analisis-de-sistema/12-matriz-de-auditoria.md).
+Pendientes PD-02/04/05/06/07/08/09/10. No se han conectado servicios, ejecutado la prueba de emisión ni enviado correo. Fuentes internas: [contratos](contratos-integracion-datos.md), [almacenamiento](almacenamiento-documental.md), [reglas](../analisis-de-sistema/13-reglas-de-negocio.md), [errores](../analisis-de-sistema/09-gestion-de-errores.md), [auditoría](../analisis-de-sistema/12-matriz-de-auditoria.md).

@@ -9,31 +9,31 @@
 - M03 posee solicitud y asignaciones; M04 posee órdenes, pagos y devoluciones; M02 posee actas y originales; M05 posee preparación, firma y emisión. M01 posee cuenta y desafíos; M06 posee notificaciones. Un estado de un módulo no sustituye el de otro.
 - Toda transición valida actor, recurso, estado previo, versión y condiciones en servidor. Los estados no se reciben como instrucciones arbitrarias desde formularios. Denegar transiciones no enumeradas; registrar resultado y motivo según documento 12.
 - Un trámite tiene una acta, un solicitante, una copia y a lo sumo un pago exitoso; máximo tres trámites activos por ciudadano (RN-03, RN-04, RN-25, RN-27). Validación concurrente atómica.
-- Solo pago confirmado y asociado habilita atención. La firma debe ser válida, cubrir el documento preparado y pertenecer al firmante autorizado; el archivo final debe estar persistido y recuperable antes de publicar (RN-11, RN-32, RN-33).
+- Solo pago confirmado y asociado habilita atención. La aprobación simulada exige firmante asignado, versión vigente y ausencia de devolución incompatible; el PDF final debe estar persistido, íntegro y recuperable antes de publicar (RN-11, RN-32, RN-33).
 - No emitir y devolver simultáneamente para un mismo trámite. No duplicar asignaciones activas por etapa, emisiones por reintento, pagos o cobros de devolución. El cierre de un cupo debe ser idempotente.
 - Vencimiento, primera descarga y notificación son hechos independientes, no estados que sobrescriben el flujo de atención. Tiempos en UTC, visualización peruana candidata PD-03. No extender ni cancelar automáticamente por vencimiento.
 - Repeticiones válidas retornan resultado previo; conflictos de versión exigen recargar. Guardar historial con identificador, transición, actor, motivo, fecha UTC, correlación y versión. No registrar secretos.
 
 ## 2. Solicitud — M03
 
-| Estado | Significado | Cupo propuesto PD-02 |
+| Estado | Significado | Cupo según PD-02 |
 | --- | --- | --- |
-| SOL-PENDIENTE-PAGO | Confirmación de datos y orden asociada; sin atención. | Reserva vigente |
+| SOL-PENDIENTE-PAGO | Confirmación de datos y orden asociada; sin atención. | Reserva vigente de 15 min; conservar cupo ante pago incierto hasta conciliar |
 | SOL-PAGADA | Pago confirmado, pendiente de derivación. | Activo |
 | SOL-COLA-TRABAJADOR | Atención manual requerida, sin operador disponible. | Activo |
 | SOL-EN-ATENCION | Operador asignado; evaluación o digitalización. | Activo |
 | SOL-SUBSANACION | Espera corrección del ciudadano. | Activo |
 | SOL-PREPARACION | Preparación automática o manual de versión para firma. | Activo |
 | SOL-COLA-FIRMANTE | Documento preparado; espera asignación de firmante. | Activo |
-| SOL-PENDIENTE-FIRMA | Firmante asignado, pendiente de revisión y resultado válido. | Activo |
+| SOL-PENDIENTE-FIRMA | Firmante asignado, pendiente de revisión y aprobación simulada. | Activo |
 | SOL-CORRECCION | Observación de firma; requiere nueva preparación. | Activo |
-| SOL-DISPONIBLE | Emisión válida recuperable y descarga habilitada. | Liberado al publicar (propuesta) |
-| SOL-NO-EMITIBLE | Imposibilidad motivada; evaluación de devolución. | Activo hasta resolución (propuesta) |
-| SOL-DEVOLUCION | Orden autorizada pendiente de cobro simulado. | Liberación al autorizar (propuesta alternativa: al cobrar) |
+| SOL-DISPONIBLE | Emisión válida recuperable y descarga habilitada. | Liberado al publicar |
+| SOL-NO-EMITIBLE | Imposibilidad motivada; evaluación de devolución. | Activo hasta una salida aprobada |
+| SOL-DEVOLUCION | Orden autorizada pendiente de cobro simulado. | Ocupado hasta completar el cobro simulado |
 | SOL-DEVUELTA | Cobro simulado confirmado. | Liberado |
 | SOL-CERRADA-SIN-PAGO | Orden definitivamente no pagada; cierre previo a atención. | Liberado, sujeto a conciliación |
 
-La búsqueda sin resultado no crea solicitud. Un borrador de formulario no es un estado persistente obligatorio. Los estados y la política de cupos anteriores constituyen una propuesta detallada; se mantiene PD-02 para resolver el momento terminal exacto. El plazo de atención comienza al confirmar el pago y termina al publicar o resolver imposibilidad según política PD-03; no confundir con fecha de cobro de devolución.
+La búsqueda sin resultado no crea solicitud. Las reservas vigentes duran 15 minutos y se cuentan con las activas. Un pago incierto se concilia antes del cierre y queda sin derivar mientras no se confirme. El plazo de 48 horas se registra una vez, sin reinicio por subsanación ni cancelación por vencimiento.
 
 ### 2.1. Transiciones autorizadas propuestas
 
@@ -54,12 +54,12 @@ La búsqueda sin resultado no crea solicitud. Un borrador de formulario no es un
 | SOL-PENDIENTE-FIRMA | Observar / firmante asignado | SOL-CORRECCION | Motivo, bloquear emisión, finalizar asignación de firma. | RF-31; RN-30 |
 | SOL-CORRECCION | Derivar / M03 | SOL-COLA-TRABAJADOR | Corrección requiere intervención humana. | RF-21, RF-31 |
 | SOL-CORRECCION | Repreparar / M03 | SOL-PREPARACION | Solo corrección técnica autorizada que no exige revisión registral. | RF-31; RN-32 |
-| SOL-PENDIENTE-FIRMA | Publicar / M05 a M03 | SOL-DISPONIBLE | Firma válida y archivo recuperable; no devolución incompatible; cerrar tarea. | RF-06, RF-07; RN-11 |
+| SOL-PENDIENTE-FIRMA | Publicar / M05 a M03 | SOL-DISPONIBLE | Aprobación SIMULADO e integridad de archivo recuperable; no devolución incompatible; cerrar tarea. | RF-06, RF-07; RN-11 |
 | SOL-EN-ATENCION o SOL-CORRECCION con revisión asignada | Imposibilidad / operador | SOL-NO-EMITIBLE | Motivo y evidencia; pago confirmado; iniciar evaluación. | RF-05, RF-24; RN-36 |
 | SOL-NO-EMITIBLE | Resolución permite continuar / M03 | SOL-COLA-TRABAJADOR | Decisión motivada, sin devolución autorizada vigente ni cobro; política PD-04. | RN-30, RN-36 |
-| SOL-NO-EMITIBLE | Orden autorizada / M04 a M03 | SOL-DEVOLUCION | Autorización válida, importe histórico; bloquear publicación incompatible. | RF-24, RF-25; RN-36 |
-| SOL-DEVOLUCION | Cobro simulado / M04 a M03 | SOL-DEVUELTA | Uso único persistido. | RF-26; RN-38 |
-| SOL-DEVOLUCION | Anulación de orden / M04 a M03 | SOL-NO-EMITIBLE | Solo si no cobrada; autorización y política PD-04. | RN-36, RN-38 |
+| SOL-NO-EMITIBLE | Orden autorizada / M04 a M03 | SOL-DEVOLUCION | Autorización motivada, importe histórico; retener cupo y bloquear publicación incompatible. | RF-24, RF-25; RN-36 |
+| SOL-DEVOLUCION | Cobro simulado / M04 a M03 | SOL-DEVUELTA | Uso único persistido; liberar cupo al completar el cobro simulado. | RF-26; RN-38 |
+| SOL-DEVOLUCION | Anulación de orden / M04 a M03 | SOL-NO-EMITIBLE | Solo si no cobrada y la política residual lo permite; el cupo sigue ocupado. | RN-36, RN-38 |
 
 Sin personal, la cola conserva la solicitud y el plazo. Reasignar no altera por sí solo su etapa. Un pago incierto conserva estado pendiente; una firma rechazada no permite publicar. Un pago tardío tras cierre exige conciliación excepcional, sin reactivar automáticamente ni superar tres cupos. No hay cancelación voluntaria de solicitudes pagadas definida en MVP.
 
@@ -94,8 +94,8 @@ stateDiagram-v2
 
 | Hecho | Efecto |
 | --- | --- |
-| Confirmación inicial de pago | Registrar instante original y fecha límite una sola vez; PD-03 define cómputo exacto (48 h candidato). |
-| Alerta 24 h / 36 h / vencimiento | Candidatos PD-03; alerta y escalamiento sin cambiar estado de negocio. |
+| Confirmación inicial de pago | Registrar instante original y fecha límite una sola vez; 48 horas consecutivas desde pago confirmado. |
+| Alerta 24 h / 36 h / vencimiento | Alertas aprobadas PD-03; escalamiento pendiente sin cambiar estado de negocio. |
 | Publicación de emisión | Registrar fecha de disponibilidad; notificar; finalizar atención según política. |
 | Descarga primera o posterior | Auditar y registrar instante, sin cambiar importe ni generar emisión. |
 | Subsanación | No reiniciar automáticamente el plazo ni generar cobro. |
@@ -165,27 +165,27 @@ Una tarea en cola no se cuenta como asignación de un trabajador. Una asignació
 | --- | --- |
 | CER-PREPARADO | PDF con identificador y QR incorporados antes de firma. |
 | CER-OBSERVADO | Versión rechazada para corrección. |
-| CER-RECIBIDO | Resultado firmado recibido en almacenamiento de revisión privado. |
+| CER-RECIBIDO | Resultado interno de aprobación simulada en revisión privada. Estado lógico candidato; no implica carga externa. |
 | CER-INVALIDO | Resultado rechazado por validación, sin entrega. |
-| CER-VALIDADO | Firma y correspondencia comprobadas; falta publicación durable si corresponde. |
+| CER-VALIDADO | Aprobación simulada, versión e integridad verificadas; falta publicación durable. No implica validación criptográfica. |
 | CER-EMITIDO | Archivo final recuperable y emisión publicada. |
 | CER-SUSTITUIDO | Preparación no vigente, conservada para historial. |
-| CER-ANULADO | Emisión anulada administrativamente, capacidad futura sujeta a política; no altera bytes firmados. |
+| CER-ANULADO | Emisión anulada administrativamente, capacidad futura sujeta a política; no altera bytes publicados. |
 
 | Origen | Evento / responsable | Destino | Guardia |
 | --- | --- | --- | --- |
 | Sin preparación | Preparar / M05 | CER-PREPARADO | Pago confirmado, acta apta y versión vigente; QR y marca de prueba. |
 | CER-PREPARADO | Observar / firmante asignado | CER-OBSERVADO | Motivo; notificar a M03. |
-| CER-PREPARADO | Recibir firmado / firmante asignado | CER-RECIBIDO | Carga privada vinculada a preparación y autorización vigente. |
+| CER-PREPARADO | Pulsar «Firmar documento» / firmante asignado | CER-RECIBIDO | POST autenticado y antifalsificación, asignación, versión vigente, pago confirmado y sin devolución incompatible. |
 | CER-RECIBIDO | Validación negativa / M05 | CER-INVALIDO | Bloquear emisión; conservar evidencia y permitir corrección/reintento autorizado. |
-| CER-RECIBIDO | Validación positiva / M05 | CER-VALIDADO | Firma, certificado, integridad, firmante y correspondencia válidos. |
+| CER-RECIBIDO | Comprobación positiva / M05 | CER-VALIDADO | Evidencia SIMULADO, versión, actor interno, fecha, correlación y SHA-256 de bytes finales. |
 | CER-VALIDADO | Publicar / M05 | CER-EMITIDO | Archivo final recuperable, hash final, pago y elegibilidad; sin devolución incompatible. |
 | CER-PREPARADO o CER-OBSERVADO o CER-INVALIDO | Reemplazar preparación | CER-SUSTITUIDO | Nueva versión y revisión; nunca firmar una versión obsoleta. |
-| CER-INVALIDO | Recibir nuevo resultado | CER-RECIBIDO | Misma preparación vigente y no observada; conservar intentos separados. |
+| CER-INVALIDO | Reintentar aprobación / firmante asignado | CER-RECIBIDO | Preparación vigente y sin observación; auditar cada intento y mantener idempotencia. |
 | CER-EMITIDO | Descargar / solicitante | CER-EMITIDO | Autorización por recurso; auditar acceso sin alterar PDF. |
 | CER-EMITIDO | Anular / autoridad según política futura | CER-ANULADO | No habilitar esta acción en MVP sin política y trazabilidad aprobadas. |
 
-Validar el PDF final, no exigir que su hash sea igual al preparado (la firma modifica el PDF). PIN y clave privada permanecen en herramienta local; si falla almacenamiento, mantener estado recuperable previo y no marcar entrega. Revalidar evidencia necesaria antes de publicar; QR consulta registro, no prueba por sí solo integridad de cualquier copia presentada. RF-06, RF-07, RF-27, RF-31; RN-32 a RN-35; PD-07.
+Verificar SHA-256 de los bytes finales y recuperabilidad antes de publicar. Si falla el guardado, no publicar ni descargar. El servidor selecciona el modo SIMULADO. El QR muestra estado y modo sin titular ni PDF. RF-06, RF-07, RF-27, RF-31; RN-32 a RN-35; PD-07.
 
 ## 7. Devolución — M04
 
@@ -238,10 +238,10 @@ No registrar tokens ni códigos en historial; usar controles de Identity y revis
 | ET-10 | Emisión y devolución concurrentes | Solo resultado compatible permitido. |
 | ET-11 | Dos cobros concurrentes | Un único uso confirmado. |
 | ET-12 | Vencimiento | Alerta; no cancelar ni reiniciar plazo. |
-| ET-13 | Redescarga autorizada | Mismo PDF firmado, sin cobro. |
+| ET-13 | Redescarga autorizada | Mismo PDF de prueba, sin cobro. |
 | ET-14 | Código de acceso usado o vencido | Sin nueva sesión completa. |
 | ET-15 | Fallo de aviso de entrega | Emisión válida permanece; reintento independiente. |
 
 ## 10. Decisiones pendientes
 
-PD-01 (asignación y reasignación), PD-02 (reserva, liberación de cupos, cierre y conciliación tardía), PD-03 (cómputo y término de plazo), PD-04 (autoridad de devolución, vigencia y reemisión), PD-05 (desafíos y sesiones), PD-06 (aptitud del catálogo), PD-07 (validación de firma) y PD-10 (mapeo físico) deben cerrarse antes de aplicar cambios dependientes. Como recomendación de demo: liberar cupo al publicar o al autorizar una resolución de devolución, no al descargar o acudir a caja; mantener conciliación financiera independiente. Es una propuesta, no decisión ratificada.
+Aplicar las [decisiones aprobadas](../preparacion-openspec/04-decisiones-aprobadas.md). Conservar como pendientes los detalles de carga, conciliación tardía, escalamiento, caducidad/reemisión, sesiones institucionales, aptitud, nombres técnicos y migración.

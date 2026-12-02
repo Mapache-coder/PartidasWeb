@@ -74,10 +74,10 @@ No existe permiso humano para marcar un pago confirmado directamente, aumentar c
 | PER-27 | Observar solicitud y pedir subsanación | — | — | R | — | — | — | Asignación activa, etapa compatible; motivo obligatorio; RF-14, UI-17. |
 | PER-28 | Registrar imposibilidad y proponer devolución | — | — | R | — | — | — | Pago confirmado, evidencia y sin emisión incompatible; RF-05, RF-24. |
 | PER-29 | Consultar bandeja de firma | — | — | — | R | — | — | Asignaciones propias de firma; RF-21, RF-22, UI-20. |
-| PER-30 | Revisar y obtener PDF preparado para firma | — | — | — | R | — | — | SOL-PENDIENTE-FIRMA, CER-PREPARADO vigente, pago confirmado; RF-06, UI-21. |
+| PER-30 | Revisar versión privada preparada | — | — | — | R | — | — | Firmante asignado, SOL-PENDIENTE-FIRMA, versión vigente, pago confirmado; RF-06, UI-21. |
 | PER-31 | Registrar observación de firma | — | — | — | R | — | — | Asignación de firma activa, motivo; RF-31, UI-21. |
-| PER-32 | Firmar localmente y cargar resultado | — | — | — | R | — | — | Firmante autorizado, versión vigente, DNIe externo; RF-06, PD-07. |
-| PER-33 | Solicitar validación/publicación de emisión | — | — | — | R | — | — | M05 verifica firma, archivo recuperable y guardias; no acción que omita validación; RF-06, RF-07. |
+| PER-32 | Aprobar mediante «Firmar documento» | — | — | — | R | — | — | POST con antifalsificación, rol, recurso, asignación vigente, versión, pago confirmado y sin devolución incompatible; RF-06. |
+| PER-33 | Solicitar publicación de emisión simulada | — | — | — | R | — | — | M05 verifica evidencia, integridad y recuperación; publica una sola vez junto con la guarda financiera. RF-06, RF-07. |
 
 Un firmante no obtiene automáticamente permisos de operador ni de catálogo; devuelve incidencias por PER-31. Una visualización interna no equivale al permiso de descarga ciudadana de PER-16. No se habilita anulación de emisiones sin política aprobada. OCR queda diferido.
 
@@ -85,7 +85,7 @@ Un firmante no obtiene automáticamente permisos de operador ni de catálogo; de
 
 | ID | Operación | P | C | T | F | A | S | Condición / referencia |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| PER-34 | Evaluar y autorizar/denegar devolución | — | — | — | — | P | — | PD-04, permiso separado; DEV-EVALUACION, importe histórico y motivo; RF-24, UI-26. |
+| PER-34 | Autorizar o denegar devolución motivada | — | — | — | — | R | — | Administrador con permiso explícito PD-04, distinto del cajero de esa orden; verificar beneficiario e importe histórico. RF-24, UI-26. |
 | PER-35 | Consultar orden en caja | — | — | — | — | — | R | Código y datos mínimos de beneficiario, importe y estado; RF-26, UI-22. |
 | PER-36 | Registrar cobro simulado | — | — | — | — | — | R | DEV-AUTORIZADA, identidad verificada, uso atómico; RF-26, RN-38. |
 | PER-37 | Consultar indicadores y reportes | — | — | R | — | R | — | T ámbito operativo; A ámbito autorizado, agregados, sin datos excesivos; RF-08, RF-09, UI-23. |
@@ -97,7 +97,7 @@ Un firmante no obtiene automáticamente permisos de operador ni de catálogo; de
 | PER-43 | Consultar auditoría | — | — | — | — | R | — | Lectura autorizada, filtros y datos redactados; RF-13, UI-27. |
 | PER-44 | Configurar parámetros operativos aprobados | — | — | — | — | P | — | Solo parámetros aprobados, validación, historial; PD-01 a PD-05 y RF-29. |
 
-No otorgar por defecto edición de auditoría, eliminación física de registros financieros, acceso indiscriminado a PDFs, autoelevación de permisos, autorización de devolución desde caja ni cobro desde administración. La exportación de reportes RF-10 permanece diferida. Separación entre autorización y caja PD-04: incluso si una persona dispone de dos roles, no debe aprobar y cobrar la misma orden; la regla de incompatibilidad de roles y excepciones debe ratificarse antes de implementación.
+No otorgar por defecto edición de auditoría, eliminación física de registros financieros, acceso indiscriminado a PDFs, autoelevación de permisos, autorización de devolución desde caja ni cobro desde administración. La exportación de reportes RF-10 permanece diferida. Separación entre autorización y caja PD-04: incluso si una persona dispone de dos roles, no debe aprobar y cobrar la misma orden; las excepciones no forman parte del alcance aprobado.
 
 ## 3. Autorización por recurso y por estado
 
@@ -134,11 +134,11 @@ Estas políticas son nombres candidatos, no clases que deban generarse todavía.
 | --- | --- | --- |
 | ACT-05 SAT simulado / M04 | Resultado de orden conocida, consulta y conciliación; validar referencia e importe. | Crear rol, confirmar solicitud directamente en M03, decidir devolución sin política. |
 | ACT-06 RENIEC simulado / M01 | Verificar coincidencia de DNI y fecha con datos ficticios. | Conceder roles o sesión completa. |
-| ACT-07 Firma local / M05 | Producir PDF firmado de prueba; devolver resultado a canal autorizado. | Aprobar por mera carga, enviar PIN/clave privada al servidor, publicar sin validación. |
+| ACT-07 / M05 | Integración futura; la demo usa aprobación interna SIMULADO. | Activar proveedor externo o afirmar validez oficial en demo. |
 | ACT-11 Correo / M06 | Entregar mensaje transaccional al destino autorizado. | Confirmar cuenta o autenticar directamente por éxito de envío. |
 | ACT-12 IA / M07 | Generar orientación con contexto mínimo autorizado. | Consultar base registral libremente, ejecutar pagos, firmar, aprobar, cambiar permisos. |
 | M03 automatización | Derivar, asignar, controlar plazo y reintentar tareas persistentes según guardias. | Saltar confirmación de pago, elevar rol, firmar o cobrar. |
-| M05 validación | Validar resultado y publicar emisión válida mediante contrato, notificar M03. | Modificar PDF firmado o publicar ante fallo de validación/persistencia. |
+| M05 validación | Validar resultado y publicar emisión válida mediante contrato, notificar M03. | Modificar PDF publicado o publicar ante fallo de validación/persistencia. |
 | M06 notificación | Persistir/entregar avisos con destinatario autorizado. | Revertir trámite por fallo de aviso o conceder acceso. |
 | Auditoría transversal | Registrar eventos por contrato de escritura mínima. | Modificar o eliminar historia desde la interfaz ordinaria. |
 
@@ -172,8 +172,8 @@ Las simulaciones permanecen en el mismo despliegue; no requieren roles humanos p
 ## 7. Decisiones y trazabilidad
 
 - PD-01: autoridad de reasignación, tratamiento de tareas al cambiar disponibilidad y alcance de supervisión.
-- PD-02: configuración de tarifa, cupos y terminales; no habilitar cancelación pagada sin regla.
-- PD-04: aprobación separada de caja, verificación de beneficiario, reemisión y caducidad; el cobro único sigue siendo obligatorio.
+- PD-02: reserva y liberación aprobadas; autoridad tarifaria y pago tardío siguen pendientes.
+- PD-04: autorización administrativa y cobro único separados; caducidad y reemisión siguen pendientes.
 - PD-05: segundo paso y recuperación para personal, revalidación de sesiones y límites de códigos.
 - PD-06: campos públicos, permisos de catálogo y restricciones de terceros. No confundir libre solicitud de registros elegibles con lectura irrestricta.
 - PD-07/PD-10: validar identidad del firmante con herramienta real, roles y rutas actuales, políticas Identity y límites de módulos.

@@ -112,9 +112,9 @@ OCR RF-16 y exportación RF-10 diferidos: no aparecen como funciones habilitadas
 
 | Vista | Contenido mínimo | Acción / validación | Alternativa |
 | --- | --- | --- | --- |
-| UI-01 | Título «Tus partidas, sin salir de casa», tres tarjetas nacimiento/matrimonio/defunción, tarifa inicial S/ 13.40, plazo dos días calendario, acceso y verificación. | Buscar partida; ayuda; iniciar sesión. | No afirmar disponibilidad universal ni mostrar datos personales. |
+| UI-01 | Título «Tus partidas, sin salir de casa», tres tarjetas nacimiento/matrimonio/defunción, tarifa inicial S/ 13.40, plazo 48 horas consecutivas, acceso y verificación. | Buscar partida; ayuda; iniciar sesión. | No afirmar disponibilidad universal ni mostrar datos personales. |
 | UI-02 | Tipo de acta, nombres/apellidos y datos de búsqueda permitidos; año y número de acta como candidatos. | Validar criterios mínimos PD-06, límites y coincidencia elegible. Mostrar solo datos mínimos para distinguir. | Sin resultado: verificar datos o contactar Registro Civil; sin orden de pago. Coincidencia ambigua: solicitar precisión. |
-| UI-03 | Código opaco de emisión, resultado mínimo y condición de demo. | Consultar registro de emisión; distinguir estado de registro de validación criptográfica de archivo. | Código desconocido/anulado: no verificable o no vigente; sin PDF público. |
+| UI-03 | Código opaco, estado, modo SIMULADO y aviso «sin valor oficial». | Sin titular ni descarga pública; desconocido o anulado no figura disponible. | Distinguir consulta de registro de comprobación de bytes. |
 | UI-04 | DNI, fecha de emisión, correo, contraseña y confirmación; aviso de privacidad. | RENIEC simulado valida identidad; correo único según política; solo rol ciudadano; no pedir rol institucional. | Datos no coincidentes, validación de formulario y reintento limitado. |
 | UI-05 | Estado de confirmación y correo enmascarado cuando el contexto lo permita. | Validar enlace temporal; permitir reenvío controlado. | Token expirado o inválido, guía para solicitar otro; sin activar por fallo de envío. |
 | UI-06 | DNI o correo (según mecanismo implementado), contraseña, enlace «¿Olvidaste tu contraseña?», registro. | Credenciales válidas abren desafío, no sesión completa. | Mensaje genérico ante error; límites; no enumerar usuarios. |
@@ -167,7 +167,7 @@ Detalle TRAM-DEMO-01
 Fecha límite: [fecha y hora]   Próximo paso: revisión del firmante
 ```
 
-El indicador de cupos y la liberación al publicar son candidatos PD-02; no basar la lógica únicamente en el contador visual.
+El indicador refleja reservas de 15 minutos y trámites activos; publicar libera cupo según PD-02; no basar la lógica únicamente en el contador visual.
 
 ### 5.3. Trabajador y firmante (UI-16 a UI-21)
 
@@ -178,7 +178,7 @@ El indicador de cupos y la liberación al publicar son candidatos PD-02; no basa
 | UI-18 | Índice registral, búsqueda interna, libro/folio/año, versiones y aptitud. | Permiso explícito de catálogo; campos exactos y actualización PD-06; bloquear duplicado exacto; no fusionar personas automáticamente. |
 | UI-19 | Archivo original, carga privada, previsualización, metadatos, verificación y versión vigente. | Comprobar archivo, correspondencia y legibilidad; preservar original; OCR no obligatorio; no cargar en wwwroot. |
 | UI-20 | Bandeja de documentos asignados, ruta directa/manual, fecha límite, pendientes y observados. | Solo asignaciones propias vigentes; no firmar en masa en MVP. |
-| UI-21 | Visor de PDF preparado, versión, solicitud, estado de validación, descarga para firma local, carga de resultado y observación motivada. | Pago confirmado y preparación vigente; DNIe y PIN solo en herramienta local, nunca pedir PIN web; validar resultado y archivo antes de publicar. |
+| UI-21 | Visor privado, versión vigente y acciones «Observar» y «Firmar documento». | POST con antifalsificación y firmante asignado; pago confirmado, versión vigente y sin devolución incompatible. Sin carga ni descarga para firma externa. |
 
 ```text
 [Menú institucional] | Pendientes de firma                    [Tema]
@@ -186,12 +186,12 @@ El indicador de cupos y la liberación al publicar son candidatos PD-02; no basa
                      | [Visor PDF preparado] | Versión: 2
                      | [Marca de prueba]     | Pago: confirmado
                      |                       | [Descargar para firmar]
-                     |                       | [Cargar PDF firmado]
+                     |                       | [Firmar documento]
                      |                       | [Registrar observación]
                      | Resultado de validación: pendiente
 ```
 
-La alternativa manual de firmar y volver a cargar es PD-07; una integración web autorizada puede sustituirla sin cambiar los controles de revisión. No afirmar firma válida por el simple éxito de una carga.
+La demo usa aprobación simulada con un botón. Mostrar el resultado y permitir reintento seguro cuando corresponda. DNIe, ReFirma y certificados son opciones futuras sujetas a otra especificación.
 
 ### 5.4. Administración, caja y comunicaciones (UI-22 a UI-30)
 
@@ -200,7 +200,7 @@ La alternativa manual de firmar y volver a cargar es PD-07; una integración web
 | UI-22 | Campo código de barras (lector o digitación), beneficiario mínimo, importe, estado, confirmación de identidad y botón «Registrar devolución simulada». | Solo CajeroSat; verificar código y beneficiario en servidor; confirmación atómica; si ya usado, denegar. No autorizar ni editar importe. |
 | UI-23 | Solicitudes por tipo/estado, tiempos, vencimientos, archivo digitalizado, recaudación simulada y devoluciones; filtro periodo. | Trabajador solo alcance operativo autorizado; administrador agregados y supervisión; indicar denominador y fuente. |
 | UI-24 | Listado de personal, alta administrativa, roles permitidos, activar/desactivar, disponibilidad, historial. | No editar contraseñas directamente, no asignar roles desde formulario público, no otorgar firma/caja automáticamente. |
-| UI-25 | Tarifa única inicial, vigencia y auditoría de cambios; parámetros aprobados. | PD-02 y RF-29; cambios solo a órdenes futuras según política; no introducir tarifa internacional. |
+| UI-25 | Consulta de tarifa única inicial S/ 13.40 e importe histórico. | No habilitar cambios de tarifa hasta ratificar PER-42. PD-02, RF-29. |
 | UI-26 | Solicitud de devolución, motivo, pago histórico, beneficiario y evaluación. | Administrador con permiso específico (PD-04); no cobrar ni aprobar caso incompatible con emisión. |
 | UI-27 | Eventos por actor, fecha, módulo, acción, resultado y correlación; filtros y detalle redactado. | Solo lectura; sin secretos ni edición o borrado de auditoría. |
 | UI-28 | Avisos propios, no leídos, fecha, enlace a recurso y marcar leído. | Validar autorización en enlace; fallo de aviso no revierte operación; no mostrar notificaciones ajenas. |

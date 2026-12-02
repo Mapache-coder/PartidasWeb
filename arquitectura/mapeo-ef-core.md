@@ -2,7 +2,7 @@
 
 **Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
 
-**Estado:** diseño candidato para EF Core 9 y SQL Server/Azure SQL; no es código ejecutable ni inventario verificado. Una base física por ambiente es decisión aprobada. Los DbContext, esquemas y migraciones quedan sujetos a PD-10. Complementa `modelado-base-datos.md`, `estilo-arquitectonico.md`, DEC-07/08/10, RNF-06 y documento 16. El README original menciona `AuditoriaDbContext` e `IdentityDbContext`, migraciones e historiales separados; no confirma la configuración de conexiones vigente.
+**Estado:** diseño objetivo para EF Core 9 y SQL Server/Azure SQL. La auditoría estática `812f93e` confirmó los dos contextos y una clave lógica común en ejecución. PD-10 aprueba conservarlos con sus historiales y una BD física por entorno. Esquemas y estrategia de migración quedan pendientes.
 
 ## 1. Contextos y composición recomendada
 
@@ -10,9 +10,9 @@
 | --- | --- | --- |
 | `IdentityDbContext` existente | Usuarios, roles, claims, autenticación y perfil de identidad si compatible. | Conservar claves y configuración actuales hasta inspección. |
 | `AuditoriaDbContext` existente | Contexto de negocio compartido: registro, trámites, pagos, certificación, comunicaciones, IA y auditoría. | Configuraciones por propietario; tablas de perfil/personal se mapean solo en un contexto propietario acordado. |
-| Conexión lógica `DefaultConnection` (candidata) | Mismo catálogo SQL para ambos contextos. | Local mediante secretos/configuración; Azure mediante configuración segura. No publicar cadenas. |
-| Historial de migraciones | Un historial distinto para cada contexto si se conservan dos. | Verificar nombres existentes y mantenerlos; no cambiar historial ni aplicar migración inicial duplicada. |
-| Alternativa | Un contexto derivado de Identity que incluya entidades de negocio. | Evaluar solo si el inventario permite transición segura; no fusionar por el mero hecho de usar una base. |
+| Conexión lógica `ConnectionStrings:DefaultConnection` confirmada en Program.cs | Mismo catálogo SQL para ambos contextos. | Local mediante secretos/configuración; Azure mediante configuración segura. No publicar cadenas. |
+| Historial de migraciones | Negocio usa el historial EF predeterminado; Identity configura `dbo.__IdentityMigrationsHistory`. | Verificar nombres existentes y mantenerlos; no cambiar historial ni aplicar migración inicial duplicada. |
+| Alternativa considerada | Contexto único | Se conserva la separación aprobada; el diseño no depende de migrar o fusionar historiales. |
 
 No se crearán ocho DbContext. Un proyecto web y una base física siguen siendo compatibles con dos contextos. La propiedad lógica de cada tabla y las dependencias se comprueban con pruebas y revisión, no con el nombre del contexto. Un contexto compartido no habilita acceso directo de controladores o módulos ajenos. Las relaciones Identity-negocio se implementarán mediante FK físicas compatibles o referencias verificadas por contrato cuando separar los modelos EF; una sola migración es propietaria de cada restricción física. No duplicar mapeos que creen/modifiquen la misma tabla.
 
@@ -50,7 +50,7 @@ flowchart TD
 | M02 | PersonaRegistral, ActaRegistral, ActaPersona, OriginalDigital | PK compuesta en participantes; clave registral única; versión vigente filtrada; quitar FK histórica del acta a expediente tras migración. |
 | M03 | Expediente, CupoCiudadano, Asignacion, Observacion, HistorialSolicitud | FK al acta; slots 1..3; asignación activa por etapa; estados SOL/ASG; historial append-only. |
 | M04 | Tarifa, OrdenPago, PagoSat, Devolucion, CobroDevolucion | Importe histórico, claves idempotentes, refs únicas, un éxito/cobro por pago o trámite según modelo. |
-| M05 | Certificacion, IntentoFirma, Emision | FK a original versionado; QR opaco único; preparado y firmado distintos; una emisión por expediente. |
+| M05 | Certificacion, IntentoFirma, Emision | FK a original versionado; QR opaco único; preparado y PDF de prueba emitido versionados; una emisión por expediente. |
 | M06 | Notificacion, EnvioCorreo | Deduplicación por evento; fecha próxima e intentos; separar entrega de negocio. |
 | M07 | Conocimiento | Versionado y contenido autorizado, sin consulta directa de datos civiles. |
 | M08 | AuditoriaLog, Configuracion | Registro durable sin modificaciones por UI; configuración no secreta. |
@@ -103,6 +103,8 @@ Los filtros físicos anteriores son especificaciones, no scripts. Usar CHECK par
 - SQL y Blob Storage no comparten una transacción atómica. Usar refs versionadas, hash, almacenamiento previo verificable, estado recuperable, limpieza de huérfanos controlada y trabajo de reconciliación; no publicar si el archivo falta.
 
 ## 6. Plan de transición desde el modelo heredado
+
+Antes de cualquier migración, verificar destinos de ejecución y diseño. La fábrica de negocio puede usar `AUDITORIADB_MIGRATION_CONNECTION` y un destino alternativo de diseño. Preservar las dos migraciones iniciales y snapshots en la revisión conceptual.
 
 | Paso | Actividad | Criterio de salida |
 | --- | --- | --- |

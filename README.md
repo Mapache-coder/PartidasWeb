@@ -2,7 +2,7 @@
 
 **PartidasWeb — Plataforma web de trámites de Registro Civil**
 
-Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho. Permite consultar la existencia de actas de nacimiento, matrimonio y defunción, solicitar copias certificadas, gestionar pagos virtuales y entregar documentos firmados digitalmente.
+Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho. Permite consultar la existencia de actas de nacimiento, matrimonio y defunción, solicitar copias certificadas, gestionar pagos virtuales y entregar copias de prueba mediante aprobación simulada.
 
 > Estado: redefinición funcional y arquitectónica en la rama `desarrollo-v2`. Las características descritas como alcance objetivo no implican que estén implementadas o verificadas. La demostración utilizará exclusivamente datos ficticios y operaciones financieras simuladas; no emitirá partidas oficiales.
 
@@ -21,7 +21,7 @@ Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho
 | Registro civil | Consulta de existencia de actas, índice registral, búsqueda interna, digitalización, carga y verificación documental. |
 | Gestión de trámites | Solicitudes directas, confirmación previa al pago, asignación automática, seguimiento, observaciones y atención de excepciones. |
 | Pagos y devoluciones | Tarifa única, pasarela SAT simulada, comprobantes y órdenes de devolución de un solo uso mediante código de barras. |
-| Certificación y entrega | Preparación del PDF, revisión, firma digital, validación, descarga autorizada y verificación pública mediante QR. |
+| Certificación y entrega | Preparación del PDF, revisión, aprobación simulada, integridad, descarga autorizada y consulta pública mínima mediante QR. |
 | Comunicaciones | Avisos de estado y correo electrónico para autenticación y recuperación. |
 | Asistencia inteligente | Chatbot orientativo basado en información del sistema, mediante Microsoft Foundry si está disponible. |
 | Administración y control | Usuarios institucionales, roles, disponibilidad, tarifas, auditoría e indicadores de atención. |
@@ -39,13 +39,15 @@ Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho
 
 ## Reglas principales del negocio
 
+Las [decisiones aprobadas](preparacion-openspec/04-decisiones-aprobadas.md) rigen la demo. La reserva dura 15 minutos. El cupo se libera al publicar, cerrar sin pago tras conciliar o completar la devolución. Un pago incierto requiere conciliación. La asignación selecciona personal disponible con menor carga activa y desempata por mayor tiempo sin asignación. La cola prioriza el vencimiento.
+
 - La búsqueda es gratuita. Si un acta no está indexada, no se podrá solicitar ni pagar por ella; la ausencia de coincidencias no demuestra que el acta física no exista.
 - Solo un ciudadano registrado y con identidad y correo verificados podrá solicitar partidas, respetando las restricciones de acceso aplicables. Se registrará quién solicita cada documento.
 - Cada solicitud corresponde a una partida, una copia certificada y un pago independiente.
 - Máximo tres solicitudes activas en total por ciudadano, independientemente del tipo de partida. El control se realizará en el servidor.
-- Tarifa nacional única inicial: **S/ 13.40**, configurable y conservada como importe histórico de cada operación. No existe selección de tarifa internacional en esta versión.
+- Tarifa nacional única inicial: **S/ 13.40**, conservada como importe histórico de cada operación. La autoridad de cambio de tarifa sigue pendiente. La tarifa internacional está fuera del alcance.
 - El ciudadano confirmará los datos antes de pagar. Solo un pago confirmado por el proveedor simulado habilitará la atención.
-- Plazo máximo de atención: dos días calendario desde la confirmación del pago (interpretación operativa propuesta: 48 horas consecutivas). La entrega puede realizarse el mismo día.
+- Plazo máximo de atención: 48 horas consecutivas desde la confirmación del pago, con alertas a las 24 y 36 horas. La entrega puede realizarse el mismo día.
 - Las partidas digitalizadas, verificadas y aptas para emisión pasarán directamente a la bandeja de firma. Las demás se asignarán automáticamente a un trabajador.
 - El escenario inicial supone un 75 % de partidas digitalizadas; no representa una medición real del archivo municipal. Se mantendrá la capacidad de digitalizar y corregir documentos.
 - Los casos pagados sin solución podrán generar una devolución autorizada en caja SAT simulada. El código de barras no autoriza por sí solo el cobro y solo podrá utilizarse una vez.
@@ -70,12 +72,14 @@ flowchart TD
     M -->|No| N[Gestionar excepción y eventual devolución]
     M -->|Sí| J
     J --> O[Asignar firmante y revisar]
-    O --> P[Firmar PDF de prueba con DNIe]
+    O --> P[Aprobar emisión simulada con Firmar documento]
     P --> Q[Validar firma e integridad]
     Q --> R[Notificar y habilitar descarga]
 ```
 
 ## Arquitectura y tecnologías objetivo
+
+`IdentityDbContext` y `AuditoriaDbContext` comparten `ConnectionStrings:DefaultConnection` en ejecución y conservan sus historiales de migración. Una base física por entorno y archivos privados. .NET 9 y EF Core 9 se conservan exclusivamente para una demostración restringida de un día.
 
 | Componente | Selección |
 | --- | --- |
@@ -100,6 +104,8 @@ flowchart TD
 El proyecto `PartidasWeb` conserva la plantilla MVC. Los ocho módulos se organizan por responsabilidad de negocio dentro del mismo proyecto web; MVC Areas, controladores y vistas atienden la presentación. Los módulos exponen contratos y servicios, poseen sus reglas y operaciones de persistencia, y no acceden directamente a los datos internos de otros módulos. Se evita la dependencia circular. No se requieren bibliotecas independientes ni microservicios. La estructura física de carpetas y la estrategia de DbContext se detallarán en arquitectura tras revisar el código existente.
 
 ## Estado del código heredado
+
+La auditoría estática en `812f93e` confirmó ambos contextos, la dependencia heredada de acta hacia expediente y el uso incorrecto del estado OCR como validez de firma. También detectó permisos de catálogo demasiado amplios. Son brechas de implementación abiertas.
 
 El README anterior declaraba una primera implementación con `AuditoriaDbContext`, `IdentityDbContext`, registro en `/Cuenta/Register`, roles institucionales, CRUD de actas, dashboard, bandeja, OCR, duplicidades y pruebas automatizadas. También documentaba Bootstrap con Bootswatch Flatly, Redis y restricciones de integración externa fuera del entorno local.
 
@@ -133,7 +139,9 @@ Cada propuesta deberá respetar las decisiones aprobadas, identificar requisitos
 
 ## Seguridad y demostración
 
-No utilizar datos registrales reales, credenciales institucionales ni dinero real. No almacenar contraseñas, PIN del DNIe, claves privadas ni tokens de recuperación en logs o en el repositorio. Los archivos registrales serán privados y cada descarga exigirá autorización. Los documentos de prueba deberán identificarse como tales.
+El firmante asignado revisa u observa el PDF ficticio. Con «Firmar documento» aprueba una emisión `SIMULADO` privada e idempotente, con leyenda visible, SHA-256 de bytes finales y QR de estado mínimo sin titular ni descarga pública. DNIe, ReFirma y certificado de prueba quedan fuera del flujo obligatorio. Mailpit se usará localmente y la demo Azure requiere correo autorizado. La IA dispone de FAQ de respaldo.
+
+No utilizar datos registrales reales, credenciales institucionales ni dinero real. No almacenar contraseñas, claves privadas ni tokens de recuperación en logs o en el repositorio. Los archivos registrales serán privados y cada descarga exigirá autorización. Los documentos de prueba deberán identificarse como tales.
 
 La demostración se planifica para un día en Azure for Students. La disponibilidad de servicios, cuotas, costes y proveedor de correo debe comprobarse antes del despliegue. Los recursos que generen consumo se retirarán al finalizar, previa conservación de los resultados necesarios.
 
@@ -154,4 +162,4 @@ La demostración se planifica para un día en Azure for Students. La disponibili
 4. Implementar cambios incrementales, empezando por identidad y correo.
 5. Validar los flujos completos y desplegar la demostración.
 
-Quedan pendientes de aprobación los detalles del algoritmo de asignación, expiración de pagos, autorización de devoluciones, plazos de tokens, modelo de datos y proveedor de correo e IA. Los requisitos detallados se establecerán en los documentos correspondientes.
+Quedan pendientes los detalles residuales del algoritmo, la conciliación tardía, la caducidad del código de devolución, la vigencia de confirmación, el modelo físico y los proveedores de correo e IA. Los requisitos detallados se establecerán en los documentos correspondientes.

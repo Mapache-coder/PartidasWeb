@@ -2,7 +2,7 @@
 
 **Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
 
-**Estado:** estrategia objetivo para desarrollo y demostración de un día en Azure. Conserva RCV-01 a RCV-09. Amplía controles de integridad financiera, almacenamiento y retirada de recursos sin imponer infraestructura empresarial. Los RPO/RTO, frecuencias y retención son propuestas PD-09, AUD-12 y AUD-22; no representan garantías ni resultados medidos.
+**Estado:** estrategia objetivo para la demo restringida. PD-09 aprueba RPO 1 h y RTO 2 h como metas, con medición pendiente. Frecuencias y retención quedan por diseñar.
 
 ## 1. Alcance y principios
 
@@ -17,7 +17,7 @@
 | --- | --- | --- | --- | --- |
 | RCV-01 | Solicitudes, estados y catálogo | Alta | Copia consistente de SQL y referencias registrales. | Punto recuperable, conteos y relaciones. |
 | RCV-02 | Auditoría | Alta | Copia protegida, acceso restringido y correspondencia con transacciones. | Eventos, corte UTC y resultado. |
-| RCV-03 | Actas y documentos | Alta | Respaldar originales, versiones preparadas y firmadas, comprobantes y constancias; validar hash. | Inventario y verificación de archivos. |
+| RCV-03 | Actas y documentos | Alta | Respaldar originales, versiones preparadas y emitidas, comprobantes y constancias; validar hash. | Inventario y verificación de archivos. |
 | RCV-04 | Configuración documental | Media | Versionar reglas, catálogos, configuración no secreta y commit desplegado. | Versión de aplicación y configuración. |
 | RCV-05 | Respaldo transaccional | Alta | Frecuencia acorde con entorno; cifrado, acceso y verificación de restauración. | Fecha, alcance, resultado y punto recuperable. |
 | RCV-06 | Copia separada | Alta | Copia controlada fuera del destino que se pretende eliminar; protección contra borrado accidental. | Ubicación lógica, inventario y checksum. |
@@ -40,11 +40,11 @@
 
 Si se usa exportación lógica, detener escrituras o establecer un corte consistente; no asumir que el archivo exportado incluye todo el historial de restauración, usuarios de servidor o configuración del servicio. Un manifiesto de archivos no es copia del contenido. No eliminar origen hasta haber probado recuperación del conjunto.
 
-## 4. Objetivos de recuperación propuestos
+## 4. Objetivos de recuperación aprobados
 
-RPO: máxima pérdida de datos tolerada medida en tiempo. RTO: tiempo desde el incidente registrado hasta recuperar operación verificada. Ambos se medirán en escenarios definidos, no equivalen al plazo funcional de dos días calendario.
+RPO: máxima pérdida de datos tolerada medida en tiempo. RTO: tiempo desde el incidente registrado hasta recuperar operación verificada. Ambos se medirán en escenarios definidos, no equivalen al plazo funcional de 48 horas.
 
-| Activo | RPO candidato demo | RTO candidato demo | Condición |
+| Activo | RPO objetivo demo | RTO objetivo demo | Condición |
 | --- | --- | --- | --- |
 | SQL: identidad, catálogo, solicitudes, pagos, devoluciones y auditoría | 1 hora | 2 horas | Requiere punto recuperable común y prueba; si el plan no lo permite, ajustar explícitamente. |
 | Archivos privados y metadatos | 1 hora | 2 horas | Coherencia con SQL; no entregar archivo faltante o distinto. |
@@ -56,8 +56,8 @@ Para una demostración corta se recomienda generar un respaldo base verificado y
 
 1. Identificar ambiente, commit, versión de esquema, contextos y repositorios privados; verificar espacio, permisos y presupuesto. Registrar fecha UTC y operador.
 2. Establecer una ventana sin escrituras o mecanismo de corte consistente; detener procesos de asignación, emisión, pago y devolución que puedan alterar el conjunto durante la copia. Si existe operación en curso, registrar su estado y resolverla o conciliarla antes del corte.
-3. Generar copia o punto recuperable SQL. Copiar archivos y crear manifiesto con ID documental interno, versión, ruta lógica, tamaño y SHA-256; incluir originales, preparados, firmados y constancias pertinentes.
-4. Guardar commit, migraciones y configuración no secreta; registrar referencias a secretos y claves necesarias, con acceso separado. No conservar PIN del DNIe ni clave privada de firma. No respaldar códigos de correo utilizables en archivos de diagnóstico.
+3. Generar copia o punto recuperable SQL. Copiar archivos y crear manifiesto con ID documental interno, versión, ruta lógica, tamaño y SHA-256; incluir originales, preparados, emitidos y constancias pertinentes.
+4. Guardar commit, migraciones y configuración no secreta; registrar referencias a secretos y claves necesarias, con acceso separado. Conservar evidencia de aprobación simulada y su correlación. No respaldar códigos de correo utilizables en archivos de diagnóstico.
 5. Verificar legibilidad de copias, conteos y hashes; proteger el destino. Registrar correlación del conjunto, hora de corte, resultado, responsable y fecha de revisión/retención. Reanudar escrituras de forma controlada.
 
 ## 6. Protocolo de recuperación y retorno
@@ -93,7 +93,7 @@ flowchart TD
 | PR-RCV-02 | Recuperar identidad, cuentas y roles. | Acceso propio permitido y ajeno denegado; sesiones y tokens anteriores invalidados según política. |
 | PR-RCV-03 | Simular pago confirmado antes/después del corte. | No duplicar cobro ni derivación; reconciliar estado o bloquear por incertidumbre. |
 | PR-RCV-04 | Recuperar orden de devolución utilizada. | No permitir nuevo cobro, incluyendo prueba de concurrencia. |
-| PR-RCV-05 | Archivo firmado alterado, ausente o vinculado a otra solicitud. | Detectar fallo e impedir descarga como válido. |
+| PR-RCV-05 | PDF de prueba alterado, ausente o vinculado a otra solicitud. | Detectar fallo e impedir descarga como válido. |
 | PR-RCV-06 | Restaurar y ejecutar recorrido de prueba. | Acceso, búsqueda, pago, asignación, firma, entrega, devolución y auditoría verificables con datos ficticios; medir RPO/RTO. |
 | PR-RCV-07 | Restaurar copia final independiente antes de retirar Azure. | Abrir datos y archivos necesarios sin depender del recurso a eliminar. |
 

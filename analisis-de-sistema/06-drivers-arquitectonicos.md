@@ -32,9 +32,9 @@ La prioridad expresa impacto arquitectónico, no el orden de implementación de 
 | DA-02 | Auditoría de acciones y correlación de operaciones. | Reconstruir decisiones y detectar anomalías. | Aumenta volumen de registros; minimizar datos, controlar acceso y evitar secretos. | RF-13; matriz de auditoría y pruebas. |
 | DA-03 | Monolito modular, MVC Areas para presentación cuando corresponda, servicios y contratos internos; un proyecto web. | Menor complejidad de despliegue y evolución por negocio. | Menor aislamiento físico que proyectos independientes; imponer límites y revisar dependencias, no solo carpetas. | Revisión de código, pruebas de arquitectura y diagrama de módulos. |
 | DA-04 | Adaptadores de RENIEC, SAT, firma, correo, almacenamiento e IA. | Sustituibilidad y pruebas sin servicios institucionales reales. | Simuladores no demuestran compatibilidad real; contratos futuros requieren validación; errores externos explícitos. | Pruebas de contrato y fallos. |
-| DA-05 | Estados separados y reglas transaccionales; asignación persistente y cola lógica dentro del monolito. | Evitar dobles cobros, sobrecupos y asignaciones duplicadas. | Coordinación de concurrencia y reintentos; no depender de estado en memoria del proceso; algoritmo y plazos exactos pendientes. | Pruebas concurrentes, reintentos y recuperación. |
+| DA-05 | Estados separados y reglas transaccionales; asignación persistente y cola lógica dentro del monolito. | Evitar dobles cobros, sobrecupos y asignaciones duplicadas. | Coordinación de concurrencia y reintentos; no depender de estado en memoria del proceso; aplicar menor carga activa, plazo de 48 h y alertas a 24 y 36 h. | Pruebas concurrentes, reintentos y recuperación. |
 | DA-06 | Identity, políticas por rol/recurso, confirmación y segundo paso por correo, recuperación segura. | Protección del acceso y trazabilidad. | Correo no es prueba fuerte de identidad; indisponibilidad bloquea verificación; evaluar factor más fuerte para personal antes de producción. | Pruebas de acceso cruzado y tokens. |
-| DA-07 | Repositorio privado, versiones, hash, QR previo a firma, validación del PDF y certificado. | Integridad y reutilización de originales. | SQL y archivos no comparten transacción física; gestionar fallos parciales; el QR no sustituye verificación criptográfica. | Prueba con DNIe y PDF ficticio; adulteración y restauración. |
+| DA-07 | Repositorio privado, versiones, QR y leyenda antes de publicar; aprobación simulada por asignación y SHA-256 de bytes finales. | Integridad y reutilización de originales. | Conciliar SQL y archivos; el QR consulta el registro de emisión. | Prueba de aprobación, adulteración, simultaneidad y restauración. |
 | DA-08 | Razor, Bootstrap, diseño morado claro/oscuro, navegación simple y chatbot limitado a orientación. | Menor esfuerzo de aprendizaje. | Mantener accesibilidad en ambos temas; IA no decide trámites ni recibe datos civiles innecesarios. | Evaluación de interfaz y pruebas de respaldo de IA. |
 | DA-09 | App Service, Azure SQL y Blob privado; configuración por ambiente, pruebas y OpenSpec. | Demostración económica y reproducible. | Cuotas y runtime por verificar, riesgo de consumo y servicios no disponibles; mantener alternativa local y retirar recursos. | Prueba de humo, presupuesto e inventario de despliegue. |
 
@@ -70,7 +70,7 @@ flowchart TD
     J -- No subsanable --> K[Evaluar devolucion simulada]
     J -- Subsanable --> L[Corregir u observar]
     L --> I
-    H --> M[Revisar y firmar con DNIe]
+    H --> M[Revisar y aprobar emisión simulada]
     M --> N{Firma e integridad validas}
     N -- Si --> O[Entregar documento autorizado]
     N -- No --> P[Observar y corregir]
@@ -90,7 +90,7 @@ Esquema ilustrativo de drivers y no máquina de estados. La vigencia del pago, s
 | --- | --- |
 | DEC-01 Monolito modular | Conservar y precisar MVC en un solo proyecto web; no microservicios. |
 | DEC-02 Contratos SAT | Conservar contratos, pero usar SAT simulado y separar pago de solicitud. |
-| DEC-03 Firma PKI y QR | Conservar validación, DNIe real de prueba y QR previo a firma. No exigir PDF/A sin comprobar compatibilidad. |
+| DEC-03 Firma simulada y QR | Sustituye la prueba obligatoria con DNIe. Aprobar con «Firmar documento», conservar evidencia y validar integridad para emisión privada de prueba. |
 | DEC-04 Azure Functions para OCR | Retirar como obligación del MVP; mantener antecedente y posibilidad futura, RF-16 diferida. |
 | DEC-05 Índice y coincidencia de titulares | Conservar prevención de duplicados; definir clave y catálogo independiente en modelo de datos. |
 | DEC-06 Tablas y Mermaid | Conservar documentación versionable, revisar validación y trazabilidad. |

@@ -26,18 +26,20 @@ El documento conserva DEC-01 a DEC-06 de la versión original, revisando explíc
 
 ## 3. Decisiones y alternativas
 
+Las [decisiones aprobadas](../preparacion-openspec/04-decisiones-aprobadas.md) sustituyen las propuestas de demo incompatibles.
+
 | ID | Estado | Decisión V2 | Motivación y alternativa | Consecuencia / riesgo | Drivers |
 | --- | --- | --- | --- | --- | --- |
 | DEC-01 | A | Monolito modular con MVC en un único proyecto web. | Menor complejidad que microservicios o bibliotecas independientes obligatorias. | Menor aislamiento de compilación; revisar límites y dependencias. | DA-03, DA-09 |
 | DEC-02 | A/D | Contratos SAT y RENIEC simulados, resultados verificados en servidor. | Evitar dependencia de instituciones reales; no usar estado del navegador como autoridad. | Simulador no demuestra interoperabilidad real; conciliación e idempotencia. | DA-04, DA-05 |
-| DEC-03 | A/P | DNIe, firma digital y QR antes de firmar; firma local y carga controlada como candidata. | Evitar firma visual sin validación y custodia de claves del usuario en servidor. | Prueba de concepto PD-07; PDF/A no obligatorio sin evidencia de compatibilidad. | DA-03, DA-07 |
+| DEC-03 | A | Aprobación simulada por botón «Firmar documento», con QR y leyenda en PDF ficticio. Sustituye DNIe obligatorio en la demo. | Un firmante asignado revisa u observa; servidor verifica pago, versión, integridad y devolución. | Evidencia SIMULADO, SHA-256 de bytes finales y publicación privada idempotente. Firma oficial y certificado de prueba quedan para una etapa futura. PoC y biblioteca pendientes. | DA-03, DA-07 |
 | DEC-04 | H | Azure Functions para OCR queda diferido. | El objetivo actual admite digitalización y verificación manual. | Se conserva RF-16 diferida; no eliminar código existente sin inventario. | DA-01, DA-09 |
-| DEC-05 | D/P | Catálogo registral independiente y prevención de duplicados. | No crear actas desde solicitudes ni fusionar por nombre. | Clave registral exacta y política de acceso pendientes PD-06. | DA-01, DA-07 |
+| DEC-05 | D/P | Catálogo registral independiente y prevención de duplicados. | No crear actas desde solicitudes ni fusionar por nombre. | Clave de demo tipo, número y año aprobada; acceso y aptitud detallados pendientes PD-06. | DA-01, DA-07 |
 | DEC-06 | A/D | Markdown, tablas, Mermaid y SDD con OpenSpec. | Versionar y revisar especificaciones junto al código. | Ejecutar validador real y renderizar diagramas antes de cierre. | DA-02, DA-09 |
-| DEC-07 | A/P | .NET 9, EF Core 9, SQL Server local y Azure SQL; topología de DbContext por definir. | Conservar tecnología aprobada y evitar migración prematura. | Riesgo de soporte/runtime; revisar antes de despliegue, PD-10. | DA-03, DA-09 |
-| DEC-08 | D/P | Propiedad de datos y contratos internos; M03 coordina atención. | Evitar entidades EF compartidas y modificaciones de tablas ajenas. | Revisar ciclos, consistencia transaccional y composición DI. | DA-03, DA-05 |
+| DEC-07 | A/P | .NET 9 y EF Core 9 solo para demo restringida; una BD física por entorno, SQL Server local/Azure SQL, dos contextos y sus historiales existentes. | Conservar tecnología aprobada y evitar migración prematura. | Riesgo de soporte/runtime; revisar antes de despliegue, PD-10. | DA-03, DA-09 |
+| DEC-08 | D/P | Propiedad de datos y contratos internos; M03 coordina atención. | Evitar entidades EF compartidas y modificaciones de tablas ajenas. | Conservar IdentityDbContext y AuditoriaDbContext. Confirmar destinos y composición DI, respetar propiedad de tablas. | DA-03, DA-05 |
 | DEC-09 | A/D/P | Identity y autorización por rol, recurso y estado; correo para registro y segundo paso. | Impedir acceso cruzado y escalamiento de rol. | Correo no equivale a factor resistente al phishing; política institucional PD-05. | DA-06 |
-| DEC-10 | D/P | Estados independientes, transacciones locales y reintentos durables. | Evitar sobrecupos, doble pago y doble devolución. | Definir guardas y mecanismo persistente; PD-01/02/03/04. | DA-05, DA-02 |
+| DEC-10 | D/P | Estados independientes, transacciones locales y reintentos durables. | Evitar sobrecupos, doble pago y doble devolución. | Reserva 15 min, máximo tres cupos, pago incierto conciliado, plazo 48 h, asignación por carga y devolución de uso único con cupo retenido hasta cobro. | DA-05, DA-02 |
 | DEC-11 | D/P | Almacenamiento privado local y Blob; versiones y hash. | Evitar PDF públicos y conservar originales. | SQL y archivos no comparten transacción; reconciliar fallos parciales. | DA-07 |
 | DEC-12 | D/P | Comunicaciones e IA por adaptadores, con fallback de orientación. | No bloquear trámites por falla de IA o aviso. | Correo de acceso es crítico; no omitir verificación; proveedor PD-05/08. | DA-04, DA-06, DA-08 |
 | DEC-13 | D/P | Auditoría y observabilidad por contratos mínimos. | Evidencia de decisiones sin registrar secretos. | Persistencia y retención pendientes; evitar ciclo con reportes de M08. | DA-02 |
@@ -99,18 +101,18 @@ flowchart TD
     V -- Si --> X[Publicar y habilitar descarga]
 ```
 
-M03 coordina el flujo, sin apropiarse de los estados financieros, registrales ni de certificación. El vencimiento no cancela automáticamente; el plazo de dos días calendario está aprobado, su interpretación como 48 horas sigue en PD-03. Este diagrama no reemplaza las transiciones de 16.
+M03 coordina sin apropiarse de los estados financieros, registrales ni de certificación. El plazo de 48 horas consecutivas se fija tras confirmar pago. Alertas a las 24 y 36 horas; vencimiento sin cancelación.
 
 ## 7. Pendientes y evidencia de aprobación
 
 | Pendiente | Decisiones afectadas | Acción antes de implementar |
 | --- | --- | --- |
-| PD-01 | DEC-08/10 | Aprobar selección, desempate, disponibilidad y reasignación. |
-| PD-02/03/04 | DEC-02/10 | Cerrar reserva, liberación de cupos, plazo, devolución y conciliación tardía. |
-| PD-05 | DEC-09/12 | Confirmar parámetros, proveedor, sesión y factor institucional. |
-| PD-06 | DEC-05/11 | Validar clave, restricciones registrales, formatos y aptitud. |
-| PD-07 | DEC-03/11 | Probar herramienta DNIe y validación del contenido/certificado. |
-| PD-08/09 | DEC-12/14/15 | Comprobar disponibilidad, costes, métricas y recuperación. |
-| PD-10 | DEC-01/07/08/13/15 | Inspeccionar código y migraciones; inventariar OpenSpec y validador. |
+| PD-01 | DEC-08/10 | Definir carga, desempate final, cadencia y reasignación. |
+| PD-02/03/04 | DEC-02/10 | Diseñar conciliación tardía, escalamiento, caducidad y reemisión del código. |
+| PD-05 | DEC-09/12 | Seleccionar proveedor y diseñar duración de confirmación, sesión y factor institucional. |
+| PD-06 | DEC-05/11 | Diseñar restricciones registrales, formatos, mantenimiento e indicadores de aptitud. |
+| PD-07 | DEC-03/11 | Probar aprobación simulada, biblioteca y licencia PDF/QR. |
+| PD-08/09 | DEC-12/14/15 | Comprobar proveedores, costes y medición de metas aprobadas. |
+| PD-10 | DEC-01/07/08/13/15 | Verificar destinos efectivos e historiales en copia aislada y diseñar transición. |
 
-Para decisiones futuras, registrar ID, estado, contexto, alternativas, consecuencias, referencias y evidencia. No sobrescribir un antecedente sin indicar sustitución. `21-validacion-del-analisis.md` conserva los hallazgos del análisis; VAL-01/02/03/04 requieren su propio commit de reconciliación. La arquitectura objetivo no constituye validación del código actual.
+Para decisiones futuras, registrar ID, estado, contexto, alternativas, consecuencias, referencias y evidencia. No sobrescribir un antecedente sin indicar sustitución. `21-validacion-del-analisis.md` conserva los hallazgos del análisis; VAL-01 a VAL-04 están reconciliados documentalmente. La arquitectura objetivo no constituye validación del código actual.

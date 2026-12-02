@@ -6,6 +6,8 @@
 
 ## 1. Fuentes y convención
 
+Los catálogos propietarios definen los IDs. Esta matriz establece los vínculos funcionales principales e inversos HU/RF y los CP; las referencias generales de `02` cubren REQ y pueden incluir RF/CU cuando corresponda. `07` agrega vínculos de calidad y CU por historia. `08` resume RF por caso. Aplican las [decisiones aprobadas](../preparacion-openspec/04-decisiones-aprobadas.md).
+
 | Identificador | Documento fuente |
 | --- | --- |
 | ACT | 01-actores.md |
@@ -36,7 +38,7 @@ Cada fila conserva el vínculo RF→REQ-RC/HU del catálogo 03. CU, UI, RN, PN y
 | RF-09 | M08 | REQ-RC-18 | HU-07, HU-22 | CU-05, CU-11 | RN-44 | PN-11 | UI-23 | PER-37 | CP-09 | Media |
 | RF-10 | M08 | REQ-RC-18, REQ-RC-10 | HU-07 | CU-05 | — | — | — | — | CP-10 | Diferida |
 | RF-11 | M01 | REQ-RC-01, REQ-RC-11 | HU-08, HU-13, HU-16 | CU-06, CU-09 | RN-17 | PN-02 | UI-06, UI-30 | PER-06, PER-08 | CP-11 | Alta |
-| RF-12 | M01 | REQ-RC-11 | HU-08, HU-17 | CU-06, CU-09 | RN-02, RN-16, RN-19, RN-34, RN-43 | PN-03, PN-09 | UI-24 | PER-40 | CP-12 | Alta |
+| RF-12 | M01 | REQ-RC-11 | HU-08, HU-17 | CU-01, CU-06, CU-09 | RN-02, RN-16, RN-19, RN-34, RN-43 | PN-03, PN-09 | UI-24 | PER-40 | CP-12 | Alta |
 | RF-13 | M08 | REQ-RC-10 | HU-08 | CU-06 | RN-40 | PN-11 | UI-27 | PER-43 | CP-13 | Alta |
 | RF-14 | M03 | REQ-RC-06, REQ-RC-09, REQ-RC-15 | HU-09, HU-10 | CU-03, CU-07 | RN-30 | PN-07 | UI-13, UI-17 | PER-15, PER-27 | CP-14 | Alta |
 | RF-15 | M06 | REQ-RC-09, REQ-RC-15 | HU-11, HU-22 | CU-07, CU-11 | RN-31, RN-41 | PN-07, PN-09, PN-11 | UI-12, UI-28 | PER-18 | CP-15 | Alta |
@@ -72,7 +74,7 @@ Actor según catálogo HU; relación con RF según tabla de trazabilidad de 03. 
 | HU-02 | ACT-01 | Seleccionar una partida y confirmar sus datos sin redactar solicitud. | RF-03 | CP-03 |
 | HU-03 | ACT-01 | Pagar cada partida mediante SAT simulado. | RF-04 | CP-04 |
 | HU-04 | ACT-02 | Revisar las solicitudes pagadas que me asignaron. | RF-05, RF-22 | CP-05, CP-22 |
-| HU-05 | ACT-03 | Revisar y firmar un PDF de prueba con DNIe y lector. | RF-06 | CP-06 |
+| HU-05 | ACT-03 | Revisar y aprobar PDF ficticio con «Firmar documento». | RF-06 | CP-06 |
 | HU-06 | ACT-01 | Descargar y volver a descargar mi PDF emitido. | RF-07 | CP-07 |
 | HU-07 | ACT-02, ACT-04 | Consultar indicadores operativos según mis permisos. | RF-08, RF-09, RF-10 | CP-08, CP-09, CP-10 |
 | HU-08 | ACT-04 | Gestionar cuentas institucionales, roles y revisar auditoría. | RF-11, RF-12, RF-13, RF-29 | CP-11, CP-12, CP-13, CP-29 |
@@ -155,10 +157,10 @@ Actor según catálogo HU; relación con RF según tabla de trazabilidad de 03. 
 
 | CU | Nombre | RF explícitos | UI (tabla 17) | CP |
 | --- | --- | --- | --- | --- |
-| CU-01 | Consultar y solicitar copia | RF-02, RF-03, RF-33 | UI-01, UI-02, UI-10 | CP-02, CP-03, CP-33 |
+| CU-01 | Consultar y solicitar copia | RF-02, RF-03, RF-12, RF-33 | UI-01, UI-02, UI-10 | CP-02, CP-03, CP-12, CP-33 |
 | CU-02 | Procesar pago de tasa | RF-04, RF-32 | UI-11 | CP-04, CP-32 |
 | CU-03 | Evaluar solicitud y duplicidad | RF-05, RF-14, RF-17 | UI-16, UI-17 | CP-05, CP-14, CP-17 |
-| CU-04 | Firmar y entregar copia | RF-06, RF-07, RF-31 | UI-14, UI-20, UI-21 | CP-06, CP-07, CP-31 |
+| CU-04 | Aprobar y entregar copia simulada | RF-06, RF-07, RF-31 | UI-14, UI-20, UI-21 | CP-06, CP-07, CP-31 |
 | CU-05 | Consultar reportes e indicadores | RF-08, RF-09, RF-10 | UI-23 | CP-08, CP-09, CP-10 |
 | CU-06 | Administrar acceso y auditoría | RF-11, RF-12, RF-13, RF-29 | UI-24, UI-27 | CP-11, CP-12, CP-13, CP-29 |
 | CU-07 | Gestionar subsanaciones y alertas | RF-14, RF-15, RF-23 | UI-13, UI-17, UI-28 | CP-14, CP-15, CP-23 |
@@ -185,36 +187,36 @@ Actor según catálogo HU; relación con RF según tabla de trazabilidad de 03. 
 | RN-05 | RF-04, RF-29, RF-32 | CP-04, CP-29, CP-32 | A/P (PD-02) |
 | RN-06 | RF-03, RF-04 | CP-03, CP-04 | A |
 | RN-07 | RF-21, RF-22 | CP-21, CP-22 | A |
-| RN-08 | RF-23 | CP-23 | A/P (PD-03) |
+| RN-08 | RF-23 | CP-23 | A (PD-03) |
 | RN-09 | RF-20 | CP-20 | P (PD-06) |
 | RN-10 | RF-24, RF-25, RF-26 | CP-24, CP-25, CP-26 | A |
 | RN-11 | RF-06, RF-07 | CP-06, CP-07 | A |
 | RN-12 | RF-01, RF-18, RF-19, RF-34 | CP-01, CP-18, CP-19, CP-34 | A |
 | RN-13 | RF-03, RF-07 | CP-03, CP-07 | P/D (PD-02) |
-| RN-14 | RF-03, RF-04 | CP-03, CP-04 | P (PD-02) |
+| RN-14 | RF-03, RF-04 | CP-03, CP-04 | A (PD-02) |
 | RN-15 | RF-01 | CP-01 | D |
 | RN-16 | RF-12, RF-33 | CP-12, CP-33 | D |
 | RN-17 | RF-11, RF-19 | CP-11, CP-19 | D |
 | RN-18 | RF-01, RF-34 | CP-01, CP-34 | D |
 | RN-19 | RF-02, RF-12 | CP-02, CP-12 | D |
-| RN-20 | RF-02, RF-17, RF-33 | CP-02, CP-17, CP-33 | D |
+| RN-20 | RF-02, RF-17, RF-33 | CP-02, CP-17, CP-33 | A (PD-06) |
 | RN-21 | RF-02, RF-03 | CP-02, CP-03 | D |
 | RN-22 | RF-20, RF-22 | CP-20, CP-22 | D |
-| RN-23 | RF-17 | CP-17 | D |
+| RN-23 | RF-17 | CP-17 | A (PD-06) |
 | RN-24 | RF-04, RF-32 | CP-04, CP-32 | D |
 | RN-25 | RF-04 | CP-04 | D |
 | RN-26 | RF-04, RF-32 | CP-04, CP-32 | D |
-| RN-27 | RF-03 | CP-03 | D/P |
+| RN-27 | RF-03 | CP-03 | A (PD-02) |
 | RN-28 | RF-21 | CP-21 | D |
-| RN-29 | RF-21, RF-29 | CP-21, CP-29 | P (PD-01) |
+| RN-29 | RF-21, RF-29 | CP-21, CP-29 | A (PD-01) |
 | RN-30 | RF-05, RF-14, RF-31 | CP-05, CP-14, CP-31 | D |
 | RN-31 | RF-15, RF-23 | CP-15, CP-23 | D |
-| RN-32 | RF-06, RF-07 | CP-06, CP-07 | D |
-| RN-33 | RF-06, RF-31 | CP-06, CP-31 | D |
-| RN-34 | RF-07, RF-12, RF-27 | CP-07, CP-12, CP-27 | D |
-| RN-35 | RF-07, RF-23 | CP-07, CP-23 | D |
+| RN-32 | RF-06, RF-07 | CP-06, CP-07 | A (PD-07) |
+| RN-33 | RF-06, RF-31 | CP-06, CP-31 | A (PD-07) |
+| RN-34 | RF-07, RF-12, RF-27 | CP-07, CP-12, CP-27 | A (PD-07) |
+| RN-35 | RF-07, RF-23 | CP-07, CP-23 | A (PD-07) |
 | RN-36 | RF-24, RF-25 | CP-24, CP-25 | D |
-| RN-37 | RF-24, RF-25, RF-26 | CP-24, CP-25, CP-26 | P (PD-04) |
+| RN-37 | RF-24, RF-25, RF-26 | CP-24, CP-25, CP-26 | A (PD-04) |
 | RN-38 | RF-26 | CP-26 | D |
 | RN-39 | RF-04, RF-06, RF-25 | CP-04, CP-06, CP-25 | D |
 | RN-40 | RF-13 | CP-13 | D |

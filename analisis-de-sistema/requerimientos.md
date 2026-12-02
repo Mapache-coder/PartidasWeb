@@ -13,7 +13,7 @@
 | Usuarios | Visitante, ciudadano, trabajador municipal, firmante autorizado, administrador y cajero SAT simulado. |
 | Archivo | Catálogo registral independiente de las solicitudes; escenario ficticio con 75 % digitalizado. La cobertura real del índice es desconocida. |
 | Operación documental | Localizar, escanear, cargar, verificar y reutilizar documentos de los tres tipos de acta. |
-| Integraciones | SAT y RENIEC simulados; correo para autenticación y recuperación; firma real de documentos ficticios mediante DNIe y lector; IA de Azure sujeta a disponibilidad. |
+| Integraciones | SAT y RENIEC simulados; correo para autenticación y recuperación; emisión simulada de documentos ficticios; IA de Azure sujeta a disponibilidad. |
 | Demostración | Datos ficticios, sin dinero real ni emisión oficial; desarrollo local y despliegue temporal en Azure. |
 | Interfaz | Minimalista, morado, modo claro y oscuro, adaptable a dispositivos móviles. |
 
@@ -38,23 +38,23 @@ Los ocho módulos constituyen límites de negocio dentro de un monolito modular 
 | --- | --- | --- | --- | --- |
 | REQ-RC-01 | Identidad | Registrar ciudadanos con DNI y fecha de emisión verificados contra RENIEC simulado, confirmar correo, autenticar con contraseña y segundo paso por correo, recuperar contraseña mediante enlace temporal. | Una cuenta sin correo confirmado no solicita partidas; las credenciales válidas no crean sesión completa hasta validar el segundo paso; el enlace de recuperación válido permite establecer una nueva contraseña y no puede reutilizarse. | RF-01, RF-11, HU-13, CU-01, SEG-12 |
 | REQ-RC-02 | Registro civil | Buscar gratuitamente la existencia de actas de los tres tipos, sin divulgar el documento ni información personal innecesaria. | Se distingue coincidencia indexada de ausencia de resultados; esta última bloquea solicitud y pago sin afirmar inexistencia física. | RF-02, RF-03, HU-01, HU-02 |
-| REQ-RC-03 | Registro civil | Digitalizar y cargar actas físicas de nacimiento, matrimonio y defunción; verificar calidad y correspondencia. | El documento conserva origen, operador, fecha, versión, formato y hash; un archivo no verificado no pasa directamente a firma. | ACT-02, RF-16, ALM-01, CU-08 |
+| REQ-RC-03 | Registro civil | Digitalizar y cargar actas físicas de nacimiento, matrimonio y defunción; verificar calidad y correspondencia. | El documento conserva origen, operador, fecha, versión, formato y hash; un archivo no verificado no pasa directamente a firma. | ACT-02, RF-20, ALM-01, CU-08 |
 | REQ-RC-04 | OCR | Diferido: OCR asistido con revisión humana. No es requisito obligatorio del MVP ni dependencia de Azure Functions. | La carga y atención funcionan sin OCR; si existe código heredado, no condiciona el flujo objetivo. | RF-16, HU-12, ALM-04 |
 | REQ-RC-05 | Registro civil | Prevenir duplicados exactos de registros y advertir coincidencias de titulares. | El índice único registral se aplica según clave de negocio validada; las coincidencias no exactas requieren revisión, sin fusión automática. | RF-17, RC-03, CU-03, CU-08, ERR-04, ERR-10 |
 | REQ-RC-06 | Trámites | Revisar solicitudes asignadas, aceptar, observar, corregir o determinar imposibilidad de emisión. | Cada decisión conserva motivo, actor, fecha y evidencia pertinente; una solicitud pagada sin solución inicia evaluación de devolución. | RF-05, RF-12, RF-14, CU-03 |
-| REQ-RC-07 | Certificación | Preparar PDF de prueba, revisar y firmar mediante DNIe y lector, validar firma e integridad. | Solo el firmante autorizado puede certificar; no se almacena PIN ni clave privada; se rechaza archivo firmado inválido o que no corresponda al preparado. | RF-06, ACT-07, EXT-03, CU-04 |
-| REQ-RC-08 | Entrega | Incorporar QR antes de firmar, entregar archivo íntegro y permitir verificación pública limitada. | El ciudadano autorizado descarga el PDF firmado sin modificaciones posteriores; el verificador solo recibe información mínima de autenticidad y estado. | RF-07, CU-04, SEG-11, AUD-18 |
+| REQ-RC-07 | Certificación | Revisar el PDF ficticio preparado y aprobar su emisión con «Firmar documento» en modo SIMULADO. | Firmante asignado, versión vigente, pago confirmado y ausencia de devolución incompatible. Una emisión privada marcada, con SHA-256 de bytes finales y evidencia de aprobación. | RF-06, RF-22, RF-31, CU-04 |
+| REQ-RC-08 | Entrega | Incorporar QR al PDF de prueba y permitir descarga privada y consulta pública mínima de la emisión. | El solicitante autorizado descarga el PDF íntegro. El QR muestra estado y modo de prueba, sin titular ni descarga pública. | RF-07, RF-23, RF-27, CU-04, CU-14, AUD-18 |
 | REQ-RC-09 | Comunicaciones | Mostrar notificaciones internas de estado, observaciones, entrega y devolución. | Las alertas quedan disponibles aunque el ciudadano no las consulte; el correo de identidad funciona de manera independiente. | RF-15, HU-11, CU-07 |
 | REQ-RC-10 | Administración | Auditar accesos, búsquedas, cambios, asignaciones, pagos, devoluciones, firma y descargas. | Cada evento conserva actor, fecha, recurso, acción, resultado y correlación, sin registrar secretos ni contenido personal innecesario. | RF-13, RNF-02, ALM-05 |
 | REQ-RC-11 | Identidad | Aplicar permisos por rol y recurso; permitir al administrador gestionar cuentas institucionales y disponibilidad. | Los roles no se asignan desde formularios ciudadanos; el administrador no adquiere automáticamente permisos de firma o caja. | RF-11, RF-12, CU-06 |
 | REQ-RC-12 | Trámites | Generar solicitud directa de una partida indexada, propia o de terceros permitidos, sin redactar solicitud formal. | Se registra solicitante, acta, fecha y confirmación previa al pago; se impide superar tres solicitudes activas totales por ciudadano, incluso ante peticiones concurrentes. | RF-03, HU-02, CU-01 |
 | REQ-RC-13 | Finanzas | Gestionar una orden y un pago SAT simulado por solicitud, con tarifa única inicial S/ 13.40. | El servidor calcula el importe, conserva su valor histórico, valida confirmación y evita procesar dos veces la misma transacción. No se permite seleccionar otra tarifa. | RF-04, CU-02, AUD-17 |
-| REQ-RC-14 | Trámites | Derivar automáticamente actas verificadas y aptas a preparación y firma; asignar las restantes a un trabajador. | Una partida física o no apta no omite la revisión; cada asignación queda registrada; la ausencia de personal no pierde la solicitud. | Nuevo; vincular RF y CU al actualizar |
-| REQ-RC-15 | Trámites | Mostrar seguimiento y controlar el plazo máximo de dos días calendario desde el pago confirmado. | Se registra fecha límite; el ciudadano consulta el estado; se alerta al personal ante riesgo de vencimiento. El vencimiento no elimina el trámite. | RF-03, RF-15, CU-07; ampliar |
-| REQ-RC-16 | Finanzas | Gestionar devolución simulada autorizada para trámites pagados sin solución, con código de barras de uso único. | El cajero verifica orden, beneficiario, importe y estado; dos intentos concurrentes no pueden registrar dos devoluciones. No se mueve dinero real. | Nuevo; vincular RF y CU al actualizar |
-| REQ-RC-17 | Asistencia | Ofrecer chatbot de orientación con información institucional controlada y proveedor Azure si está disponible. | Responde sobre tarifa, requisitos, plazos y navegación; no ejecuta pagos, aprobaciones ni firmas; no accede libremente al archivo registral. Existe respuesta de respaldo si falla la IA. | Nuevo; vincular RF y CU al actualizar |
-| REQ-RC-18 | Administración | Consultar indicadores de solicitudes, tiempos, pagos, devoluciones y digitalización; configurar tarifa y personal. | Los indicadores identifican periodo y cálculo; cambios de configuración quedan auditados; la tarifa anterior de un pago no cambia. | RF-08, RF-09, RF-10, CU-05 |
-| REQ-RC-19 | Presentación | Ofrecer interfaz minimalista morada con modo claro y oscuro y navegación por rol. | Los recorridos principales son legibles y utilizables en ambos temas y en escritorio y móvil; el cambio de tema no altera permisos. | DA-04, AC-05; ampliar |
+| REQ-RC-14 | Trámites | Derivar automáticamente actas verificadas y aptas a preparación y firma; asignar las restantes a un trabajador. | Una partida física o no apta no omite la revisión; cada asignación queda registrada; la ausencia de personal no pierde la solicitud. | RF-21, RF-22, CU-10 |
+| REQ-RC-15 | Trámites | Mostrar seguimiento y controlar el plazo máximo de 48 horas consecutivas desde el pago confirmado, con alertas a las 24 y 36 horas. | Se registra fecha límite; el ciudadano consulta el estado; se alerta al personal ante riesgo de vencimiento. El vencimiento no elimina el trámite. | RF-14, RF-15, RF-23, CU-11 |
+| REQ-RC-16 | Finanzas | Gestionar devolución simulada autorizada para trámites pagados sin solución, con código de barras de uso único. | El cajero verifica orden, beneficiario, importe y estado; dos intentos concurrentes no pueden registrar dos devoluciones. No se mueve dinero real. | RF-24, RF-25, RF-26, CU-12, CU-13 |
+| REQ-RC-17 | Asistencia | Ofrecer chatbot de orientación con información institucional controlada y proveedor Azure si está disponible. | Responde sobre tarifa, requisitos, plazos y navegación; no ejecuta pagos, aprobaciones ni firmas; no accede libremente al archivo registral. Existe respuesta de respaldo si falla la IA. | RF-28, CU-15 |
+| REQ-RC-18 | Administración | Consultar indicadores de solicitudes, tiempos, pagos, devoluciones y digitalización; gestionar personal y consultar tarifa inicial; su autoridad de cambio queda pendiente. | Los indicadores identifican periodo y cálculo; cambios de configuración quedan auditados; la tarifa anterior de un pago no cambia. | RF-08, RF-09, RF-10, CU-05 |
+| REQ-RC-19 | Presentación | Ofrecer interfaz minimalista morada con modo claro y oscuro y navegación por rol. | Los recorridos principales son legibles y utilizables en ambos temas y en escritorio y móvil; el cambio de tema no altera permisos. | RF-30, CU-17, DA-04, AC-05 |
 
 ## 4. Reglas generales de negocio
 
@@ -67,13 +67,13 @@ Los ocho módulos constituyen límites de negocio dentro de un monolito modular 
 | RN-05 | Tarifa única inicial S/ 13.40; importe histórico por pago. No hay selección de nacionalidad para calcularla. | Aprobada; configuración propuesta |
 | RN-06 | Confirmación de datos antes de pagar; solo el pago confirmado habilita atención. | Aprobada |
 | RN-07 | Asignación automática y ruta directa al firmante si el acta está digitalizada, verificada y apta. | Aprobada |
-| RN-08 | Plazo máximo de dos días calendario, con entrega posible el mismo día. | Aprobada; cálculo de 48 horas desde confirmación propuesto |
+| RN-08 | 48 horas consecutivas desde pago confirmado; fecha límite registrada una vez; alertas a las 24 y 36 horas. | Aprobada |
 | RN-09 | La digitalización se conserva para casos pendientes y correcciones aunque el archivo alcance el 100 %. | Recomendada |
 | RN-10 | Devolución en caja SAT simulada mediante código único no reutilizable cuando el caso pagado no pueda resolverse. | Aprobada |
-| RN-11 | Firma válida e integridad comprobada antes de liberar el PDF. | Aprobada |
+| RN-11 | Exigir aprobación simulada, integridad SHA-256 y recuperabilidad antes de entregar el PDF de prueba. | Aprobada |
 | RN-12 | Confirmación de correo, segunda verificación por correo y recuperación mediante correo. | Aprobada |
-| RN-13 | Evitar nueva solicitud activa del mismo ciudadano para la misma acta; permitir redescarga de emisión previa. | Recomendada |
-| RN-14 | Reservar cupo al iniciar pago y liberarlo al expirar o finalizar; impedir exceder el límite de forma transaccional. | Recomendada; duración pendiente |
+| RN-13 | La prohibición de duplicado activo para la misma acta sigue como propuesta; la redescarga autorizada no genera cobro. | Duplicado activo pendiente; redescarga aprobada |
+| RN-14 | Reservar por 15 minutos. Liberar al publicar, cerrar sin pago tras conciliación o completar el cobro simulado de devolución. | Aprobada |
 
 ## 5. Flujo general de atención
 
@@ -96,7 +96,7 @@ flowchart TD
     N --> O[Emitir orden autorizada]
     O --> P[Registrar uso único en caja simulada]
     J --> Q[Asignar firmante y revisar]
-    Q --> R[Firmar con DNIe]
+    Q --> R[Aprobar emisión simulada]
     R --> S{Firma e integridad válidas}
     S -->|No| T[Corregir o reintentar sin entregar]
     S -->|Sí| U[Notificar y habilitar descarga]
@@ -111,11 +111,11 @@ Los estados definitivos y transiciones autorizadas de solicitud, pago, documento
 | REQ-NF-01 | Seguridad y privacidad | HTTPS, Identity, autorización por rol y recurso, almacenamiento privado, límites de intentos, protección contra consultas masivas y archivos maliciosos; secretos fuera del repositorio. | Pruebas de accesos cruzados, credenciales, archivos, descargas y auditoría. | AC-01, RF-11, RF-12, RC-04 |
 | REQ-NF-02 | Rendimiento | Conservar como objetivo preliminar p95 inferior a 2 s en consultas y operaciones web internas bajo carga acordada; medir por separado firma, correo, IA y cargas. | Informe con volumen, concurrencia, ambiente y resultados; umbrales de carga pendientes. | AC-02, RNF-01, AUD-21 |
 | REQ-NF-03 | Disponibilidad y recuperación | Preservar estados y documentos ante fallos transitorios; recuperar datos de prueba sin duplicar operaciones. | Prueba de restauración e integridad y reintentos idempotentes. | AC-03, RNF-03, RCV-01 |
-| REQ-NF-04 | Mantenibilidad | MVC tradicional con servicios, interfaces, adaptadores y documentación trazable; sin dependencias distribuidas obligatorias. | Revisión de código, compilación, pruebas y diagramas actualizados. | AC-04, RNF-04, DA-03 |
+| REQ-NF-04 | Mantenibilidad | Monolito modular con ASP.NET Core MVC en un único proyecto web, con servicios, contratos internos, adaptadores y documentación trazable. | Revisión de código, compilación, pruebas y diagramas actualizados. | AC-04, RNF-04, DA-03 |
 | REQ-NF-05 | Usabilidad y accesibilidad | Navegación clara, teclado, etiquetas, foco visible, contraste y diseño adaptable en ambos temas; objetivo WCAG 2.2 AA sujeto a comprobación. | Pruebas de recorridos por rol y dispositivo. | AC-05, RNF-05, DA-04, AUD-21 |
-| REQ-NF-06 | Integridad y concurrencia | Evitar exceder cupos, duplicar pagos, asignaciones o devoluciones; conservar versiones y hash documental. | Pruebas de concurrencia y manipulación de PDF. | Nuevo |
-| REQ-NF-07 | Despliegue y costes | Ejecutar localmente y en Azure con datos ficticios, proveedores simulados habilitados solo en ambiente de demostración y control de consumo. | Prueba integral en nube, inventario de recursos y retirada posterior. | Nuevo |
-| REQ-NF-08 | Pruebas y observabilidad | Registrar fallos y correlación sin secretos; automatizar casos críticos con el proyecto de pruebas existente. | Resultados de pruebas unitarias, integración y recorridos completos. | Nuevo |
+| REQ-NF-06 | Integridad y concurrencia | Evitar exceder cupos, duplicar pagos, asignaciones o devoluciones; conservar versiones y hash documental. | Pruebas de concurrencia y manipulación de PDF. | RNF-06, RNF-07 |
+| REQ-NF-07 | Despliegue y costes | Ejecutar localmente y en Azure con datos ficticios, proveedores simulados habilitados solo en ambiente de demostración y control de consumo. | Prueba integral en nube, inventario de recursos y retirada posterior. | RNF-03, RNF-09, RNF-11 |
+| REQ-NF-08 | Pruebas y observabilidad | Registrar fallos y correlación sin secretos; automatizar casos críticos con el proyecto de pruebas existente. | Resultados de pruebas unitarias, integración y recorridos completos. | RNF-02, RNF-10 |
 
 ## 7. Integraciones externas
 
@@ -123,7 +123,7 @@ Los estados definitivos y transiciones autorizadas de solicitud, pago, documento
 | --- | --- | --- | --- |
 | INT-RC-01 | SAT | Adaptador simulado de órdenes, confirmaciones y devoluciones. | Idempotencia, importes del servidor, correlación y auditoría. |
 | INT-RC-02 | RENIEC | Verificar DNI y fecha de emisión mediante datos ficticios. | Resultado no concluyente no verifica identidad; no consultar servicios reales. |
-| INT-RC-03 | Firma digital | Prueba real local con DNIe, lector y software compatible; intercambio controlado de PDF con la web. | Validar certificado, integridad y correspondencia; PIN y clave privada permanecen bajo control del firmante. |
+| INT-RC-03 | Aprobación simulada interna | Proveedor M05 habilitado en servidor para demo. | Comprobar versión, asignación, pago, devolución e integridad. ACT-07 queda fuera del recorrido obligatorio. |
 | INT-RC-04 | Correo | Confirmación, segundo paso y recuperación; proveedor de prueba local y proveedor autorizado para Azure. | Tokens temporales, uso único, límites de intentos y respuesta genérica para evitar enumeración de cuentas. |
 | INT-RC-05 | Almacenamiento | Archivos privados locales y Azure Blob Storage. | Autorización, hash, versiones y referencias en SQL. |
 | INT-RC-06 | IA | Microsoft Foundry, modelo por seleccionar; respaldo sin IA. | Base de conocimiento controlada, permisos del usuario y minimización de datos. |
@@ -135,20 +135,20 @@ Monolito modular con ASP.NET Core MVC en un único proyecto web, .NET 9, C#, Raz
 
 ## 9. Decisiones pendientes y recomendaciones
 
-| ID | Punto | Propuesta para revisión |
-| --- | --- | --- |
-| PD-01 | Asignación | Menor carga entre personal disponible; prioridad por fecha límite; desempate por última asignación. |
-| PD-02 | Cupos y órdenes | Reserva de cupo por 15 minutos; definir estados terminales y conciliación de pagos tardíos. |
-| PD-03 | Plazo | 48 horas consecutivas desde confirmación, visualizadas en hora peruana; definir alertas. |
-| PD-04 | Devoluciones | Aprobación separada de caja; Code 128 con identificador opaco; verificar identidad al cobrar. |
-| PD-05 | Correo | Código de seis dígitos con vigencia de 5 minutos; enlace de recuperación de 30 minutos; validar proveedor y límites. |
-| PD-06 | Archivo | Definir clave registral única, campos de búsqueda, cobertura del índice, versiones y restricciones de acceso. |
-| PD-07 | Firma | Validar software, certificado, formato PDF y mecanismo de carga/validación antes de comprometer PDF/A u otra variante. |
-| PD-08 | IA y Azure | Seleccionar modelo, región, cuota, proveedor de correo y presupuesto de demostración. |
-| PD-09 | Calidad | Definir volúmenes de carga, objetivos de recuperación y datos ficticios consistentes. |
-| PD-10 | Código heredado | Revisar migraciones, roles actuales, servicios y dependencias antes de decidir refactorización. Precisar carpetas, contratos y estrategia DbContext sin alterar aún el código. |
+La [aprobación del alcance](../preparacion-openspec/04-decisiones-aprobadas.md) fija los parámetros objetivo. Los siguientes detalles requieren diseño antes de implementar.
 
-Las propuestas no son obligaciones aprobadas hasta su consolidación en los archivos especializados.
+| Decisión | Pendiente residual |
+| --- | --- |
+| PD-01 | Definición de carga por etapa, último desempate, cadencia y condiciones de reasignación. |
+| PD-02 | Pago tardío y reserva incierta, duplicado activo y autoridad tarifaria. |
+| PD-03 | Diseño de alertas, escalamiento, calendario de ejecución y tratamiento de casos no emitibles. |
+| PD-04 | Caducidad, anulación, reemisión y recuperación del código. |
+| PD-05 | Vigencia de confirmación, inactividad, límites acumulados y factor institucional adicional. |
+| PD-06 | Distribución por tipo, cantidad de actas aptas, restricciones de terceros, permisos de mantenimiento y criterio de aptitud. |
+| PD-07 | Biblioteca PDF/QR, licencia, nombres técnicos y prueba de concepto. |
+| PD-08 | Proveedor autorizado de correo, modelo IA, cuotas, región, plan Azure y presupuesto. |
+| PD-09 | Mezcla, duración y método de medición; umbrales adicionales de fallos y disponibilidad. |
+| PD-10 | Nombres físicos, estrategia de migración y destino efectivo. |
 
 ## 10. Fuera del alcance actual
 
@@ -164,4 +164,4 @@ Tarifas internacionales (sin pantallas, lógica ni opciones de tarifa), integrac
 | Revisar | Comprobar coherencia con README y decisiones aprobadas, sin inventar reglas. | Conflictos identificados y resueltos o marcados pendientes. |
 | Aceptar | Revisar diff, ejecutar validador documental compatible y, en fase de código, compilación y pruebas. | Evidencia registrada antes de archivar el cambio. |
 
-**Nota de transición:** la documentación anterior y el validador pueden seguir exigiendo OCR, Redis o referencias desactualizadas. No alterar código ni scripts para ocultar errores durante esta etapa. Se actualizarán sus reglas cuando el conjunto documental esté reconciliado. El README actualizado y este documento definen el alcance objetivo; los detalles deberán consolidarse en los archivos especializados. No se ha ejecutado el validador del repositorio.
+**Nota de transición:** OpenSpec conserva la línea base heredada. El validador revisa documentación, identificadores y trazabilidad. Las capacidades implementadas requieren evidencia posterior.

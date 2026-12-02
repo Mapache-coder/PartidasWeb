@@ -7,7 +7,7 @@
 ## 1. Principios
 
 - Cada propietario valida y modifica sus datos; M03 coordina el flujo. DTO inmutables y referencias explícitas, no entidades rastreadas, IQueryable, contexto EF ni navegación de persistencia cruzando fronteras. Los controladores no hacen coordinación transaccional compleja.
-- Los contratos no dependen de URL, SDK ni proveedor. SAT y RENIEC funcionan mediante adaptadores simulados internos, no conexión real. Correo y proveedor IA son externos opcionales según diseño; correo debe estar disponible para recorridos de identidad, IA tiene fallback. Firma local se realiza en equipo del firmante.
+- Los contratos no dependen de URL, SDK ni proveedor. SAT y RENIEC funcionan mediante adaptadores simulados internos, no conexión real. Correo transaccional es obligatorio para identidad, con Mailpit local y proveedor autorizado en Azure. La IA externa es opcional y dispone de FAQ. La aprobación simulada se ejecuta en M05.
 - La autorización del actor se obtiene del contexto autenticado y se revalida en propietario; no confiar en usuario, rol, importe, estado o identificador enviados por navegador. El servidor calcula y valida resultados.
 - No devolver documentos ni datos personales completos salvo operación específicamente autorizada. Correlación para diagnóstico, clave idempotente para comandos repetibles, token de concurrencia para mutaciones y resultado explícito. No son equivalentes.
 
@@ -48,7 +48,7 @@ Los nombres de propiedades son candidatos. Los DTO internos pueden usar PascalCa
 | CT-15 | M04 IRefundService | M03 / autorizador | PagoId, motivo, evidencia, beneficiario | Evaluación/orden autorizada solo tras guardas; código opaco al beneficiario. | RF-24, RF-25 |
 | CT-16 | M04 IRefundService | Cajero MVC | Código opaco, verificación beneficiario, clave | Cobro único simulado o denegación, comprobante. | RF-26 |
 | CT-17 | M05 ICertificationService | M03 | ExpedienteId, original vigente, evidencia pago | Preparado versionado con QR, ref y hash; no publicación. | RF-06, RF-22 |
-| CT-18 | M05 ICertificationService | Firmante MVC / M03 | CertificacionId, intento firmado u observación, versión | Resultado validado/observado, publicación tras guardas y archivo. | RF-06, RF-07, RF-31 |
+| CT-18 | M05 ICertificationService | Firmante MVC / M03 | CertificacionId, versión, operación aprobar u observar, clave de idempotencia | Resultado SIMULADO, observado o fallo. Guarda de asignación, pago y devolución; publicación única tras verificar archivo. | RF-06, RF-07, RF-31 |
 | CT-19 | M05 IEmissionQuery | MVC | EmisionId o código QR, actor si privado | Descarga autorizada o respuesta pública mínima; QR no valida cualquier copia. | RF-07, RF-27 |
 | CT-20 | M06 INotificationService | M01–M05 / M08 | Destinatario, evento, plantilla, recurso | Aviso persistido y deduplicado; entrega asíncrona independiente. | RF-15, RF-34 |
 | CT-21 | M06 IEmailService | M01 / M06 | Destinatario confirmado, propósito, referencia a desafío | Resultado del envío, no de autenticación; no log de contenido sensible. | RF-18, RF-19, RF-34 |
@@ -72,7 +72,7 @@ RF-30 es transversal de presentación, no requiere contrato de datos nuevo. RF-1
 | AssignmentResult | AsignacionId, ExpedienteId, Etapa, ResponsableId?, Estado ASG, Version | Cola si no hay elegible; activo único por etapa. |
 | OriginalVersionRef | ActaId, OriginalId, Version, Estado ORI, Hash, RefArchivo | Referencia interna no secreta, vigencia y aptitud verificadas. |
 | PreparedPdfRef | CertificacionId, ExpedienteId, OriginalId, Version, RefPreparado, HashPreparado, CodigoQr | QR antes de firmar, documento de prueba, no PIN ni clave. |
-| SignatureValidationResult | IntentoFirmaId, CertificacionId, Resultado, HashFirmado, HuellaCertificado?, FechaValidacionUtc, MotivoSeguro | Verificación criptográfica, integridad, correspondencia y autorización; hashes preparado/final distintos son normales. |
+| SignatureValidationResult | IntentoFirmaId, CertificacionId, Modo, Resultado, FirmanteId, Version, HashFinal, FechaUtc, CorrelacionId, MotivoSeguro | Nombre candidato conservado. En SIMULADO representa aprobación e integridad de bytes, sin resultado criptográfico. |
 | RefundOrderResult | DevolucionId, PagoId, Estado DEV, Importe, CodigoOpaco solo autorizado, ExpiraUtc? | Código no lleva DNI ni monto como autoridad; derecho único, no revelar código en auditoría. |
 | RefundReceipt | CobroId, DevolucionId, Importe, FechaUtc, Resultado | Una transacción simulada; no dinero real; documento marcado prueba. |
 | PublicVerificationResult | EstadoPublico, FechaEmision?, DatosMinimosAprobados, MensajeAlcance | Sin PDF, datos personales completos ni confirmación de copia arbitraria; PD-06. |
@@ -122,10 +122,12 @@ El diagrama muestra coordinación lógica: en implementación M03 orquesta la un
 | IReniecProvider | DNI/fecha de emisión ficticios → coincide/no coincide/no disponible | Datos sintéticos; no acredita identidad real; no guardar respuesta innecesaria. |
 | IEmailProvider | Propósito, destinatario, contenido mínimo generado seguro → aceptado/fallido/pendiente | Configuración secreta fuera de SQL de negocio; mensajes de autenticación no se guardan ni registran en claro; reenvío controlado. |
 | IAiProvider | Pregunta minimizada, fragmentos autorizados y versión → orientación o error | Sin acceso a BD registral, documentos o acciones privilegiadas; fallback local. |
-| ISignatureValidator | Referencia a preparado y firmado, firmante autorizado y política → resultado verificable | Herramienta DNIe local; no PIN/clave en servidor; validar firma, certificado y correspondencia; prueba de concepto PD-07. |
+| ISignatureValidator | Contrato candidato interno para comprobar versión, autorización e integridad de la aprobación | Modo SIMULADO seleccionado por servidor. Un proveedor oficial requerirá otro contrato o versión, sin fallback silencioso. |
 | IPrivateDocumentStore | Operación y referencia versionada → bytes/metadatos o error | Local/Blob privado; sin URL pública permanente, controles de archivo y hash; no transacción distribuida obligatoria. |
 
 ## 6. Coordinación de efectos entre módulos
+
+Reservar cupo 15 minutos y contar máximo tres activas incluidas las reservas vigentes. Pago incierto requiere conciliación antes del cierre. Publicación durable, cierre sin pago conciliado o cobro simulado completado liberan el cupo. Una anulación sin cobro lo conserva. Registrar 48 h desde pago confirmado y alertas a 24/36 h.
 
 | Evento lógico | Productor | Consumidor | Garantía |
 | --- | --- | --- | --- |
@@ -162,7 +164,7 @@ No cambiar significado de estado al actualizar versión del contrato; mapear có
 | CT-P01 | M03 consulta acta y crea orden solo por contratos | Sin acceso a persistencia M02/M04 desde coordinador. |
 | CT-P02 | Pago confirmado repetido y pago incierto | Un efecto; consulta misma orden; CP-04, ET-02/03. |
 | CT-P03 | Acceso ajeno y asignación inválida | Denegado por propietario; RF-12, RF-21. |
-| CT-P04 | Firma no correspondiente o versión obsoleta | Sin emisión; ET-08/09. |
+| CT-P04 | Aprobación ajena, PDF incoherente o versión obsoleta | Sin emisión; ET-08/09. |
 | CT-P05 | Emisión/devolución concurrente y doble cobro | Un resultado compatible; ET-10/11. |
 | CT-P06 | Falla correo de autenticación y notificación de negocio | Sin bypass; negocio ya confirmado permanece. ET-14/15. |
 | CT-P07 | Proveedor IA no disponible | Fallback sin interrumpir trámite. RF-28. |

@@ -8,7 +8,7 @@
 
 - Monolito modular con ASP.NET Core MVC en un proyecto web. Identidad y acceso administra cuentas y autorización; cada módulo verifica permisos de negocio sobre sus recursos. Comunicaciones entrega correo, pero no decide autenticación.
 - Usar ASP.NET Core Identity para contraseñas, tokens y sesiones; no implementar algoritmos criptográficos propios. HTTPS, cookies Secure/HttpOnly y SameSite apropiado, protección CSRF en operaciones que cambian estado, validación en servidor y codificación de salida.
-- Solo datos registrales y pagos ficticios; RENIEC y SAT simulados incluso en Azure demo. Correo de prueba controlado o proveedor autorizado. DNIe real solo para firmar documentos ficticios sin valor oficial; no conservar PIN ni claves privadas.
+- Usar solo datos ficticios, SAT y RENIEC simulados, Mailpit local y correo autorizado en Azure. La aprobación de emisión en la demo es interna y simulada.
 - Denegar por defecto, minimizar datos visibles y registrar las acciones relevantes sin secretos. El rol administrativo no implica permiso para firmar, cobrar devoluciones ni consultar indiscriminadamente documentos civiles.
 
 ## 2. Catálogo de controles
@@ -31,7 +31,7 @@
 | SEG-14 | Segundo paso ciudadano | Validar código temporal enviado al correo confirmado después de contraseña y antes de sesión completa. | Desafío, resultado y consumo sin código. |
 | SEG-15 | Consulta pública | Búsqueda de existencia y verificación de emisión con datos mínimos; limitar abuso. | Consulta minimizada y bloqueos. |
 | SEG-16 | Archivos privados | Autorizar carga, lectura, descarga y cada versión; inspeccionar archivo y límites. | Referencia, hash, versión, resultado. |
-| SEG-17 | Firma digital | Verificar firmante autorizado y correspondencia del PDF firmado con documento preparado; validar certificado e integridad. | Resultado de validación, versión y hash final. |
+| SEG-17 | Aprobación simulada | POST autenticado con antifalsificación; verificar rol, recurso, asignación, versión vigente, pago confirmado y ausencia de devolución incompatible. | Registrar modo, actor interno, fecha, versión, resultado, correlación y hash de bytes finales. |
 | SEG-18 | Consistencia financiera | Validar importe histórico y estado en servidor; idempotencia, cupos y consumo atómico de devolución. | Operación, transición y resultado. |
 | SEG-19 | Integraciones y secretos | Configuración por ambiente, credenciales fuera de Git y navegador; contratos de acceso mínimo. | Resultado técnico y configuración no secreta versionada. |
 | SEG-20 | Asistente IA | No enviar datos civiles innecesarios, secretos ni documentos; impedir acciones privilegiadas y acceso cruzado. | Resultado y versión de conocimiento sin texto sensible. |
@@ -48,7 +48,7 @@ Las políticas exactas se consolidarán en el documento 18. ACT-08 y ACT-09 son 
 | Pagar, subsanar y seguir | ACT-01 | Solicitud vinculada a su propia cuenta y estado compatible. | Importe S/ 13.40 inicial, estado, comprobante y acciones permitidas; no editar tarifa ni estado directamente. |
 | Descargar emisión o constancia | ACT-01 | Solicitud propia; emisión válida o constancia habilitada. | Archivo autorizado; descarga auditada; no cobrar por nueva descarga de la misma emisión. |
 | Evaluar, escanear y observar | ACT-02 | Solicitud asignada y etapa vigente, o permiso explícito de mantenimiento de catálogo. | Consultar fuente, cargar versión y revisar; no firmar ni cobrar. |
-| Firmar o devolver a corrección | ACT-03 | Asignación vigente, pago confirmado, documento preparado y versión identificada. | Revisar, firmar localmente, cargar resultado o registrar observación. |
+| Firmar o devolver a corrección | ACT-03 | Asignación vigente, pago confirmado, documento preparado y versión identificada. | Revisar, observar o aprobar mediante botón con guardas de asignación, versión y devolución. |
 | Proponer devolución | ACT-02; ACT-03 deriva incidencia | Trámite asignado con problema no solucionable. | Registrar motivo y evidencia; no autorizar ni cobrar por ese solo permiso. |
 | Autorizar devolución | ACT-04 (propuesta PD-04) | Solicitud pagada, motivo válido y sin devolución previa ni emisión incompatible. | Autorizar orden por importe efectivamente pagado; no registrar cobro como administrador. |
 | Cobrar devolución simulada | ACT-10 | Orden autorizada, no usada, identidad del beneficiario verificada. | Consultar mínimo necesario y consumir orden atómicamente; sin dinero real. |
@@ -103,7 +103,7 @@ Para personal institucional, aprovisionamiento administrativo y cuentas individu
 ## 6. Recuperación de contraseña
 
 1. Desde «¿Olvidaste tu contraseña?», recibir correo normalizado. Responder de manera uniforme exista o no cuenta; limitar solicitudes y evitar diferencias observables innecesarias.
-2. Si la cuenta es elegible y el correo está confirmado, generar token de restablecimiento de Identity con vigencia definida y enviar enlace mediante proveedor autorizado.
+2. Si la cuenta es elegible y el correo está confirmado, generar token de restablecimiento de Identity con vigencia de 30 minutos y enviar enlace mediante proveedor autorizado.
 3. Validar cuenta, propósito, vigencia y uso único al presentar enlace. No iniciar sesión automáticamente. Solicitar nueva contraseña y confirmación; aplicar política de contraseñas.
 4. Al completar, invalidar token y sesiones anteriores mediante actualización de seguridad y mecanismo de revocación comprobado. Notificar cambio al correo confirmado sin exponer contraseña ni token.
 5. Si falla la entrega, no modificar la contraseña. Si el enlace expiró o fue consumido, permitir solicitar otro. Si el ciudadano perdió acceso al correo, derivar a procedimiento de recuperación de identidad pendiente; no omitir controles ni cambiar correo por datos de DNI solamente.
@@ -121,7 +121,7 @@ flowchart TD
     H --> I[Nuevo inicio de sesion]
 ```
 
-## 7. Parámetros pendientes de aprobación (PD-05)
+## 7. Parámetros aprobados y pendientes (PD-05)
 
 | Parámetro | Propuesta inicial | Observación |
 | --- | --- | --- |
@@ -134,13 +134,13 @@ flowchart TD
 | Sesión | 30 minutos de inactividad para personal, 60 para ciudadano | Propuesta nueva; definir duración absoluta y revocación. |
 | Proveedor | Mailpit local; correo autorizado en Azure | Evaluar ACS Email o SMTP autorizado; no exponer bandeja de captura en internet. |
 
-Estos valores no son decisiones aprobadas. No convertirlos en requisitos rígidos ni usar la configuración por defecto de Identity como prueba de que se cumplen.
+OTP, recuperación, contraseña mínima y perfiles de correo están aprobados. Las 24 horas de confirmación, inactividad, límites acumulados y factor institucional adicional siguen pendientes. Verificar Identity antes de afirmar cumplimiento.
 
 ## 8. Protección transversal y ciclo de cuenta
 
 - Consultas EF Core parametrizadas, validación de entrada, view models limitados para evitar asignación masiva, protección XSS/CSRF y validación de redirecciones locales. Autorización en cada controlador y servicio de negocio relevante.
 - Cargas: aceptar solo formatos y límites aprobados PD-06/PD-07; verificar contenido, no confiar en extensión, nombre ni MIME declarados. Almacenar fuera de `wwwroot` o Blob privado; nombres internos opacos, cuarentena/rechazo y control de acceso. Descarga autorizada en servidor, sin URL permanente pública.
-- Firma: incorporar QR antes de firmar; no editar PDF firmado; validar integridad, correspondencia con preparación, certificado y firmante. Si falla, no emitir. El lector permanece en el equipo del firmante; nunca recibir PIN en el servidor.
+- Emisión: incorporar QR y leyenda antes de publicar. Verificar recuperabilidad e integridad SHA-256, sin indicadores de firma criptográfica ni datos de titulares en el QR.
 - Pagos/devoluciones: comprobar actor, importe, referencia y estado; transacciones e idempotencia. El código de barras identifica una orden, no autentica al beneficiario ni autoriza por sí solo. El QR no es firma criptográfica.
 - Desactivar cuentas y retirar roles mediante operación administrativa auditada; conservar relaciones históricas. Rehabilitación y cambio de correo requieren procedimiento controlado (PD-05/AUD-16); validar nuevo canal y notificar al anterior cuando proceda.
 - Proteger claves de ASP.NET Core Data Protection y configuración por ambiente; planificar persistencia y rotación en Azure. No registrar cookies, códigos, enlaces con tokens, claves API, DNI completos, PIN, PDF o cuerpos de correo en telemetría.
@@ -166,4 +166,4 @@ Estos valores no son decisiones aprobadas. No convertirlos en requisitos rígido
 
 ## 10. Trazabilidad y decisiones
 
-PD-01 a PD-04 afectan asignaciones, cupos, plazos y devolución; PD-05/PD-08, correo y sesiones; PD-06/PD-07, visibilidad, archivos y firma; PD-10, roles físicos y adaptación del código. AUD-13, AUD-16, AUD-18 y AUD-20 conservan decisiones relacionadas. No se ha revisado el código actual ni confirmado entrega real de correo. La revisión previa consignada en el documento original identificaba recuperación incompleta; verificar nuevamente antes de refactorizar.
+La auditoría estática documenta brechas de autorización, correo y verificación pública. Aplicar los parámetros aprobados y conservar como pendientes las pruebas de identidad, revocación y permisos por recurso. AUD-13, AUD-16, AUD-18 y AUD-20.

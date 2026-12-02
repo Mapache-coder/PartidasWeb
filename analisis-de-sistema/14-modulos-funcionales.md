@@ -6,6 +6,8 @@
 
 ## 1. Principios de modularidad
 
+Dos contextos existentes, `IdentityDbContext` y `AuditoriaDbContext`, comparten una BD física por entorno e historiales separados. M03 conserva cupo y plazo; M04 conserva pago y devolución; M05 controla publicación idempotente `SIMULADO`; M06 notifica después de confirmar el estado. Aplican las [decisiones aprobadas](../preparacion-openspec/04-decisiones-aprobadas.md).
+
 - Un monolito modular con ASP.NET Core MVC .NET 9, un proyecto web `PartidasWeb`, un proceso de aplicación y un despliegue. `PartidasWeb.Tests` permanece separado como proyecto de pruebas, no como servicio.
 - Los ocho módulos representan capacidades de negocio, no perfiles de usuario, carpetas técnicas o servicios desplegables independientemente.
 - MVC Areas organiza la presentación por rol; los controladores consumen contratos de aplicación, no acceden a entidades persistentes de otros módulos.
@@ -93,27 +95,27 @@
 | Entrada | Identificador de solicitud/cupo válido, resultado SAT simulado, solicitud motivada de devolución y autorización. |
 | Salida | Referencia y estado del pago, importe histórico, constancia, resultado de devolución. |
 | Contratos candidatos | `IPaymentService`, `IPaymentStatusQuery`, `ITariffQuery`, `IRefundService`, `ISatProvider`. |
-| Vistas | Confirmación de importe, pasarela de prueba, comprobante, devolución, caja simulada y tarifa administrativa. |
+| Vistas | Confirmación de importe, pasarela de prueba, comprobante, devolución, caja simulada y consulta de tarifa inicial. |
 | Límites | No activa trámites directamente en tablas M03; notifica resultado confirmado por contrato; no modifica documentos ni concede permisos. No dinero real. |
 | Reglas y errores | RN-03, RN-05, RN-06, RN-10, RN-24 a RN-26, RN-36 a RN-39; ERR-17, ERR-21. |
 | Aceptación | Tarifa inicial S/ 13.40; confirmar dos veces no duplica; una devolución solo se registra una vez. |
 
 ### M05. Certificación y entrega
 
-**Responsabilidad:** preparar copia de prueba desde versión original aprobada, revisar, firmar, validar, emitir y entregar sin modificar el PDF firmado.
+**Responsabilidad:** preparar PDF ficticio desde original verificado, gestionar revisión y aprobación simulada, comprobar integridad, publicar y entregar bytes inmutables.
 
 | Elemento | Definición |
 | --- | --- |
 | Actores | ACT-03, ACT-07, ACT-01, ACT-08, ACT-09, ACT-02 para corrección autorizada. |
-| Funciones | Preparar PDF y QR, revisar, observar, intercambiar PDF con herramienta local, validar certificado y correspondencia, habilitar emisión, descargar, verificar código. |
-| Datos propios | Versión preparada, emisión, versión firmada, hash, evidencia de validación, código público, descargas. |
-| Entrada | Solicitud pagada apta, referencia a original verificado, autorización del firmante, archivo firmado. |
+| Funciones | Preparar PDF y QR, revisar, observar, aprobar por botón mediante proveedor simulado interno, validar versión, integridad y recuperabilidad, habilitar emisión, descargar, verificar código. |
+| Datos propios | Versión preparada y emitida, evidencia SIMULADO, SHA-256, código público, descargas. |
+| Entrada | Solicitud pagada apta, referencia a original verificado, asignación vigente del firmante. |
 | Salida | Observación, resultado de firma, emisión válida o fallida, descarga autorizada, información pública mínima. |
 | Contratos candidatos | `ICertificationService`, `ISignatureValidator`, `IIssuanceQuery`, `IDeliveryService`. |
-| Vistas | Bandeja de firma, visor PDF, carga firmada, observaciones, descarga y verificación pública. |
+| Vistas | Bandeja de firma, visor PDF, botón de aprobación, observaciones, descarga y verificación pública. |
 | Límites | No controla precio ni reemplaza original registral; no recibe PIN ni clave privada; QR no expone PDF. No afirmar validez oficial de la demo. |
 | Reglas y errores | RN-11, RN-30, RN-32 a RN-35, RN-39; SEG-16, SEG-17; ERR-19, ERR-20, ERR-24. |
-| Aceptación | Firma inválida o no correspondiente no se entrega; redescarga no genera pago; código público no da acceso a PDF privado. |
+| Aceptación | Una aprobación incoherente, obsoleta o con PDF irrecuperable bloquea la entrega; redescarga no genera pago; código público no da acceso a PDF privado. |
 
 ### M06. Comunicaciones
 

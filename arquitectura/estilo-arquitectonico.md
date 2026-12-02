@@ -169,6 +169,8 @@ No exigir MediatR, CQRS, event sourcing, repositorio genérico o Clean Architect
 
 ## 6. Consistencia y persistencia
 
+Conservar `IdentityDbContext` y `AuditoriaDbContext` y sus historiales sobre una sola BD física por entorno. Ambos leen `ConnectionStrings:DefaultConnection` en ejecución. Los límites de módulo se aplican por propiedad de datos y contrato. El proveedor interno `SIMULADO` queda en M05. La forma física y la transición siguen pendientes PD-10.
+
 La base física puede ser una sola SQL Server/Azure SQL. La propiedad lógica es independiente del número de `DbContext`. Un contexto común puede ser viable al inicio si se controla el acceso por módulo; múltiples contextos son alternativa para reforzar límites, con mayor coste de migraciones y coordinación. No se decide aún la topología ni se renombran los contextos heredados.
 
 | Invariante | Mecanismo candidato | Verificación |
@@ -181,7 +183,7 @@ La base física puede ser una sola SQL Server/Azure SQL. La propiedad lógica es
 | Uso único de devolución | Actualización condicional en transacción y verificación de identidad. | Dos cajas concurrentes: máximo un éxito. |
 | Archivos íntegros | Guardado privado, verificación de hash y publicación solo tras confirmar metadatos y firma. | Fallos parciales no publican PDF inválido. |
 
-SQL y Blob/archivos no comparten una transacción física; usar pasos durables, verificación y conciliación. No mantener transacciones SQL abiertas durante correo, IA, firma local o llamadas lentas. Para operación crítica, estado y evidencia deben quedar coherentes mediante transacción local o mecanismo persistente equivalente; no asumir transacciones distribuidas. Un proceso reiniciado debe poder retomar trabajos pendientes. El plazo máximo y política de liberación del cupo en devoluciones se mantienen pendientes de precisión PD-02/03/04.
+SQL y Blob/archivos no comparten una transacción física; usar pasos durables, verificación y conciliación. No mantener transacciones SQL abiertas durante correo, IA, acceso a archivos o llamadas lentas. Para operación crítica, estado y evidencia deben quedar coherentes mediante transacción local o mecanismo persistente equivalente; no asumir transacciones distribuidas. Un proceso reiniciado debe poder retomar trabajos pendientes. El plazo es 48 horas desde el pago confirmado. El cupo de devolución se mantiene hasta completar el cobro simulado.
 
 ## 7. Controles de arquitectura antes de implementar
 

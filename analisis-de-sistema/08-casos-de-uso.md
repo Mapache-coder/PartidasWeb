@@ -6,20 +6,20 @@
 
 ## 1. Condiciones transversales
 
-- Una municipalidad (Huamanga), datos ficticios, SAT y RENIEC simulados; firma de PDF de prueba con DNIe y lector. Ninguna operación tiene valor monetario o registral oficial.
+- Una municipalidad (Huamanga), datos ficticios, SAT y RENIEC simulados; aprobación simulada del PDF ficticio. Ninguna operación tiene valor monetario o registral oficial.
 - Una partida indexada, una copia, un pago independiente, tarifa única inicial S/ 13.40; tres solicitudes activas totales por ciudadano; confirmar datos e importe antes del pago. No existe selección internacional ni escrito formal.
 - Toda acción protegida valida rol y recurso en servidor. El solicitante puede ser distinto del titular. Registrar decisiones, versiones, actor, instante UTC, resultado y correlación; no guardar secretos.
-- El plazo máximo es dos días calendario desde pago confirmado, con entrega posible el mismo día. PD-03 conserva pendiente la interpretación exacta (propuesta 48 h), alertas y subsanaciones.
-- PD-01 a PD-10 del documento general mantienen su estado pendiente. Los detalles marcados como propuesta no se consideran políticas aprobadas. Las condiciones de error remiten al documento 09.
+- El plazo es de 48 horas consecutivas desde el pago confirmado. Alertar a las 24 y 36 horas, sin reiniciar por subsanación ni cancelar por vencimiento.
+- Aplican las [decisiones aprobadas](../preparacion-openspec/04-decisiones-aprobadas.md). Consultar sus detalles residuales y los errores del documento 09.
 
 ## 2. Catálogo de casos de uso
 
 | ID | Caso de uso | Actor principal / apoyo | Precondición | Resultado | RF |
 | --- | --- | --- | --- | --- | --- |
-| CU-01 | Consultar y solicitar copia | ACT-01, ACT-09 | Consulta pública; para solicitar, cuenta ciudadana habilitada y sesión completa. | Solicitud propia pendiente de pago, o consulta sin solicitud. | RF-02, RF-03, RF-33 |
+| CU-01 | Consultar y solicitar copia | ACT-01, ACT-09 | Consulta pública; para solicitar, cuenta ciudadana habilitada y sesión completa. | Solicitud propia pendiente de pago, o consulta sin solicitud. | RF-02, RF-03, RF-12, RF-33 |
 | CU-02 | Procesar pago de tasa | ACT-01, ACT-05 | Solicitud propia pendiente de pago, cupo y tarifa asociados. | Pago confirmado una vez y trámite apto para CU-10; o pago no confirmado. | RF-04, RF-32 |
 | CU-03 | Evaluar solicitud y duplicidad | ACT-02 | Pago confirmado y solicitud asignada al operador autorizado. | Aprobación para firma, observación o imposibilidad motivada. | RF-05, RF-14, RF-17 |
-| CU-04 | Firmar y entregar copia | ACT-03, ACT-07, ACT-01 | Pago confirmado, documento apto preparado y asignación al firmante autorizado. | PDF firmado, validado y disponible al solicitante; historial de emisión. | RF-06, RF-07, RF-31 |
+| CU-04 | Aprobar y entregar copia simulada | ACT-03, ACT-01 | Pago confirmado, preparación vigente, firmante asignado y sin devolución incompatible. | Una emisión de prueba disponible y auditable. | RF-06, RF-07, RF-31 |
 | CU-05 | Consultar reportes e indicadores | ACT-02, ACT-04 | Usuario con permisos y ámbito de reporte. | Reporte reproducible, filtrado y auditado. | RF-08, RF-09, RF-10 |
 | CU-06 | Administrar acceso y auditoría | ACT-04 | Sesión institucional y permiso administrativo específico. | Cuenta, rol o consulta de auditoría autorizados y registrados. | RF-11, RF-12, RF-13, RF-29 |
 | CU-07 | Gestionar subsanaciones y alertas | ACT-02, ACT-01 | Solicitud pagada con observación corregible registrada. | Respuesta versionada y retorno a revisión o alerta de vencimiento. | RF-14, RF-15, RF-23 |
@@ -31,7 +31,7 @@
 | CU-13 | Registrar devolución en caja SAT simulada | ACT-10 | Cajero autorizado y orden presentada por beneficiario. | Devolución simulada registrada una sola vez. | RF-26 |
 | CU-14 | Verificar emisión pública | ACT-08, ACT-09 | Referencia pública o QR de emisión. | Resultado mínimo de consulta de emisión, sin acceso al documento. | RF-27 |
 | CU-15 | Consultar al asistente inteligente | ACT-09, ACT-01, ACT-12 | Portal disponible; conocimiento municipal autorizado. | Orientación sobre reglas y navegación, sin ejecutar trámites. | RF-28 |
-| CU-16 | Configurar tarifa y disponibilidad | ACT-04 | Permiso administrativo específico. | Configuración válida y cambios trazables. | RF-29 |
+| CU-16 | Gestionar disponibilidad y consultar tarifa | ACT-04 | Permiso administrativo específico. | Disponibilidad trazable; tarifa de S/ 13.40 sin cambio autorizado. | RF-29 |
 | CU-17 | Utilizar tema y navegación | ACT-01, ACT-02, ACT-03, ACT-04, ACT-08, ACT-09, ACT-10 | Acceso a vista pública o área autorizada. | Tema claro u oscuro aplicado sin cambio de permisos ni datos. | RF-30 |
 | CU-18 | Consultar comprobante y estado de pago | ACT-01, ACT-05 | Solicitud propia con orden asociada. | Estado y comprobante simulado accesibles al solicitante. | RF-32, RF-04 |
 
@@ -50,7 +50,7 @@
 3. Elegir una partida permitida e iniciar sesión si corresponde (CU-09).
 4. Verificar elegibilidad y cupos en servidor, obtener tarifa vigente.
 5. Mostrar confirmación de datos, una copia e importe.
-6. Al confirmar, reservar cupo de forma atómica y crear solicitud propia pendiente de pago.
+6. Al confirmar, reservar cupo de forma atómica por 15 minutos y crear solicitud propia pendiente de pago.
 7. Continuar a CU-02.
 
 **Flujos alternativos y excepciones:**
@@ -63,7 +63,7 @@
 
 **Postcondición:** Solicitud propia pendiente de pago, o consulta sin solicitud.
 
-**Trazabilidad:** RF-02, RF-03, RF-33.
+**Trazabilidad:** RF-02, RF-03, RF-12, RF-33.
 
 ### CU-02. Procesar pago de tasa
 
@@ -86,7 +86,7 @@
 - Incierto: consultar misma orden antes de repetir (ERR-03, ERR-09).
 - Confirmación repetida: devolver resultado anterior (ERR-08).
 - Importe o referencia distintos: bloquear avance y conciliar.
-- Orden expirada o confirmación tardía: resolver según PD-02, sin superar cupos.
+- Orden expirada o confirmación tardía: conciliar antes de cerrar, sin superar tres cupos ni derivar un pago incierto.
 
 **Postcondición:** Pago confirmado una vez y trámite apto para CU-10; o pago no confirmado.
 
@@ -121,29 +121,17 @@
 
 ### CU-04. Firmar y entregar copia
 
-**Actor:** ACT-03, ACT-07, ACT-01.
+**Actores:** ACT-03 y ACT-01.
 
-**Precondición:** Pago confirmado, documento apto preparado y asignación al firmante autorizado.
+**Precondición:** Preparación vigente, pago confirmado, firmante asignado y ausencia de devolución incompatible.
 
-**Flujo principal:**
+1. Preparar PDF ficticio con QR y leyenda «FIRMA SIMULADA — DEMOSTRACIÓN ACADÉMICA — SIN VALOR OFICIAL».
+2. Revisar el PDF. Si se observa, registrar motivo y devolver a preparación. Revisar otra vez la nueva versión.
+3. Pulsar «Firmar documento». M05 verifica en POST la antifalsificación, rol, recurso, asignación y versión, y revalida pago y devolución.
+4. Registrar aprobación SIMULADO, actor interno, fecha, versión y correlación. Calcular SHA-256 de bytes finales, guardar en privado y comprobar recuperación. Publicar una sola emisión de forma idempotente.
+5. Habilitar descarga al solicitante e informar a M03 y M06. Liberar cupo al publicar; una falla de aviso conserva la emisión.
 
-1. Preparar versión de emisión con referencia pública y QR antes de firma.
-2. Firmante revisa PDF y correspondencia con acta.
-3. Firmar PDF de prueba mediante DNIe y lector local, sin exponer PIN.
-4. Validar certificado, firma, integridad, identidad autorizada y correspondencia con preparado.
-5. Guardar artefacto final privado y hash, habilitar descarga y aviso.
-6. Ciudadano descarga PDF exacto sin regeneración ni pago adicional.
-
-**Flujos alternativos y excepciones:**
-
-- Firmante observa: devolver a preparación con motivo y versión, sin descarga.
-- Firma fallida o PDF alterado: no publicar (ERR-20).
-- Si falla almacenamiento, reconciliar antes de emitir (ERR-06).
-- Acceso ajeno: ERR-02.
-- Verificación pública mediante CU-14.
-- Formato PDF/A y herramienta no obligatorios hasta validar PD-07.
-
-**Postcondición:** PDF firmado, validado y disponible al solicitante; historial de emisión.
+**Excepciones:** ERR-02, ERR-19 y ERR-20. Una falla de almacenamiento o persistencia mantiene bloqueada la descarga. DNIe, ReFirma y certificado de prueba quedan fuera del flujo obligatorio.
 
 **Trazabilidad:** RF-06, RF-07, RF-31.
 
@@ -271,7 +259,7 @@
 - Código incorrecto, expirado o reutilizado: ERR-13.
 - Correo desconocido o recuperación inválida: ERR-14.
 - Correo no disponible: ERR-22, no omitir verificación.
-- Tiempos, reenvíos y factor institucional pendientes PD-05.
+- OTP de 6 dígitos, 5 minutos, 5 intentos y 60 segundos de reenvío. Recuperación de un solo uso en 30 minutos, con contraseña mínima de 12 caracteres y revocación. Factor institucional adicional pendiente.
 
 **Postcondición:** Cuenta confirmada o sesión autorizada; recuperación segura cuando corresponda.
 
@@ -297,7 +285,7 @@
 - Sin personal: ERR-18, mantener cola y plazo.
 - Acta deja de ser apta: ERR-19, volver a revisión.
 - Carrera de asignación: una sola activa por etapa.
-- Algoritmo menor carga, desempate y reasignación son propuestas PD-01.
+- Seleccionar disponible con menor carga activa; desempatar por mayor tiempo sin asignación y priorizar vencimiento. Cadencia y reasignación quedan pendientes.
 
 **Postcondición:** Una asignación activa por etapa, o cola persistente.
 
@@ -321,7 +309,7 @@
 
 - Vencimiento: alerta y escalamiento, no cancelar automáticamente (ERR-25).
 - Aviso fallido: ERR-22.
-- Definición de estados, alertas y cómputo exacto PD-03.
+- Registrar una vez el inicio y el límite de 48 horas. Alertar a las 24 y 36 horas; escalamiento pendiente.
 
 **Postcondición:** Estado, historial, plazo y alertas visibles.
 
@@ -337,7 +325,7 @@
 
 1. Registrar motivo, evidencia, solicitud y pago confirmado.
 2. Comprobar que no existe devolución previa y recuperar importe original.
-3. Someter a autorización separada de caja (propuesta PD-04).
+3. Solicitar autorización motivada de un administrador con permiso explícito, separada de caja.
 4. Generar identificador opaco y código de barras de uso único.
 5. Guardar orden y notificar al beneficiario.
 6. Permitir descarga autorizada de constancia marcada sin valor monetario.
@@ -347,7 +335,7 @@
 - Sin pago o devolución existente: ERR-21.
 - No autorizada: no generar orden cobrable.
 - Error de persistencia: ERR-06.
-- Code 128, caducidad y autorización exacta pendientes PD-04.
+- Code 128 opaco; caducidad y reemisión pendientes. El cupo sigue ocupado hasta completar el cobro simulado.
 
 **Postcondición:** Orden única autorizada de devolución ficticia, descargable por beneficiario; o decisión motivada.
 
@@ -395,7 +383,7 @@
 
 - Código desconocido, anulado o no habilitado: ERR-24.
 - No devolver DNI, nombres, expediente ni PDF.
-- La verificación de un archivo presentado exige validación criptográfica independiente según PD-07.
+- El QR consulta únicamente estado y modo de la emisión; omite titular y descarga. La integridad de un archivo presentado es una comprobación separada.
 
 **Postcondición:** Resultado mínimo de consulta de emisión, sin acceso al documento.
 
@@ -425,7 +413,7 @@
 
 **Trazabilidad:** RF-28.
 
-### CU-16. Configurar tarifa y disponibilidad
+### CU-16. Gestionar disponibilidad y consultar tarifa
 
 **Actor:** ACT-04.
 
@@ -498,7 +486,7 @@
 
 ## 4. Transiciones conceptuales del trámite
 
-Los nombres no son todavía un catálogo definitivo de persistencia. Separar estados de solicitud, pago, documento y devolución; conservar historia, versión y correlación. La disponibilidad del PDF y la primera descarga se registran por separado; el disparador terminal de entrega y liberación de cupo requiere PD-02/PD-03.
+Los nombres no son todavía un catálogo definitivo de persistencia. Separar estados de solicitud, pago, documento y devolución; conservar historia, versión y correlación. La disponibilidad del PDF y la primera descarga se registran por separado; la publicación durable libera el cupo.
 
 | Origen | Evento | Destino o efecto | Condición |
 | --- | --- | --- | --- |
@@ -516,7 +504,7 @@ Los nombres no son todavía un catálogo definitivo de persistencia. Separar est
 | Evaluación de devolución | Autorizar y consumir orden | Devolución registrada | Uso único; estado financiero independiente. |
 | Cualquier estado activo | Vencimiento | Alerta y escalamiento | No cancela automáticamente. |
 
-No se admite derivación a atención sin pago confirmado ni emisión sin firma válida. Cancelaciones, órdenes expiradas, pago tardío, cierre terminal y cupos se consolidarán en documentos 13 y 16; no reutilizar transiciones heredadas incompatibles sin revisión.
+No se admite derivación a atención sin pago confirmado ni emisión sin aprobación simulada e integridad comprobada. Aplicar los documentos 13 y 16 para cierre conciliado y cupos; mantener pago tardío como pendiente residual; no reutilizar transiciones heredadas incompatibles sin revisión.
 
 ## 5. Flujo general
 

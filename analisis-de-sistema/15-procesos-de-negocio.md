@@ -45,7 +45,7 @@ flowchart TD
     O --> M
     N -->|Sin solucion| P[Evaluar devolucion]
     K --> Q[Asignar firmante o mantener en cola]
-    Q --> R[Revisar y firmar con DNIe]
+    Q --> R[Revisar y aprobar emisión simulada]
     R --> S{Firma e integridad validas}
     S -->|No| T[Corregir o reintentar sin liberar PDF]
     T --> Q
@@ -185,7 +185,7 @@ flowchart TD
 | 5 | Trabajador / firmante | Revisar corrección. | Retorno a digitalización/preparación/firma o nueva observación. |
 | 6 | M03 | Si no hay solución, registrar motivo y remitir a PN-10. | Evaluación excepcional. |
 
-**Controles:** mantener pago y cupo mientras corresponda; no generar nuevo cobro; no extender plazo automáticamente (PD-03); no alterar archivo firmado para corregir; una nueva versión requiere revisión y nueva firma. **Reglas:** RN-30, RN-31, RN-33. **Errores:** ERR-19, ERR-25. **Aceptación:** solo interesado o responsable autorizado subsana; no se entrega versión observada.
+**Controles:** mantener pago y cupo mientras corresponda; no generar nuevo cobro; no extender plazo automáticamente (PD-03); no alterar PDF publicado para corregir; una nueva versión requiere revisión y nueva aprobación. **Reglas:** RN-30, RN-31, RN-33. **Errores:** ERR-19, ERR-25. **Aceptación:** solo interesado o responsable autorizado subsana; no se entrega versión observada.
 
 ### PN-08. Preparar, firmar y emitir
 
@@ -198,31 +198,31 @@ flowchart TD
     C --> D[Asignar firmante y revisar PDF]
     D --> E{Documento conforme}
     E -->|No| F[Registrar observacion y derivar correccion]
-    E -->|Si| G[Firmar localmente con DNIe y lector]
-    G --> H[Recibir PDF firmado por canal autorizado]
-    H --> I{Firma certificado integridad y correspondencia validos}
+    E -->|Si| G[Pulsar Firmar documento]
+    G --> H[Registrar aprobación simulada y SHA-256 final]
+    H --> I{Version pago permisos e integridad conformes}
     I -->|No| J[Rechazar resultado y corregir o reintentar]
-    I -->|Si| K[Persistir firmado evidencia y emision]
+    I -->|Si| K[Guardar PDF de prueba y evidencia de aprobación]
     K --> L{Archivo recuperable y emision confirmada}
     L -->|No| M[Conciliar persistencia sin liberar descarga]
     L -->|Si| N[Comunicar resultado a tramites]
 ```
 
-**Controles:** QR incorporado antes de firma; versión preparada vinculada a acta y solicitud; validar que la firma cubre el contenido entregado y corresponde a la versión autorizada, no exigir igualdad de hash entre preparado y firmado porque la firma modifica el PDF; calcular y conservar hash del firmado final. PIN y clave privada permanecen en dispositivo/herramienta local; no se envían a Azure. La selección de herramienta, confianza y revocación es PD-07. No afirmar emisión oficial. **Reglas:** RN-11, RN-32, RN-33, RN-39. **Errores:** ERR-19, ERR-20. **Aceptación:** firma inválida, contenido distinto, fallo de almacenamiento o certificado no aceptado impiden emisión.
+**Controles:** QR y leyenda al preparar; POST con antifalsificación, firmante asignado, pago confirmado, versión vigente y sin devolución incompatible. Conservar modo SIMULADO, evidencia y SHA-256 de bytes finales. Publicar una sola vez cuando el archivo sea recuperable. **Reglas:** RN-11, RN-32, RN-33, RN-39. **Errores:** ERR-19, ERR-20. **Aceptación:** fallo de almacenamiento, integridad o autorización bloquea entrega.
 
 ### PN-09. Entregar, descargar y verificar
 
-**Inicio:** emisión válida y archivo firmado recuperable, o tercero presenta código de verificación. **Responsables:** M05, M06, ciudadano/verificador. **Salida:** descarga autorizada, evento de acceso o respuesta pública mínima.
+**Inicio:** emisión válida y archivo de prueba recuperable, o tercero presenta código de verificación. **Responsables:** M05, M06, ciudadano/verificador. **Salida:** descarga autorizada, evento de acceso o respuesta pública mínima.
 
 | Paso | Responsable | Actividad | Resultado |
 | --- | --- | --- | --- |
 | 1 | M05 / M03 | Confirmar disponibilidad de emisión y estado de trámite. | Descarga habilitada. |
 | 2 | M06 | Notificar al solicitante. | Aviso persistido. |
-| 3 | Ciudadano / M05 | Solicitar descarga y validar sesión y propiedad del recurso. | Archivo exacto firmado o acceso denegado. |
+| 3 | Ciudadano / M05 | Solicitar descarga y validar sesión y propiedad del recurso. | PDF de prueba exacto o acceso denegado. |
 | 4 | M05 | Registrar primera descarga y siguientes accesos. | Historial sin nuevo pago. |
 | 5 | Verificador / M05 | Consultar código o QR. | Respuesta mínima de registro de emisión y estado. |
 
-**Alternativas:** QR desconocido o emisión anulada: no mostrar válida; archivo no recuperable o hash no coincide: no entregar; fallo de notificación: reintentar sin revertir emisión. El QR no verifica por sí mismo el archivo presentado por otra persona; la validación criptográfica de ese archivo es una operación distinta, según PD-07. Disponibilidad y primera descarga se registran separadamente; liberación terminal del cupo queda PD-02/PD-03. **Reglas:** RN-11, RN-34, RN-35, RN-41. **Errores:** ERR-24 y controles SEG-11/SEG-16. **Aceptación:** ciudadano ajeno no descarga; redescarga conserva archivo original firmado.
+**Alternativas:** QR desconocido o anulado no figura disponible. Mostrar solo estado y modo de emisión, sin titular ni PDF. Bloquear entrega ante archivo irrecuperable o hash distinto. Reintentar aviso sin revertir publicación. La publicación libera cupo; primera descarga y redescarga son eventos separados. **Reglas:** RN-11, RN-34, RN-35, RN-41. **Errores:** ERR-24, SEG-11 y SEG-16.
 
 ### PN-10. Evaluar y registrar devolución
 
@@ -245,7 +245,7 @@ flowchart TD
     L --> M[Notificar y conservar evidencia]
 ```
 
-**Controles:** devolución por importe efectivamente pagado, no tarifa vigente; separación autorización/caja propuesta PD-04; código opaco, candidato Code 128; verificación de identidad sin confiar en código como autorización; no registrar cobro real. Si autorización denegada, conservar decisión y escalar caso; no presentar como atendido sin resolución. Caducidad, anulación y reemisión pendientes PD-04. Si fallo incierto al registrar cobro, consultar orden antes de reintentar. **Reglas:** RN-10, RN-36 a RN-39. **Errores:** ERR-21. **Aceptación:** dos peticiones simultáneas sobre la misma orden permiten un solo uso confirmado.
+**Controles:** devolución por importe efectivamente pagado, no tarifa vigente; autorización administrativa y caja separadas según PD-04; código opaco Code 128; verificación de identidad sin confiar en código como autorización; no registrar cobro real. Si autorización denegada, conservar decisión y escalar caso; no presentar como atendido sin resolución. Caducidad, anulación y reemisión pendientes PD-04. Si fallo incierto al registrar cobro, consultar orden antes de reintentar. **Reglas:** RN-10, RN-36 a RN-39. **Errores:** ERR-21. **Aceptación:** dos peticiones simultáneas sobre la misma orden permiten un solo uso confirmado.
 
 ### PN-11. Controlar plazos, notificar y supervisar
 
@@ -253,14 +253,14 @@ flowchart TD
 
 | Paso | Responsable | Actividad | Resultado |
 | --- | --- | --- | --- |
-| 1 | M03 | Registrar fecha de confirmación y calcular límite según política. | Plazo de dos días calendario. |
+| 1 | M03 | Registrar fecha de confirmación y calcular límite según política. | Plazo de 48 horas consecutivas. |
 | 2 | M03 | Consultar pendientes y detectar riesgo de vencimiento. | Prioridad y alerta candidata. |
 | 3 | M06 | Publicar aviso a personal y ciudadano según permisos. | Aviso interno persistido. |
 | 4 | M08 | Consultar vencimientos, cola, pagos, devoluciones e indicadores. | Supervisión por periodo. |
 | 5 | Administrador | Si procede, cambiar disponibilidad o solicitar reasignación justificada. | Comando al módulo propietario y auditoría. |
 | 6 | M03 | Registrar vencimiento sin cancelar automáticamente. | Trámite sigue en atención o resolución. |
 
-**Alternativas:** falta de personal: conservar cola; caída de avisos: reintento; cambio de tarifa: solo nuevas órdenes según política, nunca alterar importe histórico. **Reglas:** RN-05, RN-08, RN-29, RN-31, RN-40, RN-41, RN-43, RN-44. **Errores:** ERR-18, ERR-25, ERR-26. **Aceptación:** el plazo sigue visible aun vencido; supervisión no otorga facultad de firmar o cobrar. PD-03 mantiene pendiente interpretación 48 h, umbrales y subsanaciones.
+**Alternativas:** falta de personal: conservar cola; caída de avisos: reintento; cambio de tarifa pendiente; conservar S/ 13.40 e importe histórico. **Reglas:** RN-05, RN-08, RN-29, RN-31, RN-40, RN-41, RN-43, RN-44. **Errores:** ERR-18, ERR-25, ERR-26. **Aceptación:** el plazo sigue visible aun vencido; supervisión no otorga facultad de firmar o cobrar. PD-03 mantiene pendiente el diseño del escalamiento y tratamiento de casos no emitibles.
 
 ### PN-12. Orientar mediante asistente
 
@@ -285,7 +285,7 @@ flowchart TD
 | CP-03 | PN-04 a PN-05 | Pago confirmado persistido y referencia única. | RN-25, RN-26 |
 | CP-04 | PN-05 a PN-06/08 | Ruta y asignación única, original apto si ruta directa. | RN-07, RN-22, RN-28 |
 | CP-05 | PN-06/07 a PN-08 | Versión verificada y decisión motivada. | RN-22, RN-30 |
-| CP-06 | PN-08 a PN-09 | Firma válida, evidencia, archivo recuperable. | RN-11, RN-33 |
+| CP-06 | PN-08 a PN-09 | aprobación simulada íntegra, evidencia, archivo recuperable. | RN-11, RN-33 |
 | CP-07 | PN-09 | Propiedad de recurso y registro de descarga. | RN-34, RN-35 |
 | CP-08 | PN-06/07 a PN-10 | Pago confirmado, imposibilidad, sin emisión incompatible. | RN-36 |
 | CP-09 | PN-10 caja | Orden autorizada, beneficiario y uso atómico. | RN-10, RN-38 |
@@ -296,7 +296,7 @@ flowchart TD
 | ID | Escenario | Recorrido | Resultado verificable |
 | --- | --- | --- | --- |
 | DEM-01 | Registro ciudadano y recuperación | PN-01, PN-02 | Correo confirmado, OTP y cambio de contraseña funcionan. |
-| DEM-02 | Partida digital apta | PN-03, PN-04, PN-05, PN-08, PN-09 | Un pago, sin tarea de digitalización, firma válida y descarga. |
+| DEM-02 | Partida digital apta | PN-03, PN-04, PN-05, PN-08, PN-09 | Un pago, sin tarea de digitalización, aprobación simulada íntegra y descarga. |
 | DEM-03 | Partida física indexada | PN-03 a PN-06, PN-08, PN-09 | Original escaneado, verificado, reutilizable y emisión. |
 | DEM-04 | No indexada | PN-03 | Sin orden ni pago. |
 | DEM-05 | Límite y concurrencia | PN-03, PN-04 | Nunca más de tres activas. |
@@ -311,7 +311,9 @@ Estos escenarios se refinarán con los datos de prueba del documento 19. No son 
 
 ## 6. Decisiones pendientes y relación con OpenSpec
 
-- PD-01 a PD-04: asignación, cupos/órdenes, cómputo de plazo y devolución. Deben resolverse antes de aplicar cambios dependientes; los diagramas no convierten candidatos en reglas aprobadas.
+Las [decisiones aprobadas](../preparacion-openspec/04-decisiones-aprobadas.md) rigen estos procesos. Reserva de 15 minutos, máximo tres activas o reservas vigentes, conciliación de pago incierto y liberación solo al publicar, cerrar sin pago conciliado o completar la devolución. Administrador autoriza, caja consume Code 128 una sola vez. Plazo de 48 h con alertas a 24 y 36 h. Personal elegible de menor carga activa, mayor tiempo sin asignación como desempate y prioridad por vencimiento.
+
+- Residuos PD-01 a PD-04: carga exacta, desempate final, conciliación tardía, escalamiento y política de anulación/reemisión.
 - PD-05 a PD-08: correo, campos e índice, herramienta de firma y proveedor IA/infraestructura.
 - PD-09/PD-10: métricas, pruebas, persistencia, revisión de código y organización física.
 - La próxima especificación `16-estados-y-transiciones.md` separará los estados de solicitud, pago, documento y devolución y determinará transiciones autorizadas. Las vistas y permisos se detallarán en documentos 17 y 18.

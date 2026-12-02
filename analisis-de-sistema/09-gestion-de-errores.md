@@ -34,7 +34,7 @@
 | ERR-17 | Pago rechazado, incierto, tardío o importe/referencia incorrectos | Mostrar estado real y consultar la orden; no anunciar éxito. | Sin derivación hasta confirmación válida; conciliación y tratamiento de expiración según PD-02. | RF-04, RF-32; CU-02, CU-18 |
 | ERR-18 | Sin personal habilitado o conflicto de asignación | Mostrar que el trámite está en cola. | Conservar solicitud pagada, una asignación activa por etapa; reintentar distribución y alertar por plazo. PD-01. | RF-21, RF-23; CU-10, CU-11 |
 | ERR-19 | Documento no apto, versión obsoleta o firma observada | Derivar a revisión/corrección con motivo. | No emitir; preservar original y versiones; nueva preparación y revisión requeridas. | RF-20, RF-22, RF-31; CU-03, CU-04, CU-08, CU-10 |
-| ERR-20 | Firma inválida, certificado no aceptado, PDF alterado o distinto | Mostrar fallo al firmante; permitir corrección autorizada. | Bloquear descarga; conservar evidencia mínima; no reusar firma sobre versión distinta. PD-07. | RF-06, RF-07; CU-04 |
+| ERR-20 | PDF incoherente, alterado, obsoleto o irrecuperable al aprobar la emisión simulada | Mostrar fallo al firmante y permitir corrección autorizada. | Bloquear publicación/descarga, registrar resultado mínimo y exigir versión vigente. | RF-06, RF-07, RF-31; CU-04 |
 | ERR-21 | Devolución no autorizada, código desconocido/usado o beneficiario no coincide | Rechazar cobro; dirigir a revisión si procede. | Sin segundo cobro; comparar estado e importe histórico y verificar identidad; transacción atómica. | RF-24, RF-25, RF-26; CU-12, CU-13 |
 | ERR-22 | Correo o notificación no entregados | Permitir reenvío controlado o mostrar aviso interno. | Correo de seguridad fallido no concede acceso; aviso de trámite fallido no revierte pago ni emisión; registrar sin secretos. | RF-15, RF-34; CU-07, CU-09, CU-11 |
 | ERR-23 | IA no disponible o consulta fuera de alcance | Mostrar orientación de respaldo o remitir a atención municipal. | No enviar datos civiles innecesarios ni ejecutar acciones; núcleo sigue operativo. | RF-28; CU-15 |
@@ -61,7 +61,7 @@
 | --- | --- |
 | SAT confirma, pero falla escritura local | Consultar la misma orden; reconciliar referencia, importe y moneda; aplicar un único efecto. Pago tardío con cupo expirado requiere política PD-02, sin superar tres activas. |
 | PDF guardado, pero falla su asociación en SQL | Mantenerlo privado y no publicarlo; identificar archivo pendiente o huérfano por correlación; reanudar o limpiar de forma controlada. |
-| Firma obtenida, pero falla la publicación | No declarar emisión hasta verificar y asociar artefacto final; recuperar misma versión, no regenerar PDF firmado. |
+| Aprobación registrada, pero falla la publicación | No declarar emisión hasta verificar y asociar artefacto final; recuperar misma versión, mantener el PDF de prueba asociado. |
 | Dos cajeros cobran simultáneamente | Solo una transición de orden disponible a consumida puede confirmarse; el otro recibe ERR-21. |
 | Notificación falla tras confirmar trámite | Conservar transición; regenerar aviso de forma idempotente; seguimiento sigue accesible. |
 | Servicio IA falla | Mantener búsqueda, pagos, firma y demás operaciones; mostrar información aprobada de respaldo. |

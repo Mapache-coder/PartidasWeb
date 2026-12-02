@@ -14,7 +14,7 @@ Local: directorio privado configurable fuera de la raíz pública y del reposito
 | --- | --- | --- | --- |
 | ALM-01 | Original digitalizado | M02 `OriginalesDigitales` | ActaId (no ExpedienteId obligatorio), versión, estado, referencia, SHA-256, tamaño, origen y responsable; conservar fuente. |
 | ALM-02 | Evidencia de subsanación | M03 `Observaciones` | Expediente, observación, actor, fecha y motivo; si se habilitan adjuntos, definir entidad/ref/hash y permiso específico antes de migrar; no inventar columnas en código. |
-| ALM-03 | Documento firmado | M05 `IntentosFirma`, `Emisiones` | Certificación, intento, hash final, certificado/huella, fecha, resultado, referencia; bytes de emisión inmutables. |
+| ALM-03 | PDF emitido de prueba | M05 `IntentosFirma`, `Emisiones` | Versión, aprobación SIMULADO, actor interno, fecha, correlación, referencia privada y SHA-256 de bytes finales. |
 | ALM-04 | Resultado OCR | M02, futuro | Diferido RF-16; fuente/versionado/confianza/revisor; no Azure Functions obligatorio. |
 | ALM-05 | Evidencia de integración | M04/M01/M05 según operación; M08 auditoría | Correlación, referencia, resultado y fecha; datos minimizados, no respuesta cruda con secretos. |
 | ALM-11 | PDF preparado | M05 `Certificaciones` | ExpedienteId, OriginalId, versión, código QR, referencia y hash; congelar plantilla y contenido antes de firmar. |
@@ -33,7 +33,7 @@ No confundir original digital con emisión: una acta física puede existir sin a
 | ALM-10 | Recuperación | Manifiesto SQL + referencias + versiones + hashes; restaurar juntos y conciliar. RCV-01/03/07. |
 | ALM-13 | Carga segura | Límites de tamaño, formato real, análisis de PDF, cuarentena y nombres opacos; no confiar en extensión/MIME del cliente. |
 | ALM-14 | Consistencia | Archivo confirmado y verificado antes de publicar metadatos de disponibilidad; compensación y reconciliación de huérfanos. |
-| ALM-15 | Publicación | Solo emisión validada y persistida; prohibido modificar PDF firmado o insertar QR después de firmar. |
+| ALM-15 | Publicación | Solo emisión validada y persistida; prohibido modificar PDF publicado o insertar el QR después de publicar. |
 | ALM-16 | Descarga privada | Stream autorizado, nombre de salida saneado, tipo correcto, no caché pública; registrar resultado sin documento ni token. |
 | ALM-17 | Aislamiento | Separar datos por entorno; negar listado/lectura anónima, usar permisos mínimos y HTTPS. |
 | ALM-18 | Verificación pública | QR identifica emisión; consulta mínima no devuelve archivo ni implica autenticidad de cualquier PDF mostrado. RF-27. |
@@ -49,7 +49,7 @@ private-documents/
   quarantine/{uploadId}.bin
 ```
 
-Son claves lógicas, no rutas públicas ni datos identificatorios. En Blob pueden ser prefijos bajo contenedores privados (originales, certificaciones, emisiones, cuarentena) o una organización equivalente. En local resolver rutas bajo raíz fija; rechazar escapes, rutas absolutas y enlaces no autorizados. Prohibir nombres provenientes de DNI, nombres personales o archivos del cliente. No guardar URL SAS en SQL ni en logs. Evitar duplicar el firmado si la emisión puede referenciar de forma segura el mismo objeto inmutable; `RefFinal` y `HashFinal` deben identificar bytes validados.
+Son claves lógicas, no rutas públicas ni datos identificatorios. En Blob pueden ser prefijos bajo contenedores privados (originales, certificaciones, emisiones, cuarentena) o una organización equivalente. En local resolver rutas bajo raíz fija; rechazar escapes, rutas absolutas y enlaces no autorizados. Prohibir nombres provenientes de DNI, nombres personales o archivos del cliente. No guardar URL SAS en SQL ni en logs. Evitar duplicar el PDF de prueba si la emisión puede referenciar de forma segura el mismo objeto inmutable; `RefFinal` y `HashFinal` deben identificar bytes validados.
 
 Formato candidato: PDF para el flujo principal, imágenes escaneadas solo si existe conversión controlada y se conserva fuente. PDF/A es candidato, no exigencia ni conformidad certificada. Tamaño candidato 20 MiB por PDF, ajustable según archivos de prueba y límites del hospedaje; PD-06/07. Rechazar PDFs cifrados/no procesables o con contenido activo incompatible con política de emisión; verificar con parser y análisis de seguridad; la cuarentena no es garantía antimalware. Antes de exposición verificar herramienta de análisis o limitar carga a corpus controlado.
 
@@ -73,9 +73,9 @@ flowchart TD
 ```
 
 1. Autorización, validación y escritura con identificador idempotente y sin sobreescritura. Calcular hash en streaming y verificar bytes persistidos según proveedor.
-2. Confirmar metadatos del propietario con versión esperada, auditoría y trabajo durable cuando corresponda. SQL y Blob no comparten transacción distribuida. Si falla SQL, conservar objeto en estado no publicado y reconciliar antes de eliminar; si falta el archivo, bloquear entrega, no reconstruir bytes firmados.
-3. M05 genera preparado con marca de demo y QR opaco. Firmante asignado descarga preparado, firma localmente con DNIe y sube resultado. Nunca recibir PIN o clave privada.
-4. Validar criptografía PDF, confianza/cadena, revocación según política, identidad autorizada y correspondencia exacta con preparado. Permitir solo cambios de firma admitidos por el formato/política; comparación de hashes iguales entre preparado y firmado no es válida. No publicar cuando la validación sea indeterminada.
+2. Confirmar metadatos del propietario con versión esperada, auditoría y trabajo durable cuando corresponda. SQL y Blob no comparten transacción distribuida. Si falla SQL, conservar objeto en estado no publicado y reconciliar antes de eliminar; si falta el archivo, bloquear entrega, conservar evidencia y no reconstruir otros bytes bajo la misma referencia.
+3. M05 genera el PDF ficticio con QR y leyenda visible. El firmante asignado revisa, observa o usa «Firmar documento» mediante POST autenticado con antifalsificación.
+4. Revalidar pago, asignación, versión vigente y ausencia de devolución incompatible. Guardar evidencia SIMULADO y SHA-256 de bytes finales; comprobar recuperabilidad e integridad antes de publicar una sola vez.
 5. Guardar intento, verificar bytes definitivos y, en transacción SQL coordinada, confirmar emisión y estado compatible (sin devolución incompatible); habilitar QR y descarga solo tras commit. Fallo de notificación no invalida emisión. Registrar descargas sin alterar firma ni cobrar nuevamente.
 
 ## 7. Recuperación, retención y evidencias
@@ -92,11 +92,11 @@ Aplicar RCV-03/06/07/09/10/12. Copiar SQL y objetos referenciados en corte consi
 | PA-ALM-04 | Dos cargas concurrentes | Sin reemplazo de versión vigente inadvertido. |
 | PA-ALM-05 | Archivo privado por URL ajena | Acceso denegado; QR público no entrega PDF. |
 | PA-ALM-06 | Fallo de SQL después de escribir | Objeto no publicado y conciliación. |
-| PA-ALM-07 | Firma válida en PDF distinto | Rechazo por no correspondencia. |
+| PA-ALM-07 | PDF ajeno o versión obsoleta | Bloquear aprobación y publicación. |
 | PA-ALM-08 | Alteración de PDF emitido | Detectar discrepancia e impedir entrega válida. |
 | PA-ALM-09 | Restauración SQL + objetos | Referencias/hashes y estados conciliados. |
 | PA-ALM-10 | Cambio proveedor local/Blob | Mismos contratos, permisos y resultados funcionales. |
 
-Pendiente: biblioteca PDF y licencia, formatos/tamaño, política de certificado y validación, retención, soporte de adjuntos de subsanación y prueba de Azure (PD-06/07/08/09/10). No se han cambiado archivos C# ni ejecutado pruebas.
+Pendiente: biblioteca PDF y licencia, formatos/tamaño, validación de integridad y prueba de concepto, retención, soporte de adjuntos de subsanación y prueba de Azure (PD-06/07/08/09/10). No se han cambiado archivos C# ni ejecutado pruebas.
 
 Referencias internas: [modelado](modelado-base-datos.md), [contratos](contratos-integracion-datos.md), [seguridad](../analisis-de-sistema/10-flujos-de-seguridad.md), [respaldo](../analisis-de-sistema/11-respaldo-y-recuperacion.md), [permisos](../analisis-de-sistema/18-matriz-de-permisos.md).

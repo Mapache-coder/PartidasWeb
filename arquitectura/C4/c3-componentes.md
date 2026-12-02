@@ -28,7 +28,7 @@ Todos pertenecen a C4-C2-02. Las interfaces indicadas son candidatas y se contra
 | C4-C3-12 | Persistencia de auditoría | M08 | Conservar eventos y evidencias en SQL, sin almacenar PDF completos. | RF-13 |
 | C4-C3-13 | Adaptador RENIEC simulado | M01 | Verificar DNI y fecha de emisión ficticios mediante IIdentityVerification. | RF-01, SEG-01, INT-02 |
 | C4-C3-14 | Adaptador SAT simulado | M04 | Simular pago, conciliación y devolución mediante ISatProvider. | RF-04, RF-26, INT-01 |
-| C4-C3-15 | Validador de firma | M05 | Verificar firma, certificado, correspondencia de preparado e integridad del PDF; ISignatureValidator. | RF-06, SEG-17, PD-07 |
+| C4-C3-15 | Proveedor de aprobación simulada | M05 | Comprobar asignación, versión y evidencia; registrar SIMULADO e integridad de bytes. | RF-06, SEG-17, PD-07 |
 | C4-C3-16 | Adaptador de archivos privados | Infraestructura | Operaciones de bytes y verificación técnica; reglas, metadatos y permisos pertenecen a M02/M05. | SEG-16, DEC-11 |
 | C4-C3-29 | Presentación MVC | Transversal | Areas, Controllers, Razor Views y ViewModels; consumir contratos y validar entrada. | RF-30, EST-07, EST-09 |
 | C4-C3-30 | Servicio de correo y adaptador | M06 | Enviar correos transaccionales y controlar reintentos; IEmailService. | RF-34, SEG-13, SEG-14 |
@@ -36,7 +36,7 @@ Todos pertenecen a C4-C2-02. Las interfaces indicadas son candidatas y se contra
 | C4-C3-32 | Servicio de devoluciones | M04 | Evaluar pago, generar orden autorizada y registrar código de uso único en caja; IRefundService. | RF-24, RF-25, RF-26 |
 | C4-C3-33 | Servicio de orientación | M07 | Consultar conocimiento permitido y tarifa pública; fallback sin acceso a datos privados; IAssistantService, IKnowledgeSource. | RF-28, SEG-20 |
 | C4-C3-34 | Adaptador IA | M07 | Consultar proveedor candidato con contexto mínimo; IAiProvider. | RF-28, INT-06, PD-08 |
-| C4-C3-35 | Servicio de administración | M08 | Coordinar gestión autorizada de cuentas, personal, tarifa y configuración por contratos; IAdministrationService. | RF-29, RF-12, PD-02/04 |
+| C4-C3-35 | Servicio de administración | M08 | Coordinar gestión autorizada de cuentas, personal y configuración por contratos; cambio de tarifa pendiente; IAdministrationService. | RF-29, RF-12, PD-02/04 |
 | C4-C3-36 | Persistencia por propietario y composición | Infraestructura | Configurar EF Core y DI; facilitar acceso delimitado y trabajos durables. No actúa como API general de tablas ni impone un contexto por módulo. | DEC-07/08/10, EST-02/08/11 |
 
 C4-C3-11 y C4-C3-12 son ejemplos explícitos de persistencia por propietario, no almacenes separados. La configuración común C4-C3-36 no sustituye sus reglas. El componente 07 de auditoría debe separar el puerto de escritura de las consultas administrativas para evitar ciclos.
@@ -58,7 +58,7 @@ C4-C3-11 y C4-C3-12 son ejemplos explícitos de persistencia por propietario, no
 | C4-C3-37 | C4-C3-01 | C4-C3-31 | Selecciona ruta, asignación y seguimiento; una asignación por etapa. |
 | C4-C3-38 | C4-C3-01 | C4-C3-04 | Solicita preparación y consulta resultado de emisión. |
 | C4-C3-39 | C4-C3-04 | C4-C3-03 | Lee versión original verificada, sin modificarla. |
-| C4-C3-40 | C4-C3-04 | C4-C3-16 | Almacena preparado/firmado y recupera para descarga autorizada. |
+| C4-C3-40 | C4-C3-04 | C4-C3-16 | Almacena preparado y emitido y recupera para descarga autorizada. |
 | C4-C3-41 | C4-C3-01 | C4-C3-32 | Solicita evaluación de devolución motivada; M04 posee decisión y orden. |
 | C4-C3-42 | C4-C3-06 / 05 | C4-C3-30 | Solicita correo con información mínima; M01 conserva control de tokens. |
 | C4-C3-43 | C4-C3-30 | C4-C1-20 | Entrega por proveedor candidato. |
@@ -128,18 +128,18 @@ flowchart LR
         PAY --> SAT["14 SAT simulado interno"]
         REF --> SAT
         CERT --> REG
-        CERT --> VAL["15 Validador de firma"]
+        CERT --> VAL["15 Proveedor simulado"]
         REG --> DOC["16 Adaptador de archivos"]
         CERT --> DOC
         UI --> PAY & REF & CERT & REG
     end
     RP --> DB[("SQL - datos de M03")]
     DOC --> FS[("Archivos privados")]
-    F["Firmante autorizado"] -->|"Descarga y carga"| UI
-    F -->|"Firma local con DNIe"| SIGN["Herramienta externa de firma"]
+    F["Firmante autorizado"] -->|"Revisa y aprueba"| UI
+
 ```
 
-Se muestra acceso a SQL explícitamente para M03; los demás componentes con estado durable acceden a sus propios datos mediante persistencia delimitada (relación 49). La herramienta externa no recibe una llamada remota del validador. El PDF se prepara con QR antes de firmar, y el servidor verifica correspondencia, integridad y firma al recibirlo. No se presupone PDF/A obligatorio ni validación de certificados ya implementada.
+Se muestra el acceso a SQL de M03. Los componentes con estado durable acceden a sus datos por la persistencia delimitada. M05 prepara el PDF ficticio con QR y leyenda, comprueba integridad y publica de forma idempotente.
 
 ### Secuencia de colaboración principal (complementaria a C3)
 
@@ -179,15 +179,15 @@ sequenceDiagram
             T->>P: Evaluar devolución motivada
         end
     end
-    opt Copia preparada y firmada correctamente
-        Note over UI,F: Firmante descarga, firma localmente y carga por MVC
+    opt Copia preparada y aprobada en modo SIMULADO
+        Note over UI,F: Firmante asignado revisa y pulsa Firmar documento en MVC
         T->>F: Consultar resultado de emisión validado
         F-->>T: Emisión disponible
         T->>N: Solicitar aviso al ciudadano
     end
 ```
 
-La secuencia omite autenticación, auditoría y errores de proveedor para legibilidad; los controles son obligatorios según 10 y 18. La consulta de resultados se representa de forma conceptual: no fija polling, outbox ni estrategia de transacción. Un pago incierto no activa atención; las rutas no pueden finalizar simultáneamente en emisión y devolución incompatible. Plazo, cupo y autorización de devolución conservan pendientes PD-01 a PD-04.
+La secuencia omite autenticación, auditoría y errores de proveedor para legibilidad; los controles son obligatorios según 10 y 18. La consulta de resultados se representa de forma conceptual: no fija polling, outbox ni estrategia de transacción. Un pago incierto no activa atención; las rutas no pueden finalizar simultáneamente en emisión y devolución incompatible. Aplicar plazo de 48 h, reserva de 15 minutos y retención de cupo hasta completar la devolución.
 
 ## 6. Vista C3 enfocada: identidad, comunicaciones, asistencia y control
 
@@ -244,7 +244,7 @@ La cobertura de RF diferidos es histórica y no exige implementar el componente 
 | C4-C3-10 | Procesador OCR Azure Functions: diferido, RF-16; sin componente activo. |
 | C4-C3-11 | Persistencia exclusiva de trámites; actas y pagos bajo propietarios correspondientes. |
 | C4-C3-12 | Persistencia de auditoría SQL; documentos pasan a M02/M05 y adaptador 16. |
-| C4-C3-13 a 16 | Conservados y redefinidos: simuladores, validador de firma y archivos privados. |
+| C4-C3-13 a 16 | Conservados y redefinidos: simuladores, proveedor simulado y archivos privados. |
 | C4-C3-17 | Respaldo y recuperación: control operativo de infraestructura según documento 11, no componente obligatorio del host. |
 | C4-C3-18 / 19 | Conservados para colaboraciones del coordinador. |
 | C4-C3-20 | Relación con OCR diferida. |
@@ -262,8 +262,8 @@ La cobertura de RF diferidos es histórica y no exige implementar el componente 
 | Dependencias | Contratos explícitos, ausencia de ciclos de implementación, composición DI; puerto de auditoría aislado de reportes. |
 | Autorización | Rol, recurso y estado comprobados aun si se llama una URL directa; permisos según 18. |
 | Concurrencia | Pruebas SQL para cupos, pago repetido, asignación y devolución de uso único; guardas emisión/devolución. |
-| Integridad | Prueba de concepto DNIe y validación de PDF; fallo de archivo no habilita descarga. |
+| Integridad | Probar aprobación simulada y SHA-256 de bytes finales; fallo de archivo bloquea descarga. |
 | Integraciones | Simuladores locales, correo verificable y alternativa de orientación; no registrar secretos. |
 | Trazabilidad | Revisar RF/HU/CU y EST con matriz 20, reconciliar históricos y ejecutar validador real. |
 
-Pendientes: PD-01 a PD-09 conservan decisiones operativas/proveedores y PD-10 la revisión del código. El siguiente bloque definirá modelo de datos, mapeo EF Core y contratos de integración. No se fija número de DbContext, nombres de tablas, clases, librerías ni migraciones; no se ordena refactorizar desde estos diagramas. Renderizar Mermaid y revisar los límites con los diagramas originales y el repositorio antes del cierre.
+Aplican las decisiones aprobadas. Los detalles físicos, biblioteca PDF/QR y pruebas siguen pendientes. Se mantienen dos DbContext e historiales en una BD física.
