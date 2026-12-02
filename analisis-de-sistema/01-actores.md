@@ -69,4 +69,4 @@ Todos los actores autenticados y las operaciones de integración relevantes est�
 - Confirmar política de acceso a actas de terceros para un eventual entorno institucional real.
 - Confirmar nombres físicos de roles, proveedor de correo y mecanismo definitivo de firma.
 - Precisar permisos de reasignación y autorización de devoluciones en la futura matriz de permisos.
-- La decisión entre monolito tradicional y modular con MVC se reconciliará en la documentación arquitectónica; no cambia las responsabilidades de estos actores.
+- Arquitectura confirmada: monolito modular con MVC en un único proyecto web. No cambia las responsabilidades de estos actores. La estructura técnica se detallará en la carpeta arquitectura.

@@ -79,7 +79,7 @@ flowchart TD
 
 | Componente | Selección |
 | --- | --- |
-| Arquitectura | Monolito con ASP.NET Core MVC tradicional, servicios e interfaces; sin bibliotecas modulares obligatorias. |
+| Arquitectura | Monolito modular con ASP.NET Core MVC, en un único proyecto web; módulos delimitados por negocio y contratos internos. |
 | Framework | .NET 9 y C# (decisión del proyecto para la demostración). |
 | Persistencia | Entity Framework Core 9 y SQL Server local; Azure SQL Database para demostración. |
 | Administración de BD | SQL Server Management Studio (SSMS). |
@@ -94,6 +94,10 @@ flowchart TD
 | Desarrollo | Visual Studio, Visual Studio Code, Git, GitHub y OpenSpec (SDD). |
 
 .NET 9 se conserva por decisión del proyecto. Al haber finalizado su soporte, deberá reevaluarse antes de cualquier uso institucional en producción. Redis y OCR no son dependencias obligatorias de la nueva versión.
+
+### Límites modulares
+
+El proyecto `PartidasWeb` conserva la plantilla MVC. Los ocho módulos se organizan por responsabilidad de negocio dentro del mismo proyecto web; MVC Areas, controladores y vistas atienden la presentación. Los módulos exponen contratos y servicios, poseen sus reglas y operaciones de persistencia, y no acceden directamente a los datos internos de otros módulos. Se evita la dependencia circular. No se requieren bibliotecas independientes ni microservicios. La estructura física de carpetas y la estrategia de DbContext se detallarán en arquitectura tras revisar el código existente.
 
 ## Estado del código heredado
 

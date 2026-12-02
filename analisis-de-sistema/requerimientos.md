@@ -30,7 +30,7 @@
 | M07 | Asistencia inteligente | Orientación sobre el servicio y consultas autorizadas. | REQ-RC-17 |
 | M08 | Administración y control | Usuarios institucionales, configuración, auditoría, reportes. | REQ-RC-10, REQ-RC-11, REQ-RC-18 |
 
-Los módulos son agrupaciones funcionales dentro de una aplicación MVC tradicional, no bibliotecas ni servicios desplegables independientes.
+Los ocho módulos constituyen límites de negocio dentro de un monolito modular con ASP.NET Core MVC en un único proyecto web. Cada módulo encapsula reglas y persistencia, expone contratos internos y evita dependencias circulares y accesos directos a datos internos ajenos. No se requieren bibliotecas independientes ni despliegues separados.
 
 ## 3. Requisitos funcionales generales
 
@@ -131,7 +131,7 @@ Los estados definitivos y transiciones autorizadas de solicitud, pago, documento
 
 ## 8. Restricciones técnicas
 
-ASP.NET Core MVC tradicional con .NET 9, C#, Razor Views, Bootstrap 5, EF Core 9, SQL Server local y Azure SQL Database. ASP.NET Core Identity gestiona cuentas y credenciales. Se conserva `PartidasWeb.sln` y `PartidasWeb.Tests`. Visual Studio y VS Code operan sobre el mismo repositorio. OpenSpec gestiona cambios incrementales. .NET 9 se mantiene por decisión del proyecto para la demostración; reevaluar soporte antes de producción. Redis y OCR no son requisitos obligatorios.
+Monolito modular con ASP.NET Core MVC en un único proyecto web, .NET 9, C#, Razor Views, Bootstrap 5, EF Core 9, SQL Server local y Azure SQL Database. ASP.NET Core Identity gestiona cuentas y credenciales. Se conserva `PartidasWeb.sln` y `PartidasWeb.Tests`. Visual Studio y VS Code operan sobre el mismo repositorio. OpenSpec gestiona cambios incrementales. .NET 9 se mantiene por decisión del proyecto para la demostración; reevaluar soporte antes de producción. Redis y OCR no son requisitos obligatorios.
 
 ## 9. Decisiones pendientes y recomendaciones
 
@@ -146,7 +146,7 @@ ASP.NET Core MVC tradicional con .NET 9, C#, Razor Views, Bootstrap 5, EF Core 9
 | PD-07 | Firma | Validar software, certificado, formato PDF y mecanismo de carga/validación antes de comprometer PDF/A u otra variante. |
 | PD-08 | IA y Azure | Seleccionar modelo, región, cuota, proveedor de correo y presupuesto de demostración. |
 | PD-09 | Calidad | Definir volúmenes de carga, objetivos de recuperación y datos ficticios consistentes. |
-| PD-10 | Código heredado | Revisar migraciones, roles actuales, servicios y dependencias antes de decidir refactorización. |
+| PD-10 | Código heredado | Revisar migraciones, roles actuales, servicios y dependencias antes de decidir refactorización. Precisar carpetas, contratos y estrategia DbContext sin alterar aún el código. |
 
 Las propuestas no son obligaciones aprobadas hasta su consolidación en los archivos especializados.
 
