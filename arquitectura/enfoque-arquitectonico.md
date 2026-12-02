@@ -1,49 +1,116 @@
-# Enfoque arquitectonico - MuniHuamanga
+# Enfoque arquitectónico — MiPartida Digital
 
-Este documento registra decisiones para el modulo de Registro Civil. No constituye una orden de implementar servicios ni cambios de codigo.
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
 
-## Drivers arquitectonicos
+**Estado:** registro de decisiones arquitectónicas (ADR resumidos). No autoriza implementar ni migrar datos. A = aprobada por el responsable, D = derivada del análisis, P = propuesta pendiente, H = antecedente diferido. Una decisión puede tener componentes A y P diferenciados.
 
-| ID | Driver | Necesidad | Respuesta | Referencias |
-| :--- | :--- | :--- | :--- | :--- |
-| DA-01 | Digitalizacion de actas | Reducir atencion presencial y tiempos. | Busqueda, solicitud, pago, OCR y entrega web. | RF-02, RF-03, RF-16 |
-| DA-02 | Trazabilidad basica | Conservar evidencia de consultas y modificaciones. | Eventos con usuario, fecha, recurso y resultado. | RNF-02, AC-01 |
-| DA-03 | Cero papel y modularidad | Emitir documentos verificables y evolucionar con control. | Monolito modular, firma PKI y QR. | RF-06, RF-07, AC-04 |
-| DA-04 | Interoperabilidad | Integrar SAT, RENIEC y Firma Digital. | Fronteras explicitas y adaptadores. | RF-04, RF-06, EXT-01, EXT-02, EXT-03 |
+## 1. Estrategia
 
-## Decisiones y alternativas
+Mantener la solución y plantilla ASP.NET Core MVC existentes y evolucionar incrementalmente hacia un monolito modular con ocho capacidades de negocio. Se elige una única aplicación web desplegable para reducir complejidad y mantener el desarrollo y demostración dentro del alcance académico. MVC organiza presentación y entrada de peticiones; el monolito modular delimita responsabilidades y datos. No son alternativas excluyentes.
 
-| ID | Decision | Motivacion | Consecuencia | Alternativa descartada |
-| :--- | :--- | :--- | :--- | :--- |
-| DEC-01 | Monolito modular | Reducir complejidad operativa inicial. | Despliegue y trazabilidad simplificados. | Microservicios independientes. |
-| DEC-02 | Contratos SAT | Separar pagos del ciclo del expediente. | Facilita conciliacion y sustitucion. | Acceso directo a persistencia externa. |
-| DEC-03 | Firma PKI y QR | Asegurar validez y verificacion publica. | Documento verificable. | Firma visual sin validacion. |
-| DEC-04 | Azure Functions para OCR | Aislar procesamiento OCR y su version. | Escalado conceptual y evidencia de resultados. | OCR embebido en el flujo web. |
-| DEC-05 | Indice y coincidencia de titulares | Prevenir duplicidad de actas. | Integridad y revision temprana. | Confiar solo en revision manual. |
-| DEC-06 | Tablas y Mermaid | Hacer revisables modelos y relaciones. | Versionado en Markdown. | Diagramas binarios. |
+El documento conserva DEC-01 a DEC-06 de la versión original, revisando explícitamente las que cambiaron. Las decisiones se vinculan con `../analisis-de-sistema/06-drivers-arquitectonicos.md`, `04-atributos-de-calidad.md`, `05-restricciones.md`, `07-requisitos-no-funcionales.md`, `13-reglas-de-negocio.md` y `21-validacion-del-analisis.md`.
+
+## 2. Drivers arquitectónicos
+
+| ID | Necesidad | Respuesta | Evidencia prevista |
+| --- | --- | --- | --- |
+| DA-01 | Digitalización y atención directa | Catálogo independiente, reutilización, ruta automática/manual. | RF-02, RF-20, RF-22; pruebas de ambas rutas. |
+| DA-02 | Trazabilidad y control | Auditoría correlacionada y mínima, historial inalterable por UI. | RF-13, RNF-02; prueba de auditoría. |
+| DA-03 | Emisión y modularidad | MVC + ocho módulos, contratos y un despliegue. | RF-06, RF-07, AC-04; revisión de dependencias. |
+| DA-04 | Interoperabilidad | Puertos y adaptadores; accesibilidad en recorridos. | RF-01, RF-04, RF-34, AC-05/08; pruebas de contrato. |
+| DA-05 | Consistencia y automatización | Cupos atómicos, confirmación idempotente, cola persistente. | RF-03, RF-21, RF-26; concurrencia. |
+| DA-06 | Identidad y seguridad | Identity, confirmación, segundo paso y autorización por recurso. | RF-12, RF-18, RF-19; accesos cruzados. |
+| DA-07 | Integridad documental | Versiones, almacenamiento privado, QR previo a firma y validación. | RF-06, RF-27, RNF-07; PDF alterado. |
+| DA-08 | Experiencia de usuario | Razor, Bootstrap, modo claro/oscuro y orientación IA limitada. | RF-28, RF-30; pruebas UI y fallback. |
+| DA-09 | Coste, simplicidad y evolución | Azure acotado, Git, OpenSpec y pruebas. | RNF-10/11; prueba de humo y presupuesto. |
+
+## 3. Decisiones y alternativas
+
+| ID | Estado | Decisión V2 | Motivación y alternativa | Consecuencia / riesgo | Drivers |
+| --- | --- | --- | --- | --- | --- |
+| DEC-01 | A | Monolito modular con MVC en un único proyecto web. | Menor complejidad que microservicios o bibliotecas independientes obligatorias. | Menor aislamiento de compilación; revisar límites y dependencias. | DA-03, DA-09 |
+| DEC-02 | A/D | Contratos SAT y RENIEC simulados, resultados verificados en servidor. | Evitar dependencia de instituciones reales; no usar estado del navegador como autoridad. | Simulador no demuestra interoperabilidad real; conciliación e idempotencia. | DA-04, DA-05 |
+| DEC-03 | A/P | DNIe, firma digital y QR antes de firmar; firma local y carga controlada como candidata. | Evitar firma visual sin validación y custodia de claves del usuario en servidor. | Prueba de concepto PD-07; PDF/A no obligatorio sin evidencia de compatibilidad. | DA-03, DA-07 |
+| DEC-04 | H | Azure Functions para OCR queda diferido. | El objetivo actual admite digitalización y verificación manual. | Se conserva RF-16 diferida; no eliminar código existente sin inventario. | DA-01, DA-09 |
+| DEC-05 | D/P | Catálogo registral independiente y prevención de duplicados. | No crear actas desde solicitudes ni fusionar por nombre. | Clave registral exacta y política de acceso pendientes PD-06. | DA-01, DA-07 |
+| DEC-06 | A/D | Markdown, tablas, Mermaid y SDD con OpenSpec. | Versionar y revisar especificaciones junto al código. | Ejecutar validador real y renderizar diagramas antes de cierre. | DA-02, DA-09 |
+| DEC-07 | A/P | .NET 9, EF Core 9, SQL Server local y Azure SQL; topología de DbContext por definir. | Conservar tecnología aprobada y evitar migración prematura. | Riesgo de soporte/runtime; revisar antes de despliegue, PD-10. | DA-03, DA-09 |
+| DEC-08 | D/P | Propiedad de datos y contratos internos; M03 coordina atención. | Evitar entidades EF compartidas y modificaciones de tablas ajenas. | Revisar ciclos, consistencia transaccional y composición DI. | DA-03, DA-05 |
+| DEC-09 | A/D/P | Identity y autorización por rol, recurso y estado; correo para registro y segundo paso. | Impedir acceso cruzado y escalamiento de rol. | Correo no equivale a factor resistente al phishing; política institucional PD-05. | DA-06 |
+| DEC-10 | D/P | Estados independientes, transacciones locales y reintentos durables. | Evitar sobrecupos, doble pago y doble devolución. | Definir guardas y mecanismo persistente; PD-01/02/03/04. | DA-05, DA-02 |
+| DEC-11 | D/P | Almacenamiento privado local y Blob; versiones y hash. | Evitar PDF públicos y conservar originales. | SQL y archivos no comparten transacción; reconciliar fallos parciales. | DA-07 |
+| DEC-12 | D/P | Comunicaciones e IA por adaptadores, con fallback de orientación. | No bloquear trámites por falla de IA o aviso. | Correo de acceso es crítico; no omitir verificación; proveedor PD-05/08. | DA-04, DA-06, DA-08 |
+| DEC-13 | D/P | Auditoría y observabilidad por contratos mínimos. | Evidencia de decisiones sin registrar secretos. | Persistencia y retención pendientes; evitar ciclo con reportes de M08. | DA-02 |
+| DEC-14 | A/P | App Service, Azure SQL y Blob para demo; desarrollo local reproducible. | Un despliegue web, presupuesto acotado y retiro tras exposición. | Verificar runtime, costes y cuota PD-08/09. | DA-09 |
+| DEC-15 | D/P | Pruebas de negocio, integración, arquitectura y recuperación. | Verificar SDD con evidencias, no solo documentos. | Infraestructura SQL de prueba y metas PD-09/10. | DA-02, DA-05, DA-09 |
+
+## 4. Comparación de alternativas arquitectónicas
+
+| Criterio | Monolito organizado por capas técnicas | Monolito modular en un proyecto MVC (elegido) | Monolito modular con bibliotecas separadas | Microservicios |
+| --- | --- | --- | --- | --- |
+| Despliegue de aplicación | Uno | Uno | Uno | Varios, normalmente independientes |
+| Límites de negocio | Posibles, no necesariamente explícitos | Explícitos por contratos y propiedad | Explícitos, aislamiento de compilación adicional | Límites de proceso y red |
+| Complejidad operativa | Baja | Baja a moderada | Baja a moderada | Mayor |
+| Transacciones | Locales cuando comparten DB | Locales coordinadas cuando viable | Locales si comparten DB | Frecuentemente consistencia distribuida |
+| Adecuación al proyecto | Simple pero riesgo de acoplamiento | Equilibrio elegido | Alternativa futura, no exigida | No requerido para demo |
+
+Evaluación cualitativa de diseño, no medición de rendimiento. MVC puede utilizarse en cualquiera de las alternativas que expongan presentación web; no determina por sí mismo la modularidad. Un proyecto web no garantiza aislamiento: se necesitan controles de dependencia y propiedad de datos.
+
+## 5. Escenarios y tácticas de calidad
+
+| Calidad | Táctica | Evidencia / condición |
+| --- | --- | --- |
+| AC-01 Seguridad | Identity, autorización de recurso y estado, antifalsificación, almacenamiento privado, límites de búsqueda y verificación. | Pruebas de accesos cruzados, sesiones y recuperación. |
+| AC-02 Rendimiento | Consultas proyectadas, índices tras modelado, paginación y medición por recorrido. | Meta p95 < 2 s, 50 VU, fallos inesperados < 1 % candidatos, no mediciones. |
+| AC-03 Disponibilidad y fiabilidad | Cola persistente, conciliación, reintentos controlados, fallos aislados. | Meta 99,5 % en ventana de demo; restauración probada, PD-09. |
+| AC-04 Mantenibilidad | Contratos de módulo, DI, controladores delgados, revisión de ciclos. | Pruebas de límites y cambios pequeños por OpenSpec. |
+| AC-05 Accesibilidad | Semántica, teclado, contraste, errores legibles y ambos temas. | Objetivo WCAG 2.2 AA en recorridos acordados. |
+| AC-06 Consistencia | Guardas atómicas, idempotencia, versiones y restricciones SQL. | Cero violaciones de cupo, doble cobro o entrega inválida en pruebas. |
+| AC-07 Usabilidad | Confirmación previa al pago, seguimiento, navegación por perfil. | Pruebas de recorrido y mensajes de error. |
+| AC-08 Interoperabilidad | Adaptadores y contratos con DTO, resultados explícitos y timeouts. | Pruebas con simuladores y fallos; no certificar servicios reales. |
+| AC-09 Testeabilidad | Servicios comprobables, reloj y proveedores sustituibles, SQL de prueba. | `PartidasWeb.Tests`, pruebas de integración y k6. |
+| AC-10 Desplegabilidad | Configuración por ambiente, un artefacto, secretos externos. | Publicación y smoke test en entorno autorizado. |
+
+## 6. Flujo de decisiones de atención
 
 ```mermaid
 flowchart TD
-    inicio[Busqueda de acta] --> solicitud[Crear expediente]
-    solicitud --> pago[Pago SAT]
-    pago --> revision[Revision del operador]
-    revision --> duplicidad{Misma clave registral?}
-    duplicidad -- Si --> bloqueo[Bloqueo confirmado]
-    duplicidad -- No --> ocr[Revisar coincidencias y OCR si aplica]
-    ocr --> decision{Decision de revision}
-    decision -- Observar --> subsanacion[Subsanacion y alerta en pantalla]
-    subsanacion --> revision
-    decision -- Rechazar --> rechazo[Registrar motivo y aplicar politica aprobada]
-    decision -- Aprobar --> preparar[Preparar PDF/A con QR]
-    preparar --> firma[Firmar y validar]
-    firma --> entrega[Habilitar descarga autorizada]
+    A[Consultar acta] --> B{Elegible e indexada}
+    B -- No --> C[Orientar sin cobrar]
+    B -- Si --> D[Autenticar y confirmar cupo y datos]
+    D --> E[Generar orden y confirmar SAT simulado]
+    E --> F{Pago confirmado}
+    F -- No --> G[Consultar o conciliar orden]
+    F -- Si --> H{Original verificado y apto}
+    H -- Si --> P[Preparar PDF con QR]
+    H -- No --> I[Asignar trabajador o mantener cola]
+    I --> J[Localizar digitalizar y evaluar]
+    J --> K{Emision posible}
+    K -- Si --> P
+    K -- Subsanable --> L[Gestionar observacion]
+    L --> J
+    K -- No subsanable --> R[Evaluar devolucion segun politica]
+    R --> S[Registrar uso unico en caja simulada]
+    P --> T[Asignar firmante o mantener cola]
+    T --> U[Revisar y firmar]
+    U --> V{Firma e integridad validas}
+    V -- No --> W[Observar y corregir]
+    W --> P
+    V -- Si --> X[Publicar y habilitar descarga]
 ```
 
-## Cualidades priorizadas
+M03 coordina el flujo, sin apropiarse de los estados financieros, registrales ni de certificación. El vencimiento no cancela automáticamente; el plazo de dos días calendario está aprobado, su interpretación como 48 horas sigue en PD-03. Este diagrama no reemplaza las transiciones de 16.
 
-| Prioridad | Cualidad | Objetivo | Evidencia |
-| :--- | :--- | :--- | :--- |
-| Alta | Seguridad | Proteger datos y operaciones por rol y recurso. | AC-01, RF-11, RF-12, RNF-02, SEG-11 |
-| Alta | Rendimiento | Mantener el percentil 95 inferior a 2 s bajo la carga acordada. | AC-02, RNF-01 |
-| Alta | Disponibilidad | Recuperar estados y documentos ante fallos. | AC-03, RNF-03, RCV-01 |
-| Media | Mantenibilidad | Evolucionar modulos con contratos claros. | AC-04, RNF-04 |
+## 7. Pendientes y evidencia de aprobación
+
+| Pendiente | Decisiones afectadas | Acción antes de implementar |
+| --- | --- | --- |
+| PD-01 | DEC-08/10 | Aprobar selección, desempate, disponibilidad y reasignación. |
+| PD-02/03/04 | DEC-02/10 | Cerrar reserva, liberación de cupos, plazo, devolución y conciliación tardía. |
+| PD-05 | DEC-09/12 | Confirmar parámetros, proveedor, sesión y factor institucional. |
+| PD-06 | DEC-05/11 | Validar clave, restricciones registrales, formatos y aptitud. |
+| PD-07 | DEC-03/11 | Probar herramienta DNIe y validación del contenido/certificado. |
+| PD-08/09 | DEC-12/14/15 | Comprobar disponibilidad, costes, métricas y recuperación. |
+| PD-10 | DEC-01/07/08/13/15 | Inspeccionar código y migraciones; inventariar OpenSpec y validador. |
+
+Para decisiones futuras, registrar ID, estado, contexto, alternativas, consecuencias, referencias y evidencia. No sobrescribir un antecedente sin indicar sustitución. `21-validacion-del-analisis.md` conserva los hallazgos del análisis; VAL-01/02/03/04 requieren su propio commit de reconciliación. La arquitectura objetivo no constituye validación del código actual.
