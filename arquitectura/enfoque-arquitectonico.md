@@ -105,6 +105,12 @@ M03 coordina sin apropiarse de los estados financieros, registrales ni de certif
 
 ## 7. Pendientes y evidencia de aprobación
 
+### Caché en el proceso
+
+Adoptar `IMemoryCache` dentro del proceso MVC solo ante una necesidad medida o justificada. Los posibles usos se limitan a contenido público o no sensible, como preguntas frecuentes institucionales y catálogos estáticos. La solución sigue sin Redis ni caché distribuida. Permisos vigentes, búsquedas por DNI, documentos privados, estado financiero, cupos y decisiones de autorización quedan fuera de la caché. OTP, bloqueos, sesiones y operaciones críticas mantienen sus mecanismos persistentes.
+
+La revisión de `Program.cs`, registros de servicios y controladores no encontró uso explícito de `IMemoryCache`, caché distribuida ni caché de salida. El límite de consultas y las respuestas privadas con `no-store` cumplen funciones distintas. No se habilita una caché en esta etapa.
+
 | Pendiente | Decisiones afectadas | Acción antes de implementar |
 | --- | --- | --- |
 | PD-01 | DEC-08/10 | Definir carga, desempate final, cadencia y reasignación. |

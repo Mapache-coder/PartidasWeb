@@ -68,6 +68,18 @@ La emisión SHALL conservar el original y producir un PDF final privado, version
 - **THEN** se conservan la identidad, el instante y la referencia durables de esa constancia
 - **AND** se verifica SHA-256 sobre todos los bytes finales, incluida la constancia y el QR, antes de publicar
 
+#### Scenario: Escala física conservada en cada página
+
+- **WHEN** una página original contiene un `/UserUnit` admitido
+- **THEN** la copia conserva ese valor, su MediaBox, CropBox y rotación en la posición original y declara PDF 1.6 o posterior
+- **AND** un original convencional conserva su escala predeterminada y, si el original tiene una sola página, la constancia conserva el mismo tamaño físico en su orientación efectiva
+
+#### Scenario: Escala no admitida o ausente en una copia pendiente
+
+- **WHEN** la escala del original es inválida o el visor admitido no la soporta
+- **THEN** el sistema deriva la versión a revisión y audita el rechazo sin publicar ni liberar el cupo o reiniciar el plazo
+- **AND** si el original es válido y la escala falta en una copia aún pendiente, la recuperación guarda una copia conforme conservando la identidad, el instante de aprobación y la referencia pública, sin modificar emisiones publicadas
+
 ### Requirement: Descargar en privado y consultar emisión en público
 
 M05 SHALL comprobar sesión completa, propiedad, publicación durable e integridad antes de descargar. El QR público SHALL mostrar solo estado y modo simulado, con una respuesta neutral ante ausencia de evidencia, sin datos personales ni enlaces de descarga (RF-07/27, RN-11/34/35).

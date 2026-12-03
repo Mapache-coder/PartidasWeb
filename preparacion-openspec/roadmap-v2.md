@@ -14,11 +14,14 @@
 | 10 | `v2-administracion-auditoria` | Archivado. Personal municipal, indicadores y bitácora. |
 | 11 | [`v2-mejoras-catalogo-registral`](../openspec/changes/archive/2026-12-03-v2-mejoras-catalogo-registral/) | Archivado. Titulares, búsquedas autenticadas, administración e importación. |
 | 12 | [`v2-mejoras-solicitudes`](../openspec/changes/archive/2026-12-03-v2-mejoras-solicitudes/) | Archivado. Cupos visibles, cancelación, archivo visual y subsanación. |
-| 13 | [`v2-mejoras-certificacion-pdf`](../openspec/changes/v2-mejoras-certificacion-pdf/) | Propuesto. Composición y vista previa privada del PDF. |
-| 14 | `v2-mejoras-pagos-virtuales` | Alcance aprobado. Pago y devolución virtuales simulados. |
-| 15 | `v2-interfaz-visual` | Alcance aprobado. Temas, vista previa, fechas y errores. |
-| 16 | `v2-asistente-inteligente` | Alcance aprobado. Primera versión con preguntas frecuentes institucionales. |
-| 17 | `v2-pruebas-integrales` | Pendiente. Recorridos de extremo a extremo, seguridad y compatibilidad. |
-| 18 | `v2-despliegue-azure` | Alcance aprobado. Demo inicial desde Visual Studio en Azure for Students. |
+| 13 | [`v2-mejoras-certificacion-pdf`](../openspec/changes/archive/2026-12-03-v2-mejoras-certificacion-pdf/) | Archivado. Composición, escala física y vista previa privada del PDF. La impresión física a doble cara queda para las pruebas integrales. |
+| 14 | [`v2-mejoras-pagos-virtuales`](../openspec/changes/archive/2026-12-03-v2-mejoras-pagos-virtuales/) | Archivado. Pago y devolución virtuales simulados, constancias privadas y motivos controlados. |
+| 15 | [`v2-cierre-funcional`](../openspec/changes/archive/2026-12-03-v2-cierre-funcional/) | Archivado. Sesiones, perfil, cambios seguros de credenciales e imposibilidad definitiva de emisión. |
+| 16 | `v2-interfaz-visual` | Alcance aprobado. Temas, vista previa, fechas, errores y presentación de la línea de tiempo. |
+| 17 | `v2-asistente-inteligente` | Alcance aprobado. Primera versión con preguntas frecuentes institucionales. |
+| 18 | `v2-pruebas-integrales` | Pendiente. Recorridos de extremo a extremo, seguridad y compatibilidad. |
+| 19 | `v2-despliegue-azure` | Alcance aprobado. Demo inicial desde Visual Studio en Azure for Students. |
 
 El [backlog aprobado](backlog-pruebas-manuales.md) detalla alcance y decisiones por ratificar. La implementación vigente se consulta en las [especificaciones consolidadas](../openspec/specs/) y el [historial de cambios](../openspec/changes/archive/). La aprobación de planificación queda pendiente de implementación y verificación. En esta etapa se mantienen .NET 9, EF Core 9, el monolito modular MVC de ocho módulos, ambos DbContext y una base física por entorno.
+
+La demostración reutiliza el [catálogo inicial](../analisis-de-sistema/19-datos-de-prueba.md#2-perfiles-de-datos-de-prueba). El perfil de 1.000 actas se reserva para capacidad. Las políticas de [caché local](../arquitectura/enfoque-arquitectonico.md#caché-en-el-proceso) y [proveedores](../arquitectura/integraciones-externas.md#9-evolución-de-proveedores) orientan el diseño de los incrementos pendientes.

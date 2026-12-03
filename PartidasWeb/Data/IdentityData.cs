@@ -27,7 +27,9 @@ public enum IdentityChallengePurpose
 {
     Login,
     ConfirmEmail,
-    ResetPassword
+    ResetPassword,
+    ChangeEmail,
+    EmailChanged
 }
 
 public sealed class IdentityChallenge
@@ -51,6 +53,19 @@ public sealed class CitizenSession
     public Guid Id { get; set; }
     public required string UserId { get; set; }
     public DateTimeOffset LastActivityAt { get; set; }
+    public bool Municipal { get; set; }
+}
+
+public sealed class CitizenEmailDispatch
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string UserId { get; set; }
+    public DateTimeOffset CreatedUtc { get; set; }
+    public Guid Correlation { get; set; }
+    public string? PreviousAddressProtected { get; set; }
+    public int Attempts { get; set; }
+    public DateTimeOffset? NextAttemptUtc { get; set; }
+    public Guid? Lease { get; set; }
 }
 
 public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options)
@@ -58,6 +73,7 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 {
     public DbSet<IdentityChallenge> IdentityChallenges => Set<IdentityChallenge>();
     public DbSet<CitizenSession> CitizenSessions => Set<CitizenSession>();
+    public DbSet<CitizenEmailDispatch> CitizenEmailDispatches => Set<CitizenEmailDispatch>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -82,6 +98,12 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
         {
             entity.Property(session => session.LastActivityAt).IsConcurrencyToken();
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(session => session.UserId);
+        });
+        builder.Entity<CitizenEmailDispatch>(entity =>
+        {
+            entity.HasIndex(x => new { x.UserId, x.CreatedUtc });
+            entity.HasIndex(x => x.NextAttemptUtc);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId);
         });
     }
 }

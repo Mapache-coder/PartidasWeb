@@ -20,6 +20,89 @@ namespace PartidasWeb.Tests;
 public sealed partial class CitizenRequestsSqlTests
 {
     [LocalDbFact]
+    public Task CertificateInvalidPageUnitReturnsDocumentToReviewWithoutPublishing() =>
+        WithDatabaseAsync(async (provider, _, acts) =>
+        {
+            const string firmante = "firmante-escala";
+            await AddPersonAsync(provider, firmante, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+            await using var scope = provider.CreateAsyncScope();
+            var originals = scope.ServiceProvider.GetRequiredService<RegistryOriginals>();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            foreach (var (acta, unidad) in acts.Take(2).Zip(new[] { "0", "75001" }))
+            {
+                using var bytes = new MemoryStream(CertificationPdfTests.PdfConUnidad(unidad));
+                Assert.Equal(OriginalResult.Success, await originals.UploadAsync(acta, bytes, "Fixture", "ficticio", Ct));
+                var original = Assert.Single(await originals.ListAsync(acta, Ct));
+                Assert.Equal(OriginalResult.Success, await originals.ReviewAsync(acta, original.Id,
+                    original.Revision, OriginalDecision.VerificarApto, null, "ficticio", Ct));
+                var id = (await PayForAttentionAsync(provider, "ciudadano-escala", acta)).ExpedienteId;
+                var plazo = await db.SolicitudesCiudadanas.Where(x => x.ExpedienteId == id).Select(x => x.PlazoHastaUtc).SingleAsync();
+                var pendiente = await ReadEmissionAsync(provider, id);
+
+                Assert.Equal("UNIDAD_PAGINA_NO_ADMITIDA", (await SignAsync(provider, firmante, Command(pendiente))).Codigo);
+                var rechazada = await ReadEmissionAsync(provider, id);
+                Assert.Equal(EstadoEmisionSimulada.Invalidada, rechazada.Estado);
+                Assert.Null(rechazada.PublicadaUtc);
+                Assert.Null(rechazada.ArchivoRef);
+                Assert.False(await UseCertAsync(provider, x => x.VerificarPublicaAsync(pendiente.CodigoPublico, Ct)));
+                Assert.Equal(EstadoOriginal.Observado, (await originals.ListAsync(acta, Ct)).Single().Estado);
+                Assert.Equal(EstadoAtencionPagada.Cola, await db.AtencionesPagadas.Where(x => x.ExpedienteId == id)
+                    .Select(x => x.Estado).SingleAsync());
+                Assert.True(await db.SolicitudesCiudadanas.AnyAsync(x => x.ExpedienteId == id && x.PagoConfirmadoUtc != null &&
+                    x.Cupo != null && x.PlazoHastaUtc == plazo));
+            }
+        }, administracion: true);
+
+    [LocalDbFact]
+    public Task CertificateRepairsUnpublishedPdfMissingPageUnitDuringRetry() =>
+        WithDatabaseAsync(async (provider, clock, acts) =>
+        {
+            const string firmante = "firmante-escala-reintento";
+            const string propietario = "ciudadano-escala-reintento";
+            await AddPersonAsync(provider, firmante, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+            await using var scope = provider.CreateAsyncScope();
+            var originals = scope.ServiceProvider.GetRequiredService<RegistryOriginals>();
+            using var bytes = new MemoryStream(CertificationPdfTests.PdfConUnidad("2.5"));
+            Assert.Equal(OriginalResult.Success, await originals.UploadAsync(acts[0], bytes, "Fixture", "ficticio", Ct));
+            var original = Assert.Single(await originals.ListAsync(acts[0], Ct));
+            Assert.Equal(OriginalResult.Success, await originals.ReviewAsync(acts[0], original.Id,
+                original.Revision, OriginalDecision.VerificarApto, null, "ficticio", Ct));
+            var id = (await PayForAttentionAsync(provider, propietario, acts[0])).ExpedienteId;
+            var pendiente = await ReadEmissionAsync(provider, id);
+            var comando = Command(pendiente);
+            var ahora = clock.GetUtcNow();
+            var correlacion = Guid.NewGuid();
+            var referencia = Guid.NewGuid();
+            var url = new Uri($"https://cert.example.test/MesaPartes/Validar?codigo={pendiente.CodigoPublico}");
+            using var sinUnidad = new MemoryStream(RegistryUniquenessSqlTests.DemoPdf("COPIA-PENDIENTE-SIN-UNIDAD"));
+            using var previo = new PdfEmisionSimulada().Crear(sinUnidad, url, new("Firmante de prueba", ahora, pendiente.CodigoPublico));
+            var files = scope.ServiceProvider.GetRequiredService<PrivateRegistryFiles>();
+            var archivo = await files.WriteAsync(referencia, previo, Ct, durable: true);
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE dbo.EmisionesSimuladas SET Estado = 'ArchivoVerificado', ClaveAprobacion = {comando.Clave},
+                    AprobadaUtc = {ahora}, CorrelacionAprobacion = {correlacion}, IdentidadFirmantePdf = 'Firmante de prueba',
+                    ArchivoRef = {referencia}, HashFinal = {archivo.Hash}, Bytes = {archivo.Bytes}
+                WHERE Id = {pendiente.Id}
+                """);
+
+            var resultados = await Task.WhenAll(SignAsync(provider, firmante, comando), SignAsync(provider, firmante, comando));
+            Assert.All(resultados, x => Assert.True(x.Exito, x.Codigo));
+            var publicada = await ReadEmissionAsync(provider, id);
+            Assert.NotEqual(referencia, publicada.ArchivoRef);
+            Assert.Equal(pendiente.CodigoPublico, publicada.CodigoPublico);
+            Assert.Equal(ahora, publicada.AprobadaUtc);
+            await using var resultado = await UseCertAsync(provider, x => x.DescargarAsync(propietario, id, Ct));
+            Assert.NotNull(resultado);
+            Assert.Equal(publicada.HashFinal, Convert.ToHexString(await SHA256.HashDataAsync(resultado, Ct)));
+            resultado.Position = 0;
+            using var final = PdfReader.Open(resultado, PdfDocumentOpenMode.Import);
+            Assert.Equal(2.5, final.Pages[0].Elements.GetReal("/UserUnit"));
+            Assert.Equal(2.5, final.Pages[1].Elements.GetReal("/UserUnit"));
+            Assert.EndsWith($"?codigo={pendiente.CodigoPublico}", CertificationPdfTests.LeerQr(final.Pages[1]));
+        }, administracion: true);
+
+    [LocalDbFact]
     public Task CertificateImprovementFreezesApproverAndApprovalTimeAcrossRecovery() =>
         WithDatabaseAsync(async (provider, clock, acts) =>
         {

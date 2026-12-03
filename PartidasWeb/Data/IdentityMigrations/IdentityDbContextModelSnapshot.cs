@@ -246,6 +246,43 @@ namespace PartidasWeb.Data.IdentityMigrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("PartidasWeb.Data.CitizenEmailDispatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("Correlation")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("Lease")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("NextAttemptUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PreviousAddressProtected")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextAttemptUtc");
+
+                    b.HasIndex("UserId", "CreatedUtc");
+
+                    b.ToTable("CitizenEmailDispatches");
+                });
+
             modelBuilder.Entity("PartidasWeb.Data.CitizenSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -255,6 +292,9 @@ namespace PartidasWeb.Data.IdentityMigrations
                     b.Property<DateTimeOffset>("LastActivityAt")
                         .IsConcurrencyToken()
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Municipal")
+                        .HasColumnType("bit");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -361,6 +401,15 @@ namespace PartidasWeb.Data.IdentityMigrations
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
+                {
+                    b.HasOne("PartidasWeb.Data.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PartidasWeb.Data.CitizenEmailDispatch", b =>
                 {
                     b.HasOne("PartidasWeb.Data.ApplicationUser", null)
                         .WithMany()

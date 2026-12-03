@@ -138,7 +138,7 @@ Las referencias CU, AC, RC, SEG, ERR y AUD del catálogo anterior serán reconci
 - No permitir solicitudes ni pagos de registros no indexados; una ausencia de coincidencia no prueba inexistencia física.
 - Mantener estados independientes de solicitud, pago, documento y devolución. Sus transiciones se detallarán en el documento correspondiente.
 - Usar exclusivamente datos ficticios, SAT y RENIEC simulados, documentos de prueba y devoluciones sin valor monetario.
-- Conservar la fixture inicial de 134 actas ficticias, con 93 digitalizadas aptas, 7 no aptas y 34 físicas. El objetivo de ampliación es 1.000 actas con 75 % digitalizadas. La aptitud se comprueba aparte.
+- Reutilizar la fixture inicial de 134 actas ficticias y 100 PDF. La aptitud se comprueba aparte y el perfil de 1.000 actas queda reservado para capacidad, según [los datos de prueba](19-datos-de-prueba.md#2-perfiles-de-datos-de-prueba).
 - Controlar cupos, confirmaciones, asignaciones y devoluciones en servidor con operaciones atómicas o mecanismos equivalentes.
 - No exigir Redis, OCR, integración municipal real ni PDF/A sin validación técnica.
 

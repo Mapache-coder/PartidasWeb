@@ -114,6 +114,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         expediente.NumeroExpediente = $"V2-{expediente.ExpedienteId:N}";
         db.SolicitudesCiudadanas.Add(new SolicitudCiudadana
         {
+            PagoVirtual = true,
             Expediente = expediente, SolicitanteId = solicitante, ActaRegistralId = actaId,
             ClaveIdempotencia = clave, Copias = 1, Importe = Tarifa, Moneda = Moneda, ReservaHastaUtc = now + Reserva,
             Cupo = new CupoSolicitud { SolicitanteId = solicitante, ActaRegistralId = actaId, Posicion = posicion }

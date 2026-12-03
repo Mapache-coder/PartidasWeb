@@ -15,7 +15,8 @@ public sealed class CuentaController(
     UserManager<ApplicationUser> userManager,
     CitizenIdentity identity,
     CitizenSessionStore sessions,
-    PublicIdentityMailQueue publicMail) : Controller
+    PublicIdentityMailQueue publicMail,
+    CitizenAccountChanges cambios) : Controller
 {
     private const string LoginRejected = "No se pudo validar el usuario o el perfil seleccionado.";
     private const string CodeRejected = "No se pudo verificar el código de acceso.";
@@ -237,8 +238,100 @@ public sealed class CuentaController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        if (await SesionActualAsync() is { } actual)
+            await sessions.RevokeAsync(actual.Id, actual.User, HttpContext.RequestAborted);
         await signInManager.SignOutAsync();
         return RedirectToAction("Index", "Home");
+    }
+
+    [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Perfil() =>
+        await userManager.GetUserAsync(User) is { } user
+            ? View(new PerfilCiudadano(user.Dni, user.NombreCompleto, user.Email)) : NotFound();
+
+    [HttpPost, Authorize(Policy = PortalPolicies.Ciudadano), ValidateAntiForgeryToken]
+    public async Task<IActionResult> CambiarContrasena(CambioContrasenaCiudadana model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || await SesionActualAsync() is not { } sesion)
+            return BadRequest();
+        var result = await cambios.ChangePasswordAsync(sesion.User, sesion.Id, model.Actual, model.Nueva, ct);
+        Report(result.Succeeded ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo,
+            result.Succeeded ? "CONTRASENA_CAMBIADA" : "CAMBIO_CONTRASENA_RECHAZADO");
+        if (!result.Succeeded)
+        {
+            TempData["PerfilEstado"] = "No se pudo cambiar la contraseña. Comprueba la contraseña actual y la política de contraseñas.";
+            return RedirectToAction(nameof(Perfil));
+        }
+        await signInManager.SignOutAsync();
+        return RedirectToAction(nameof(Login));
+    }
+
+    [HttpPost, Authorize(Policy = PortalPolicies.Ciudadano), ValidateAntiForgeryToken]
+    public async Task<IActionResult> SolicitarCambioCorreo(CambioCorreoCiudadano model, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || await SesionActualAsync() is not { } sesion)
+            return BadRequest();
+        var result = await cambios.StartEmailAsync(sesion.User, model.Correo, model.Actual, sesion.Id,
+            Url.Action(nameof(ConfirmarCambioCorreo))!, Correlation, ct);
+        Report(result == "ENLACE_ENVIADO" ? ResultadoAuditoria.Pendiente : ResultadoAuditoria.Rechazo, result);
+        TempData["PerfilEstado"] = result switch
+        {
+            "ENLACE_ENVIADO" or "ENVIO_INCIERTO" => "Si recibes el enlace en el nuevo correo, confírmalo en los próximos 30 minutos.",
+            "LIMITE_ENVIO" or "CAMBIO_BLOQUEADO" => "Por seguridad, espera antes de solicitar otro enlace.",
+            _ => "No se pudo iniciar el cambio de correo con los datos ingresados."
+        };
+        return RedirectToAction(nameof(Perfil));
+    }
+
+    [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult ConfirmarCambioCorreo()
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        return View(new AccountLinkViewModel());
+    }
+
+    [HttpPost, Authorize(Policy = PortalPolicies.Ciudadano), ValidateAntiForgeryToken,
+     ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ConfirmarCambioCorreo(AccountLinkViewModel model, CancellationToken ct)
+    {
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        var success = ModelState.IsValid && await SesionActualAsync() is { } sesion &&
+            await cambios.ConfirmEmailAsync(sesion.User, sesion.Id, model.Token, Correlation, ct);
+        Report(success ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo, success ? "CORREO_CAMBIADO" : "CAMBIO_CORREO_RECHAZADO");
+        if (success)
+        {
+            await signInManager.SignOutAsync();
+            return RedirectToAction(nameof(Login));
+        }
+        TempData["PerfilEstado"] = "El enlace no está disponible. Solicita uno nuevo si corresponde.";
+        return RedirectToAction(nameof(Perfil));
+    }
+
+    [HttpGet, Authorize, SinRenovacionCiudadana, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> EstadoSesion(CancellationToken ct) =>
+        await SesionActualAsync() is { } sesion && await sessions.RemainingAsync(sesion.Id, sesion.User, sesion.Municipal, ct) is { } restante
+            ? Json(new { restante }) : Unauthorized();
+
+    [HttpPost, Authorize, ValidateAntiForgeryToken, SinRenovacionCiudadana]
+    public async Task<IActionResult> ContinuarSesion(CancellationToken ct)
+    {
+        if (await SesionActualAsync() is not { } sesion ||
+            !await sessions.RecordActivityAsync(sesion.Id, sesion.User, ct, sesion.Municipal))
+            return Unauthorized();
+        return Json(new { restante = await sessions.RemainingAsync(sesion.Id, sesion.User, sesion.Municipal, ct) });
+    }
+
+    private async Task<(Guid Id, string User, bool Municipal)?> SesionActualAsync()
+    {
+        var ticket = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        var perfil = User.FindFirstValue(CitizenIdentity.ProfileClaim);
+        if (perfil is not (CitizenIdentity.CitizenProfile or CitizenIdentity.InstitutionalProfile) ||
+            CitizenSessionStore.ReadId(ticket.Properties) is not { } id ||
+            await userManager.GetUserAsync(User) is not { } user ||
+            (perfil == CitizenIdentity.InstitutionalProfile ? !await HasInstitutionalRoleAsync(user) : !CitizenIdentity.CanUseCitizenAccount(user)) ||
+            await userManager.IsLockedOutAsync(user))
+            return null;
+        return (id, user.Id, perfil == CitizenIdentity.InstitutionalProfile);
     }
 
     [HttpGet]
@@ -260,11 +353,8 @@ public sealed class CuentaController(
     private async Task<IActionResult> CompleteSignInAsync(ApplicationUser user, string profile, string? returnUrl)
     {
         var properties = new AuthenticationProperties();
-        if (profile == CitizenIdentity.CitizenProfile)
-        {
-            var sessionId = await sessions.CreateAsync(user.Id, HttpContext.RequestAborted);
-            properties.SetString(CitizenSessionStore.TicketKey, sessionId.ToString("N"));
-        }
+        var sessionId = await sessions.CreateAsync(user.Id, HttpContext.RequestAborted, profile == CitizenIdentity.InstitutionalProfile);
+        properties.SetString(CitizenSessionStore.TicketKey, sessionId.ToString("N"));
         await signInManager.SignInWithClaimsAsync(user, properties, [new Claim(CitizenIdentity.ProfileClaim, profile)]);
         Report(ResultadoAuditoria.Exito, "SESION_EMITIDA");
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl!) : RedirectToAction("Index", "Home")!;

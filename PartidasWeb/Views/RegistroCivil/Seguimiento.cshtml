@@ -38,7 +38,11 @@ else
                         @(item.Importe is { } importe ? $"{importe:0.00} {item.Moneda}" : "—")
                         @if (item.Importe.HasValue && item.Estado == EstadoExpediente.PendientePago)
                         {
-                            <a class="d-block" asp-controller="PagosSat" asp-action="Orden" asp-route-id="@item.ExpedienteId">Orden SAT</a>
+                            <a class="d-block" asp-controller="PagosSat" asp-action="Orden" asp-route-id="@item.ExpedienteId">Pago SAT simulado</a>
+                        }
+                        @if (item.PlazoHastaUtc.HasValue)
+                        {
+                            <a class="d-block" asp-controller="PagosSat" asp-action="Constancia" asp-route-id="@item.ExpedienteId">Descargar constancia de pago</a>
                         }
                         @if (item.Estado == EstadoExpediente.Entregado)
                         {

@@ -5,10 +5,15 @@
     <dt>Expediente</dt><dd>@caso.ExpedienteId</dd>
     <dt>Estado</dt><dd>@caso.Estado</dd>
     <dt>Importe histórico</dt><dd>@caso.Importe.ToString("0.00") @caso.Moneda</dd>
-    <dt>Motivo</dt><dd>@Model.Motivo</dd>
+    @if (caso.MotivoControlado is { } categoria)
+    {
+        <dt>Motivo</dt><dd>@categoria.Nombre()</dd>
+    }
+    <dt>Justificación</dt><dd>@Model.Motivo</dd>
     <dt>Evidencia</dt><dd>@Model.Evidencia</dd>
 </dl>
-@if (caso.Estado is EstadoDevolucionSat.Evaluacion or EstadoDevolucionSat.Denegada or EstadoDevolucionSat.Autorizada)
+@if (caso.Estado is EstadoDevolucionSat.Evaluacion or EstadoDevolucionSat.Denegada ||
+    caso.Estado == EstadoDevolucionSat.Autorizada && caso.MotivoControlado is null)
 {
     <form asp-action="Gestionar" asp-route-id="@caso.Id" method="post">
         <input type="hidden" name="clave" value="@Guid.NewGuid()" />

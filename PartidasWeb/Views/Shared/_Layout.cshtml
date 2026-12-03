@@ -11,6 +11,7 @@
     var supervision = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ReasignarExpediente)).Succeeded;
     var certificacion = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.FirmarEmisionSimulada)).Succeeded;
     var evaluarDevoluciones = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.AutorizarDevolucionSat)).Succeeded;
+    var resolverImposibilidad = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ResolverImposibilidadEmision)).Succeeded;
     var cajaDevoluciones = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.EjecutarDevolucionSat)).Succeeded;
     var panelAdmin = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ConsultarPanelAdministrativo)).Succeeded;
 }
@@ -82,9 +83,13 @@
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Administracion">Evaluar devoluciones</a></li>
                         }
+                        @if (resolverImposibilidad)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Imposibilidades">Evaluar imposibilidades</a></li>
+                        }
                         @if (cajaDevoluciones)
                         {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Caja">Caja de devoluciones</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Bandeja">Devoluciones SAT</a></li>
                         }
                         @if (panelAdmin)
                         {
@@ -99,6 +104,10 @@
                                 User.IsInRole("OperadorMesaPartes") ? "Operador de Mesa de Partes" :
                                 User.IsInRole("CajeroSat") ? "Cajero SAT" : "Ciudadano";
                             <span class="navbar-text small">@role</span>
+                            @if (User.FindFirst(CitizenIdentity.ProfileClaim)?.Value == CitizenIdentity.CitizenProfile)
+                            {
+                                <a class="btn btn-outline-light btn-sm" asp-controller="Cuenta" asp-action="Perfil">Mi perfil</a>
+                            }
                             <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
                                 <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesión</button>
                             </form>
@@ -115,6 +124,21 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @if (!consultaPublica && User.FindFirst(CitizenIdentity.ProfileClaim)?.Value is CitizenIdentity.CitizenProfile or CitizenIdentity.InstitutionalProfile)
+            {
+                <aside id="aviso-sesion" class="alert alert-warning" hidden>
+                    <p id="mensaje-sesion" role="status"></p>
+                    <form asp-controller="Cuenta" asp-action="ContinuarSesion" method="post" class="d-inline" id="continuar-sesion"
+                          data-estado="@Url.Action("EstadoSesion", "Cuenta")">
+                        <button type="submit" class="btn btn-primary btn-sm">Continuar sesión</button>
+                    </form>
+                    <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
+                    </form>
+                    <a asp-controller="Cuenta" asp-action="Login" id="nuevo-acceso" hidden>Volver a iniciar sesión</a>
+                </aside>
+                <script src="~/js/aviso-sesion.js" asp-append-version="true" defer></script>
+            }
             @RenderBody()
         </main>
     </div>

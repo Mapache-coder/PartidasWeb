@@ -74,7 +74,8 @@ public sealed class IdentityLocalDbTests(ITestOutputHelper output)
                 await migration.MigrateAsync(identityV2);
                 Assert.Equal([initial, identityV2], await identityDb.Database.GetAppliedMigrationsAsync());
                 await migration.MigrateAsync();
-                Assert.Equal([initial, identityV2, "20261202065446_CitizenSessionInactivity"],
+                Assert.Equal([initial, identityV2, "20261202065446_CitizenSessionInactivity", "20261203044255_MunicipalStaffV2",
+                        "20261203203115_FunctionalClosureIdentityV2"],
                     await identityDb.Database.GetAppliedMigrationsAsync());
                 Assert.Equal(["20261101024712_InitialAuditoriaDb"], await audit.Database.GetAppliedMigrationsAsync());
                 Assert.Equal(2, await identityDb.Users.CountAsync());

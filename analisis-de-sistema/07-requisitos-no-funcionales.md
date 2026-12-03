@@ -25,7 +25,7 @@
 
 | Medición | Método y evidencia | Meta o condición |
 | --- | --- | --- |
-| Rendimiento (RNF-01) | Medir p95 y registrar muestras, operación y mezcla de carga. | 50 usuarios virtuales y p95 < 2 s. Dataset de demo de 1.000 actas, 750 digitalizadas. Duración, mezcla y fallos < 1 % siguen como propuestas. |
+| Rendimiento (RNF-01) | Medir p95 y registrar muestras, operación y mezcla de carga. | 50 usuarios virtuales y p95 < 2 s. Perfil de capacidad de 1.000 actas, 750 digitalizadas. Duración, mezcla y fallos < 1 % siguen como propuestas. |
 | Dependencias (RNF-01, RNF-09) | Medir por separado correo, IA, carga/descarga de PDF, arranque en frío y emisión simulada. | No se les aplica automáticamente el umbral de consultas internas. Simular indisponibilidad y comprobar degradación controlada. |
 | Disponibilidad (RNF-03) | Tiempo disponible observable / tiempo total observable × 100; registrar alcance, sondeos, interrupciones y tratamiento del mantenimiento antes de medir. | Propuesta PD-09: 99,5 % en la ventana acordada, no SLA anual. Si se observan 24 h completas, equivale a como máximo 7,2 min de indisponibilidad. |
 | Recuperación (RNF-04) | Restaurar copia de SQL y archivos en ambiente aislado; contrastar referencias, hashes, estados de pagos y devoluciones. | Restauración coherente demostrada; medir RPO 1 h y RTO 2 h; retención pendiente. |

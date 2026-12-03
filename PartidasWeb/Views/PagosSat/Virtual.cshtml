@@ -1,0 +1,21 @@
+@model PartidasWeb.Controllers.PaginaPagoVirtual
+@{
+    ViewData["Title"] = "Pago simulado";
+}
+<h1>Pago simulado</h1>
+@if (TempData["PagoVirtual"] is string mensaje)
+{
+    <p role="alert">@mensaje</p>
+}
+<p id="estado-pago" aria-live="polite"
+   data-url="@Url.Action("EstadoVirtual", new { id = Model.ExpedienteId })"
+   data-codigo="@Model.Estado.Codigo">@Model.Estado.Mensaje</p>
+<form asp-action="Pagar" asp-route-id="@Model.ExpedienteId" method="post">
+    <input type="hidden" name="clave" value="@Model.Clave" />
+    <button id="pagar-virtual" class="btn btn-primary" type="submit" hidden="@(!Model.Estado.PuedePagar)">Pagar S/ 13.40 (simulado)</button>
+</form>
+<a id="constancia-pago" asp-action="Constancia" asp-route-id="@Model.ExpedienteId"
+   hidden="@(Model.Estado.Codigo != "PAGO_CONFIRMADO")">Descargar constancia de pago</a>
+@section Scripts {
+    <script src="~/js/pago-virtual.js" asp-append-version="true"></script>
+}

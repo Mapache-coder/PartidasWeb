@@ -189,7 +189,7 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
             : etapa switch
             {
                 EstadoEmisionSimulada.Reservada => await ReservarAsync(fila, actor, comando.Clave, correlacion, ct),
-                EstadoEmisionSimulada.ArchivoVerificado => await GuardarArchivoAsync(fila, preparado, url, ct),
+                EstadoEmisionSimulada.ArchivoVerificado => await GuardarArchivoAsync(fila, preparado, url, correlacion, ct),
                 _ => salida is null ? "ARCHIVO_NO_DISPONIBLE" : await PublicarAsync(fila, correlacion, ct)
             };
 
@@ -250,17 +250,10 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
         return "CONTINUAR";
     }
 
-    private async Task<string> GuardarArchivoAsync(EmisionSimulada fila, DocumentoPreparado preparado, Uri url, CancellationToken ct)
+    private async Task<string> GuardarArchivoAsync(EmisionSimulada fila, DocumentoPreparado preparado, Uri url, Guid correlacion, CancellationToken ct)
     {
         if (fila.Estado == EstadoEmisionSimulada.Pendiente)
             return "APROBACION_NO_DISPONIBLE";
-        if (fila.Estado == EstadoEmisionSimulada.ArchivoVerificado)
-        {
-            await using var previo = await AbrirFinalAsync(fila, ct);
-            if (previo is not null)
-                return "CONTINUAR";
-        }
-
         try
         {
             await using var original = await AbrirAsync(preparado.ReferenciaPrivada, preparado.Sha256, preparado.Bytes, ct);
@@ -268,6 +261,12 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
                 return "ORIGINAL_NO_RECUPERABLE";
             var constancia = fila.IdentidadFirmantePdf is { } firmante && fila.AprobadaUtc is { } aprobada
                 ? new DatosConstanciaPdf(firmante, aprobada, fila.CodigoPublico) : null;
+            if (fila.Estado == EstadoEmisionSimulada.ArchivoVerificado)
+            {
+                await using var previo = await AbrirFinalAsync(fila, ct);
+                if (previo is not null && PdfEmisionSimulada.ConservaUnidades(original, previo, constancia is null))
+                    return "CONTINUAR";
+            }
             await using var final = pdf.Crear(original, url, constancia);
             var reference = Guid.NewGuid();
             var persistido = await files.WriteAsync(reference, final, ct, LimitePdfFinal, durable: true);
@@ -278,6 +277,13 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
             fila.Estado = EstadoEmisionSimulada.ArchivoVerificado;
             fila.Revision = Guid.NewGuid();
             return "CONTINUAR";
+        }
+        catch (UnidadPaginaNoAdmitidaException)
+        {
+            if (await atencion.ObservarUnidadPaginaAsync(preparado, ct) != OriginalResult.Success)
+                return "PREPARACION_NO_VIGENTE";
+            await RevalidarAsync(fila, correlacion, ct);
+            return "UNIDAD_PAGINA_NO_ADMITIDA";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or PdfReaderException)
         {

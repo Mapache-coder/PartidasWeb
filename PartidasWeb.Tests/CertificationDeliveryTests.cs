@@ -41,6 +41,8 @@ public sealed class CertificationPdfTests
         Assert.Contains("02/12/2026 20:30:45 UTC-05:00", texto);
         Assert.Contains(code, texto);
         Assert.Equal(pdf.Pages[0].MediaBox, cover.MediaBox);
+        Assert.False(pdf.Pages[0].Elements.ContainsKey("/UserUnit"));
+        Assert.False(cover.Elements.ContainsKey("/UserUnit"));
         var originalText = Encoding.ASCII.GetString(pdf.Pages[0].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
         Assert.Contains("ORIGINAL-PRUEBA", originalText);
         Assert.Equal(url.AbsoluteUri, LeerQr(cover));
@@ -49,17 +51,23 @@ public sealed class CertificationPdfTests
     [Fact]
     public void CertifiedMultipagePdfKeepsOrderSizesRotationAndContent()
     {
-        using var corpus = new PdfDocument();
-        var tamaños = new[] { (612d, 792d, 0), (780d, 460d, 90), (470d, 710d, 180) };
+        using var corpus = new PdfDocument { Version = 16 };
+        var tamaños = new (double Ancho, double Alto, int Rotacion, string? Unidad)[]
+        {
+            (612d, 792d, 0, "2.123456789"), (780d, 460d, 90, "75000"), (470d, 710d, 180, null)
+        };
         for (var i = 0; i < tamaños.Length; i++)
         {
             using var bytes = new MemoryStream(RegistryUniquenessSqlTests.DemoPdf($"PAGINA-{i}"));
             using var documento = PdfReader.Open(bytes, PdfDocumentOpenMode.Import);
             var pagina = corpus.AddPage(documento.Pages[0]);
-            var (ancho, alto, rotacion) = tamaños[i];
+            var (ancho, alto, rotacion, unidad) = tamaños[i];
             pagina.Width = PdfSharp.Drawing.XUnit.FromPoint(ancho);
             pagina.Height = PdfSharp.Drawing.XUnit.FromPoint(alto);
             pagina.Rotate = rotacion;
+            pagina.Elements["/CropBox"] = new PdfLiteral("[10.12345 12 410.987654 430]");
+            if (unidad is not null)
+                pagina.Elements["/UserUnit"] = new PdfLiteral(unidad);
         }
         using var input = new MemoryStream();
         corpus.Save(input, false);
@@ -70,15 +78,49 @@ public sealed class CertificationPdfTests
         using var resultado = new PdfEmisionSimulada().Crear(input, destino, new("Nombre institucional", DateTimeOffset.UnixEpoch, "ref-opaca"));
         using var final = PdfReader.Open(resultado, PdfDocumentOpenMode.Import);
         Assert.Equal(original.PageCount + 1, final.PageCount);
+        Assert.True(final.Version >= 16);
         for (var i = 0; i < original.PageCount; i++)
         {
             Assert.Equal(original.Pages[i].MediaBox, final.Pages[i].MediaBox);
             Assert.Equal(original.Pages[i].CropBox, final.Pages[i].CropBox);
             Assert.Equal(original.Pages[i].Rotate, final.Pages[i].Rotate);
+            Assert.Equal(original.Pages[i].Elements.ContainsKey("/UserUnit"), final.Pages[i].Elements.ContainsKey("/UserUnit"));
+            Assert.Equal(original.Pages[i].Elements.GetReal("/UserUnit"), final.Pages[i].Elements.GetReal("/UserUnit"));
             Assert.Equal(original.Pages[i].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue,
                 final.Pages[i].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
         }
         Assert.Equal(destino.AbsoluteUri, LeerQr(final.Pages[original.PageCount]));
+    }
+
+    [Fact]
+    public void CertifiedSingleRotatedPageKeepsScaleOnBothFaces()
+    {
+        using var input = new MemoryStream(PdfConUnidad("2.5", 90));
+        var url = new Uri("https://cert.example.test/MesaPartes/Validar?codigo=ref-opaca");
+        using var output = new PdfEmisionSimulada().Crear(input, url, new("Firmante de prueba", DateTimeOffset.UnixEpoch, "ref-opaca"));
+        using var pdf = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        var original = pdf.Pages[0];
+        var constancia = pdf.Pages[1];
+        Assert.True(pdf.Version >= 16);
+        Assert.Equal(90, original.Rotate);
+        Assert.Equal(2.5, original.Elements.GetReal("/UserUnit"));
+        Assert.Equal(2.5, constancia.Elements.GetReal("/UserUnit"));
+        Assert.Equal(original.MediaBox.Height, constancia.MediaBox.Width);
+        Assert.Equal(original.MediaBox.Width, constancia.MediaBox.Height);
+        Assert.Equal(url.AbsoluteUri, LeerQr(constancia));
+    }
+
+    internal static byte[] PdfConUnidad(string unidad, int rotacion = 0)
+    {
+        using var bytes = new MemoryStream(RegistryUniquenessSqlTests.DemoPdf("ORIGINAL-CON-UNIDAD"));
+        using var original = PdfReader.Open(bytes, PdfDocumentOpenMode.Import);
+        using var pdf = new PdfDocument { Version = 16 };
+        var pagina = pdf.AddPage(original.Pages[0]);
+        pagina.Rotate = rotacion;
+        pagina.Elements["/UserUnit"] = new PdfLiteral(unidad);
+        using var salida = new MemoryStream();
+        pdf.Save(salida, closeStream: false);
+        return salida.ToArray();
     }
 
     internal static string LeerQr(PdfPage cover)

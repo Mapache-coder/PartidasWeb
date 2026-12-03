@@ -1,0 +1,24 @@
+@model PerfilCiudadano
+@{ ViewData["Title"] = "Mi perfil"; }
+<h1>Mi perfil</h1>
+@if (TempData["PerfilEstado"] is string mensaje)
+{
+    <p role="status">@mensaje</p>
+}
+<dl>
+    <dt>DNI</dt><dd>@Model.Dni</dd>
+    <dt>Nombres registrados</dt><dd>@Model.Nombre</dd>
+    <dt>Correo confirmado</dt><dd>@Model.Correo</dd>
+</dl>
+<form asp-action="CambiarContrasena" method="post" class="mb-3">
+    <h2>Cambiar contraseña</h2>
+    <label class="d-block">Contraseña actual <input type="password" name="Actual" autocomplete="current-password" required /></label>
+    <label class="d-block">Contraseña nueva <input type="password" name="Nueva" autocomplete="new-password" minlength="12" maxlength="100" required /></label>
+    <button type="submit" class="btn btn-primary">Cambiar contraseña</button>
+</form>
+<form asp-action="SolicitarCambioCorreo" method="post">
+    <h2>Cambiar correo</h2>
+    <label class="d-block">Correo nuevo <input type="email" name="Correo" autocomplete="email" maxlength="256" required /></label>
+    <label class="d-block">Contraseña actual <input type="password" name="Actual" autocomplete="current-password" required /></label>
+    <button type="submit" class="btn btn-primary">Solicitar enlace</button>
+</form>

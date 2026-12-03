@@ -10,17 +10,68 @@ namespace PartidasWeb.Controllers;
 
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class PagosSatController(PagosSatV2 pagos, PortalAccount cuenta) : Controller
+public sealed class PagosSatController(PagosSatV2 pagos, PortalAccount cuenta, ConstanciasFinancieras constancias) : Controller
 {
+    private static readonly HashSet<string> CamposPago = new(StringComparer.OrdinalIgnoreCase) { "id", "clave" };
+    private static readonly HashSet<string> CamposFormulario = new(CamposPago, StringComparer.OrdinalIgnoreCase)
+        { "__RequestVerificationToken" };
+
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
     public async Task<IActionResult> Orden(Guid id, CancellationToken ct)
     {
         if (await cuenta.GetUserAsync() is not { } user || !await pagos.EsPropioAsync(user.Id, id, ct))
             return NotFound();
-        var orden = await pagos.ConsultarExpedientePropioAsync(user.Id, id, ct);
         PortalAuditMiddleware.SetExpediente(HttpContext, id);
+        if (await pagos.EstadoVirtualAsync(user.Id, id, ct) is { } virtualPago)
+            return View("Virtual", new PaginaPagoVirtual(id, virtualPago, Guid.NewGuid()));
+        var orden = await pagos.ConsultarExpedientePropioAsync(user.Id, id, ct);
         return View(new PaginaOrdenSat(id, orden, Guid.NewGuid()));
+    }
+
+    [HttpPost, Authorize(Policy = PortalPolicies.Ciudadano), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pagar(Guid id, Guid clave, CancellationToken ct)
+    {
+        var form = Request.HasFormContentType ? await Request.ReadFormAsync(ct) : null;
+        if (form is null || form.Files.Count != 0 || form.Keys.Any(campo => !CamposFormulario.Contains(campo)) ||
+            Request.Query.Keys.Any(campo => !CamposPago.Contains(campo)))
+        {
+            PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, "CAMPOS_PAGO_NO_ADMITIDOS");
+            return BadRequest("El pago solo admite los datos de identificación de la solicitud.");
+        }
+        if (!ModelState.IsValid || clave == Guid.Empty)
+            return BadRequest();
+        if (await cuenta.GetUserAsync() is not { } user)
+            return NotFound();
+        var resultado = await pagos.PagarVirtualAsync(user.Id, id, clave, PortalAuditMiddleware.GetCorrelation(HttpContext), ct);
+        Registrar(resultado);
+        if (resultado.Codigo == "RECURSO_NO_DISPONIBLE")
+            return NotFound();
+        if (resultado.Codigo == "ALMACEN_NO_DISPONIBLE")
+            return StatusCode(503);
+        if (!resultado.Exito)
+            TempData["PagoVirtual"] = "No se pudo acreditar el pago. Consulta el estado de la solicitud.";
+        return RedirectToAction(nameof(Orden), new { id });
+    }
+
+    [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano), SinRenovacionCiudadana]
+    public async Task<IActionResult> EstadoVirtual(Guid id, CancellationToken ct)
+    {
+        if (await cuenta.GetUserAsync() is not { } user || await pagos.EstadoVirtualAsync(user.Id, id, ct) is not { } estado)
+            return NotFound();
+        PortalAuditMiddleware.SetExpediente(HttpContext, id);
+        return Json(estado);
+    }
+
+    [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano)]
+    public async Task<IActionResult> Constancia(Guid id, CancellationToken ct)
+    {
+        if (await cuenta.GetUserAsync() is not { } user || await constancias.PagoAsync(user.Id, id, ct) is not { } datos)
+            return NotFound();
+        var bytes = ConstanciasFinancieras.Crear(datos);
+        PortalAuditMiddleware.SetExpediente(HttpContext, datos.ExpedienteId);
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "CONSTANCIA_PAGO_DESCARGADA");
+        return File(bytes, "application/pdf", "constancia-pago.pdf");
     }
 
     [HttpPost]
@@ -84,7 +135,10 @@ public sealed class PagosSatController(PagosSatV2 pagos, PortalAccount cuenta) :
 
         TempData["ResultadoEvidenciaSat"] = result.Codigo == "PAGO_CONFIRMADO"
             ? "El pago ya estaba confirmado." : "La evidencia se conservó para conciliación excepcional.";
-        return RedirectToAction(nameof(Caja), new { referencia = result.Orden!.Referencia });
+        var referencia = result.Orden!.Referencia;
+        return await pagos.ConsultarCajaAsync(referencia, ct) is null
+            ? RedirectToAction(nameof(Caja))
+            : RedirectToAction(nameof(Caja), new { referencia });
     }
 
     [HttpPost]
@@ -120,3 +174,4 @@ public sealed class PagosSatController(PagosSatV2 pagos, PortalAccount cuenta) :
 
 public sealed record PaginaOrdenSat(Guid ExpedienteId, OrdenSatVista? Orden, Guid Clave);
 public sealed record PaginaCajaSat(OrdenSatVista? Orden, Guid Clave);
+public sealed record PaginaPagoVirtual(Guid ExpedienteId, EstadoPagoVirtual Estado, Guid Clave);

@@ -5,7 +5,8 @@ using PartidasWeb.Filters;
 using PartidasWeb.Options;
 using PartidasWeb.Services;
 
-var comandoAdmin = args.Length == 1 && args[0] is "--aprovisionar-administrador" or "--recuperar-administrador" ? args[0] : null;
+var comandoAdmin = args.Length == 1 && args[0] is "--aprovisionar-administrador" or "--recuperar-administrador" or
+    "--habilitar-delegacion-imposibilidad" ? args[0] : null;
 var builder = WebApplication.CreateBuilder(comandoAdmin is null ? args : []);
 
 builder.Services.AddControllersWithViews(options =>
@@ -26,6 +27,8 @@ builder.Services.AddScoped<MvcWorkflowServices>();
 builder.Services.AddScoped<SolicitudesCiudadanas>();
 builder.Services.AddScoped<PagosSatV2>();
 builder.Services.AddScoped<DevolucionesSat>();
+builder.Services.AddScoped<ImposibilidadEmision>();
+builder.Services.AddScoped<ConstanciasFinancieras>();
 builder.Services.AddScoped<PersonalMunicipal>();
 builder.Services.AddScoped<ConsultasAdministrativas>();
 builder.Services.AddScoped<SmtpIdentityMail>();
@@ -87,7 +90,6 @@ var app = builder.Build();
 
 if (comandoAdmin is not null)
 {
-    var recuperar = comandoAdmin == "--recuperar-administrador";
     var usuario = Environment.GetEnvironmentVariable("MIPARTIDA_ADMIN_USUARIO");
     var correo = Environment.GetEnvironmentVariable("MIPARTIDA_ADMIN_CORREO");
     if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(correo) || Console.IsInputRedirected)
@@ -96,7 +98,8 @@ if (comandoAdmin is not null)
         Environment.ExitCode = 1;
         return;
     }
-    Console.Write("Nueva contraseña (entrada oculta): ");
+    Console.Write(comandoAdmin == "--habilitar-delegacion-imposibilidad"
+        ? "Contraseña actual (entrada oculta): " : "Nueva contraseña (entrada oculta): ");
     var password = new System.Text.StringBuilder();
     for (var key = Console.ReadKey(intercept: true); key.Key != ConsoleKey.Enter; key = Console.ReadKey(intercept: true))
     {
@@ -106,8 +109,12 @@ if (comandoAdmin is not null)
     Console.WriteLine();
     await using var scope = app.Services.CreateAsyncScope();
     var personal = scope.ServiceProvider.GetRequiredService<PersonalMunicipal>();
-    var ok = recuperar ? await personal.RecuperarAdministradorAsync(usuario, correo, password.ToString(), CancellationToken.None)
-        : await personal.AprovisionarAsync(usuario, correo, password.ToString(), CancellationToken.None);
+    var ok = comandoAdmin switch
+    {
+        "--recuperar-administrador" => await personal.RecuperarAdministradorAsync(usuario, correo, password.ToString(), CancellationToken.None),
+        "--habilitar-delegacion-imposibilidad" => await personal.HabilitarDelegacionImposibilidadAsync(usuario, correo, password.ToString(), CancellationToken.None),
+        _ => await personal.AprovisionarAsync(usuario, correo, password.ToString(), CancellationToken.None)
+    };
     password.Clear();
     Console.WriteLine(ok ? "Acceso administrativo configurado." : "La operación administrativa no se autorizó.");
     Environment.ExitCode = ok ? 0 : 1;

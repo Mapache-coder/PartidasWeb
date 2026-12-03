@@ -18,6 +18,10 @@
             <dt>Cobro (UTC)</dt><dd>@orden.FechaCobroUtc?.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
         }
     </dl>
+    @if (orden.Estado == EstadoOrdenSatV2.Pagada)
+    {
+        <a asp-action="Constancia" asp-route-id="@orden.ExpedienteId">Descargar constancia de pago</a>
+    }
     <img class="img-fluid d-block mb-3" alt="Código de barras Code 128 de la orden" asp-append-version="false"
          src="@Url.Action("Codigo", new { referencia = orden.Referencia })" />
     <button class="btn btn-outline-primary d-print-none" type="button" onclick="window.print()">Imprimir</button>

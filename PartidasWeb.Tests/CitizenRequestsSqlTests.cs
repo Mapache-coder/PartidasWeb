@@ -321,7 +321,8 @@ public sealed partial class CitizenRequestsSqlTests
                 services.AddSingleton(new CertificacionOptions { UrlPublicaBase = "https://cert.example.test/demo/" })
                     .AddSingleton<PdfEmisionSimulada>().AddScoped<CertificacionSimulada>();
             if (devoluciones)
-                services.AddScoped<DevolucionesSat>();
+                services.AddScoped<DevolucionesSat>().AddScoped<ImposibilidadEmision>()
+                    .AddScoped<AvisosOperativos>().AddScoped<DestinatariosHitos>();
             if (comunicaciones)
             {
                 services.AddScoped<AvisosOperativos>().AddScoped<DestinatariosHitos>().AddScoped<HitosComunicaciones>().AddScoped<DespachoCorreoTramite>();
@@ -372,7 +373,7 @@ public sealed partial class CitizenRequestsSqlTests
                 Assert.Equal(history.Append(RequestsMigration), await db.Database.GetAppliedMigrationsAsync());
                 Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
                 Assert.Equal("80000001", (await db.Expedientes.AsNoTracking().SingleAsync()).CiudadanoId);
-                Assert.Empty(await db.SolicitudesCiudadanas.ToListAsync());
+                Assert.False(await db.SolicitudesCiudadanas.AnyAsync());
                 if (sat || atencion || certificacion)
                 {
                     var legacyPayment = new PagoSat

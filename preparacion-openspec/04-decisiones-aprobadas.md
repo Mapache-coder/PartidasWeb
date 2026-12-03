@@ -15,7 +15,7 @@ Monolito modular ASP.NET Core MVC, un proyecto web `PartidasWeb`, ocho módulos 
 | PD-03 | 48 horas consecutivas desde el pago confirmado; alertas a las 24 y 36 horas. | Guardar instante inicial y fecha límite una vez; no reiniciar plazo por subsanación; vencimiento alerta, no cancela. |
 | PD-04 | Administrador autoriza, cajero SAT registra una sola vez, código Code 128. | Autorización motivada, beneficiario verificado, importe histórico, consumo único y exclusión con emisión incompatible; simulación sin dinero. |
 | PD-05 | OTP de 6 dígitos, 5 minutos, 5 intentos, reenvío 60 segundos; recuperación 30 minutos; contraseña mínima 12 caracteres. | Correo confirmado y segundo paso para sesión ciudadana completa; token de recuperación de un solo uso; revocar sesiones anteriores; no revelar cuentas ni secretos. |
-| PD-06 | 1,000 actas ficticias, 75 % digitalizadas, clave tipo/número/año para la demo, búsqueda pública mínima. | 750 digitalizadas y 250 físicas indexadas; acta independiente; restricción única de clave; búsqueda sin exposición de datos protegidos ni PDF; aptitud no se deduce de tener archivo. |
+| PD-06 | Demo de 100 a 200 actas ficticias y aproximadamente 75 % digitalizadas. Perfil separado de 1.000 para capacidad. Clave tipo/número/año y búsqueda pública mínima. | Conservar 134 actas y 100 PDF privados. Acta independiente, restricción única de clave, consulta pública con datos mínimos y aptitud comprobada por separado. Ver [perfiles y cobertura](../analisis-de-sistema/19-datos-de-prueba.md#2-perfiles-de-datos-de-prueba). |
 | PD-07 | Firma simulada mediante un botón; sin DNIe ni ReFirma obligatorios. | Un firmante asignado puede aprobar y producir una sola emisión privada marcada de prueba; sin afirmación de firma criptográfica ni oficial. |
 | PD-08 | Mailpit local, correo real autorizado en Azure, IA con FAQ de respaldo. | Correo de autenticación obligatorio y sin bypass; fallo IA no bloquea trámites; proveedor y recursos reales pendientes de verificación. |
 | PD-09 | 50 usuarios virtuales; p95 menor a 2 s; WCAG 2.2 AA como objetivo; RPO 1 h y RTO 2 h. | Medir carga seleccionada, accesibilidad y recuperación en ambiente aislado; registrar evidencia, no garantizar cumplimiento sin pruebas. |
@@ -42,7 +42,7 @@ La aprobación de PD-01..10 no aprueba automáticamente cada parámetro propuest
 | PD-03 | Diseño de alertas y escalamiento, calendario de ejecución y tratamiento de casos no emitibles; no extender automáticamente plazo. |
 | PD-04 | Caducidad, anulación/reemisión de código y recuperación; mantener cupo hasta devolución completada. Si se anula una devolución no cobrada, el cupo sigue ocupado. |
 | PD-05 | Confirmación 24 h, inactividad 60/30 min, límites acumulados de reenvío/abuso y factor institucional adicional no ratificados. No desactivar protecciones existentes. |
-| PD-06 | Distribución por tipo y 700 aptas son datos candidatos; reglas de terceros y restricciones específicas, permisos de mantenimiento y criterio de aptitud por concretar. |
+| PD-06 | La distribución de 700 aptas corresponde a la planificación del perfil de capacidad. Su generación queda pendiente. |
 | PD-07 | Biblioteca PDF, QR, licencia, nombres de estados/contratos y PoC del modo simulado. |
 | PD-08 | Proveedor real de correo, modelo IA, cuotas, región, plan Azure y presupuesto USD 10 no ratificados; comprobar disponibilidad. |
 | PD-09 | Umbrales adicionales de fallos <1 % y disponibilidad 99.5 %, duración y mezcla de carga, método de medición no ratificados. |

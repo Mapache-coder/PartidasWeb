@@ -70,6 +70,8 @@ public sealed class SmtpIdentityMail(IOptions<IdentityMailOptions> options, ILog
             IdentityChallengePurpose.Login => "Código de acceso",
             IdentityChallengePurpose.ConfirmEmail => "Confirmación de correo",
             IdentityChallengePurpose.ResetPassword => "Recuperación de contraseña",
+            IdentityChallengePurpose.ChangeEmail => "Confirmación de cambio de correo",
+            IdentityChallengePurpose.EmailChanged => "Correo de cuenta actualizado",
             _ => throw new ArgumentOutOfRangeException(nameof(purpose))
         };
         return EntregarAsync(recipient, subject, purpose.ToString(), content, correlation, cancellationToken);

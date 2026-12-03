@@ -11,7 +11,20 @@
 - Separar datos de demostración de fixtures automatizados. Reiniciar solo bases de prueba explícitamente identificadas; no ejecutar borrado sobre base municipal, producción ni recursos desconocidos.
 - Los identificadores de este documento son alias lógicos estables. No son DNI reales, claves de acceso, tokens, referencias SAT reales ni rutas definitivas. Generar contraseñas de prueba mediante mecanismo seguro fuera de Git; cuentas institucionales provisionadas por vía autorizada.
 
-## 2. Volumen de datos aprobado y distribución candidata
+## 2. Perfiles de datos de prueba
+
+La demostración funcional y la exposición usan entre 100 y 200 actas ficticias. Se reutiliza este catálogo inicial:
+
+| Conjunto | Nacimiento | Matrimonio | Defunción | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Digitalizadas aptas | 65 | 14 | 14 | 93 |
+| Digitalizadas no aptas | 5 | 1 | 1 | 7 |
+| Físicas indexadas | 24 | 5 | 5 | 34 |
+| Actas indexadas | 94 | 20 | 20 | 134 |
+
+Los 100 PDF existentes representan aproximadamente el 75 % del conjunto. Las pruebas deben cubrir los tres tipos, originales aptos, originales no aptos, actas físicas y el estado observado mediante una revisión controlada en un entorno de prueba separado.
+
+El siguiente perfil se reserva para pruebas de almacenamiento, capacidad y rendimiento. La generación de sus 750 PDF y la ampliación de la base de demostración quedan fuera de este trabajo.
 
 | Conjunto | Nacimiento | Matrimonio | Defunción | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -21,7 +34,7 @@
 | Subconjunto digital verificado y apto | 490 | 105 | 105 | 700 |
 | Subconjunto digital no apto o pendiente de verificación | 35 | 8 | 7 | 50 |
 
-La cobertura de indexación real es desconocida. El escenario incluye además búsquedas sin coincidencia, que no crean acta ni orden. Como distribución candidata, las 750 digitalizadas pueden incluir 700 aptas y 50 pendientes/no aptas; no se supone que el 75 % pase siempre directo a firma. Distribución propuesta exclusivamente para pruebas. Generar aproximadamente 1500 personas ficticias relacionadas de forma coherente, 20 cuentas ciudadanas, 4 operadores, 2 firmantes, 1 administrador y 1 cajero; las personas registrales y las cuentas no son la misma entidad. No introducir tarifa internacional ni registros de otras municipalidades.
+La cobertura de indexación real es desconocida. Incluir búsquedas sin coincidencia y distinguir aptitud de digitalización. Para el perfil de capacidad quedan como referencia aproximadamente 1500 personas ficticias relacionadas, 20 cuentas ciudadanas, 4 operadores, 2 firmantes, 1 administrador y 1 cajero. Las personas registrales y las cuentas se modelan por separado.
 
 ## 3. Catálogo mínimo reproducible
 

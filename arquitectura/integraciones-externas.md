@@ -8,7 +8,7 @@ Actualiza EXT-01 a EXT-12 originales. Los adaptadores son componentes internos d
 
 | ID | Integración | Modalidad demo | Propietario | Datos mínimos / contrato |
 | --- | --- | --- | --- | --- |
-| EXT-01 | RENIEC | Simulador interno SQL | M01 | DNI ficticio y fecha emisión; coincidencia y correlación (CT-01). |
+| EXT-01 | RENIEC | Simulador local detrás de `IReniecSimulator` | M01 | DNI ficticio y fecha emisión; coincidencia y correlación (CT-01). |
 | EXT-02 | SAT | Simulador interno | M04 | Orden, importe PEN, resultado, referencia, conciliación (CT-12–16). |
 | EXT-03 | Firma oficial | Herramienta o proveedor futuro, condicionado a autorización | M05 | Referencia histórica; fuera de la demo obligatoria. EXT-12 describe el modo interno vigente. |
 | EXT-04 | Azure Functions OCR | Diferido RF-16 | M02 | Futuro original/versionado; sin provisión ni dependencia MVP. |
@@ -30,7 +30,7 @@ Timeouts candidatos: 5 s para consultas breves, 15 s para correo/IA, transferenc
 
 ## 3. RENIEC simulado — EXT-10
 
-El catálogo `ReniecSimulado` contiene únicamente identidades sintéticas. M01 valida coincidencia del DNI y fecha de emisión, devuelve resultado mínimo; no entrega ficha registral al portal. Validar formato, intentos, respuesta genérica y auditar sin fecha de emisión completa. No registrar cuenta verificada si falta coincidencia o si la comprobación falla; permitir reintento controlado. No usar datos civiles reales ni afirmar acceso oficial a RENIEC. El futuro adaptador institucional requerirá autorización, contrato, seguridad y pruebas nuevas.
+El flujo ciudadano vigente verifica coincidencia de DNI y fecha de emisión mediante `IReniecSimulator` y su fixture de desarrollo en memoria, que contiene únicamente identidades sintéticas. M01 devuelve el resultado mínimo sin ficha registral. Mantener validación de formato e intentos, respuesta genérica y auditoría sin fecha de emisión completa. El futuro adaptador institucional requerirá autorización, contrato, seguridad y pruebas nuevas.
 
 ## 4. SAT simulado — EXT-11
 
@@ -45,7 +45,7 @@ Crear orden desde importe de servidor (S/ 13.40 inicial, PEN), persistir referen
 | Tardío después de cierre | Conciliación excepcional PD-02; no reactivar automáticamente. |
 | Devolución autorizada | M04 genera código opaco de uso único, caja verifica beneficiario y consume atómicamente. No dinero real. |
 
-No integrar tarjetas, cuentas bancarias, servicios SAT reales ni pasarelas comerciales. PD-04 aprueba autorización administrativa, caja separada y Code 128 opaco de uso único. Vencimiento, anulación y reemisión siguen pendientes. No exponer controles de simulación privilegiados a visitantes; definir escenarios de demo autorizados.
+PD-04 y OpenSpec conservan la autorización administrativa, caja separada y reglas de vigencia y reemisión de los códigos históricos. El [incremento 14 archivado](../openspec/changes/archive/2026-12-03-v2-mejoras-pagos-virtuales/) incorpora pago y devolución virtuales simulados. El alcance mantiene fuera tarjetas, cuentas bancarias, servicios SAT reales y pasarelas comerciales.
 
 ## 5. Aprobación simulada interna — EXT-12
 
@@ -100,3 +100,16 @@ M07 orienta sobre trámites, tarifa, plazo, búsqueda, recuperación y devoluci�
 | PI-12 | Reinicio con trabajo pendiente | Reanudar sin duplicar efectos. |
 
 Pendientes PD-02/04/05/06/07/08/09/10. No se han conectado servicios, ejecutado la prueba de emisión ni enviado correo. Fuentes internas: [contratos](contratos-integracion-datos.md), [almacenamiento](almacenamiento-documental.md), [reglas](../analisis-de-sistema/13-reglas-de-negocio.md), [errores](../analisis-de-sistema/09-gestion-de-errores.md), [auditoría](../analisis-de-sistema/12-matriz-de-auditoria.md).
+
+## 9. Evolución de proveedores
+
+La demostración se mantiene autónoma. Una integración futura de RENIEC, registro civil municipal, SAT o almacenamiento requiere que el proveedor exista y autorice su uso. Preferir adaptadores mediante contratos API REST cuando estén disponibles. Antes de incorporar un proveedor, inventariar sus capacidades, credenciales, límites y garantías para reutilizar los contratos internos con cambios mínimos. Esta decisión deja las conexiones reales y el código especulativo fuera del alcance.
+
+| Área | Punto de partida comprobado |
+| --- | --- |
+| RENIEC | `IReniecSimulator` encapsula la verificación de la fixture. |
+| Registro civil | `CatalogoRegistral` consulta el catálogo propio en SQL. El contrato externo queda por definir cuando exista una fuente autorizada. |
+| SAT | El flujo V2 usa `PagosSatV2`, `RecibosSatSimulados` y el contrato con `SolicitudesCiudadanas`. Revisar el cliente heredado `ISatPaymentService` antes de elegir un punto de extensión. |
+| Documentos | `PrivateRegistryFiles` centraliza el almacén privado local. Azure Blob Storage privado es el objetivo y requiere un adaptador comprobado con el mismo contrato de integridad y privacidad. |
+
+MiPartida Digital conserva sus expedientes, asignaciones, plazos, referencias financieras, emisiones, notificaciones y auditoría. El cambio de proveedor mantiene las reglas de negocio y los efectos de idempotencia y conciliación. La [arquitectura de almacenamiento](almacenamiento-documental.md) define los controles sobre bytes y referencias privadas.

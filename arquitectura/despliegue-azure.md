@@ -69,7 +69,7 @@ Nombres de claves candidatos, verificar `appsettings`/Options y contextos existe
 | 4 | Crear grupo y recursos de demo separados del entorno real; configurar acceso, identidad, alertas y secretos. | SQL/Blob no públicos anónimos; conexión segura. |
 | 5 | Compilar y ejecutar pruebas en Release; generar artefacto reproducible con SDK/OS correctos. | Build y pruebas aprobados o desviaciones registradas. |
 | 6 | Revisar scripts de migración de cada contexto y aplicar una vez con cuenta de despliegue sobre BD de demo respaldada. | Sin pérdida de datos, esquema correcto; sin migraciones concurrentes al iniciar. |
-| 7 | Cargar seed idempotente de datos ficticios y PDFs privados; validar 1000 actas de escenario si aprobado. | Inventario y cuentas de prueba, sin contraseña en Git. |
+| 7 | Reutilizar la fixture inicial y los PDF privados compatibles. Reservar el perfil de 1.000 actas para capacidad en un entorno separado. | Inventario y cuentas de prueba, sin contraseña en Git. |
 | 8 | Publicar con Visual Studio o pipeline autorizado desde commit fijado. | Una app, HTTPS, configuración y versión verificadas. |
 | 9 | Ejecutar prueba de humo, seguridad, firma, correo y tareas durables; verificar reinicio. | Lista de aceptación y coste medido. |
 | 10 | Realizar exposición de un día y monitorizar; preservar evidencias mínimas. | Recorridos realizados y limitaciones documentadas. |

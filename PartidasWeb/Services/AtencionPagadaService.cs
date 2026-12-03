@@ -181,10 +181,20 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
 
     private async Task<bool> AbrirSubsanacionAsync(AtencionPagada tarea, string actor, string motivo, Guid correlacion, CancellationToken ct)
     {
-        var intentos = await db.EmisionesSimuladas.Where(x => x.ExpedienteId == tarea.ExpedienteId &&
+        if (!await ResolverIntentosSinPublicacionAsync(tarea.ExpedienteId, actor, correlacion, "FIRMA_INVALIDADA_SUBSANACION", ct))
+            return false;
+        CambiarEstado(tarea, tarea.Estado, EstadoExpediente.Subsanacion);
+        Registrar(tarea, "SUBSANACION_INICIADA", actor, correlacion, motivo);
+        return true;
+    }
+
+    internal async Task<bool> ResolverIntentosSinPublicacionAsync(Guid expediente, string actor, Guid correlacion,
+        string operacion, CancellationToken ct)
+    {
+        var intentos = await db.EmisionesSimuladas.Where(x => x.ExpedienteId == expediente &&
             x.Estado != EstadoEmisionSimulada.Invalidada).ToListAsync(ct);
         if (intentos.Any(x => x.PublicadaUtc != null || x.Estado == EstadoEmisionSimulada.Publicada) ||
-            await db.HechosSolicitudes.AnyAsync(x => x.ExpedienteId == tarea.ExpedienteId && x.Tipo == TipoHechoSolicitud.Publicacion, ct))
+            await db.HechosSolicitudes.AnyAsync(x => x.ExpedienteId == expediente && x.Tipo == TipoHechoSolicitud.Publicacion, ct))
             return false;
 
         // Publication uses the same lock. Without its durable fact, staged files and approvals remain private and can be invalidated.
@@ -192,10 +202,8 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
         {
             intento.Estado = EstadoEmisionSimulada.Invalidada;
             intento.Revision = Guid.NewGuid();
-            Auditar(tarea.ExpedienteId, "FIRMA_INVALIDADA_SUBSANACION", actor, correlacion, ResultadoAuditoria.Exito);
+            Auditar(expediente, operacion, actor, correlacion, ResultadoAuditoria.Exito);
         }
-        CambiarEstado(tarea, tarea.Estado, EstadoExpediente.Subsanacion);
-        Registrar(tarea, "SUBSANACION_INICIADA", actor, correlacion, motivo);
         return true;
     }
 
@@ -312,6 +320,10 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
 
     public Task<DocumentoPreparado?> ObtenerPreparadoAsync(Guid id, CancellationToken ct, Guid? correlacion = null) =>
         ObtenerPreparadoAsync(id, ct, correlacion, compartida: false);
+
+    internal Task<OriginalResult> ObservarUnidadPaginaAsync(DocumentoPreparado documento, CancellationToken ct) =>
+        originals.ReviewAsync(documento.ActaId, documento.OriginalId, documento.RevisionOriginal,
+            OriginalDecision.Observar, "Unidad de página PDF no admitida", "M05", ct);
 
     internal async Task<DocumentoPreparado?> ObtenerPreparadoAsync(Guid id, CancellationToken ct, Guid? correlacion, bool compartida)
     {

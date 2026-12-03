@@ -14,7 +14,9 @@ public sealed class AvisosOperativos(AuditoriaDbContext db, TimeProvider clock, 
             DestinatarioId = destinatario, Correlacion = correlacion, CreadoUtc = clock.GetUtcNow(), Ambito = ambito };
         db.AvisosTramite.Add(aviso);
         if (tipo is TipoAvisoTramite.PagoConfirmado or TipoAvisoTramite.DocumentoDisponible or
-            TipoAvisoTramite.DevolucionAutorizada or TipoAvisoTramite.DevolucionCompletada)
+            TipoAvisoTramite.DevolucionAutorizada or TipoAvisoTramite.DevolucionCompletada or
+            TipoAvisoTramite.EmisionFisicoIrrecuperable or TipoAvisoTramite.EmisionIlegible or
+            TipoAvisoTramite.EmisionInconsistente or TipoAvisoTramite.EmisionImposible)
             db.CorreosTramite.Add(new() { Aviso = aviso, ProximoUtc = aviso.CreadoUtc });
         Auditar(db, aviso, "M06.Aviso", "AVISO_REGISTRADO", ResultadoAuditoria.Exito, aviso.CreadoUtc);
     }
@@ -75,6 +77,10 @@ public sealed class AvisosOperativos(AuditoriaDbContext db, TimeProvider clock, 
         TipoAvisoTramite.Vencimiento48 => "El trámite alcanzó el vencimiento de 48 horas.",
         TipoAvisoTramite.FirmaSinRelevo => "El expediente sigue pendiente de firma. No hay un firmante elegible.",
         TipoAvisoTramite.ColaSinTrabajador => "El expediente sigue en cola. No hay un trabajador disponible.",
+        TipoAvisoTramite.EmisionFisicoIrrecuperable => "No se puede emitir tu partida porque no fue posible recuperar el acta física.",
+        TipoAvisoTramite.EmisionIlegible => "No se puede emitir tu partida porque el acta no es legible y no se pudo corregir.",
+        TipoAvisoTramite.EmisionInconsistente => "No se puede emitir tu partida por una inconsistencia registral que no se pudo resolver.",
+        TipoAvisoTramite.EmisionImposible => "La revisión confirmó que no es posible emitir tu partida. Consulta el seguimiento de tu trámite.",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
 }

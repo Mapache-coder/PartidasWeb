@@ -95,6 +95,12 @@ La aplicación SHALL limitar la recuperación, carga y revisión de PDF privados
 - **THEN** se deniega su referencia, se registra el resultado y se devuelve el expediente a cola para nueva preparación autorizada
 - **AND** se conservan el historial, el pago, el cupo y el plazo original y las lecturas concurrentes no duplican la invalidación
 
+#### Scenario: Vista previa privada del trabajador asignado
+
+- **WHEN** un trabajador autorizado solicita ver un PDF de un expediente asignado
+- **THEN** el servidor comprueba su asignación vigente, el vínculo entre acta y versión solicitada y la integridad del archivo antes de mostrarlo dentro del portal
+- **AND** se auditan accesos y denegaciones, y una asignación perdida o revocada impide accesos posteriores sin exponer archivos públicamente
+
 ### Requirement: Conservar el plazo y auditar la atención
 
 M03 SHALL preservar la fecha límite de 48 horas consecutivas y los hitos de 24 y 36 horas calculados desde el pago confirmado, y auditar asignaciones, accesos, revisiones y resultados con correlación y datos mínimos (PD-03, RF-13/23, RN-08/31/40).
@@ -127,3 +133,24 @@ M03 SHALL preservar la fecha límite de 48 horas consecutivas y los hitos de 24 
 - **THEN** bajo el bloqueo compartido se comprueba la publicación durable y se resuelve cualquier intento pendiente antes de sustituir la versión
 - **AND** los intentos sin publicación se invalidan conservando su evidencia y el nuevo PDF requiere una revisión de aptitud de la versión vigente y una aprobación de un firmante distinto del preparador
 - **AND** una versión observada, sustituida o sin revisión de aptitud no es certificable y los documentos ya publicados se conservan intactos
+
+### Requirement: Evaluar y confirmar una imposibilidad definitiva de emisión
+
+M03 SHALL reutilizar atención, supervisión y subsanación para registrar propuesta, motivo, evidencia privada y evaluación administrativa con capacidad vigente y revisión actual. SHALL distinguir una incidencia subsanable de una imposibilidad definitiva acreditada y persistir esta última como hecho trazable solo tras resolver cualquier incertidumbre de certificación (RF-05/12/13/23/31, CU-03/12, RN-30).
+
+#### Scenario: Incidencia subsanable o evidencia insuficiente
+
+- **WHEN** una incidencia admite subsanación, falta evidencia o la evaluación administrativa se deniega
+- **THEN** se conserva el historial y se usa el recorrido de revisión existente. No se declara imposibilidad definitiva ni se generan devolución, cierre financiero ni aviso definitivo
+
+#### Scenario: Decisión definitiva autorizada
+
+- **WHEN** la administración autorizada confirma motivo y evidencia acreditados, con revisión actual, certificación resuelta y sin emisión incompatible
+- **THEN** se confirma un hecho durable e idempotente y se conservan plazo original, pago, cupo, historial e integridad documental
+- **AND** la propuesta requiere trabajador asignado y uno de los cuatro motivos ordinarios vigentes. La decisión requiere `ResolverImposibilidadEmision`
+- **AND** M04 recibe el vínculo si procede una evaluación por cobro acreditado, y M06 recibe el hecho para avisar al propietario. La decisión por sí sola no libera cupos ni autoriza o ejecuta devoluciones
+
+#### Scenario: Confirmación no autorizada u obsoleta
+
+- **WHEN** un actor sin capacidad vigente intenta declarar la imposibilidad o compiten revisiones de la misma propuesta
+- **THEN** las guardas de autorización y transacción impiden estados incompatibles y conservan un único resultado definitivo auditable

@@ -9,6 +9,7 @@ using PartidasWeb.Services;
 namespace PartidasWeb.Controllers;
 
 [Authorize]
+[SinRenovacionCiudadana]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class NotificacionesController(AvisosOperativos avisos, PortalAccount cuenta, IAuthorizationService permisos) : Controller
 {

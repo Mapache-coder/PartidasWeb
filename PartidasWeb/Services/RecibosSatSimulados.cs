@@ -12,6 +12,8 @@ public sealed class RecibosSatSimulados(IDataProtectionProvider protection)
     internal const string Purpose = "MiPartidaDigital.M04.ReciboSatSimulado.v1";
     private readonly IDataProtector protector = protection.CreateProtector(Purpose);
 
+    internal string Emitir(ReciboSatSimulado recibo) => protector.Protect(JsonSerializer.Serialize(recibo));
+
     internal ReciboSatSimulado? Verificar(string? comprobante)
     {
         if (string.IsNullOrWhiteSpace(comprobante) || comprobante.Length > 4096)

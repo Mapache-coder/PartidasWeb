@@ -17,6 +17,8 @@ public sealed class DevolucionSatV2Configuration : IEntityTypeConfiguration<Devo
                 "([Estado] NOT IN ('EnEjecucion','Completada') AND [EjecutorId] IS NULL AND [ClaveEjecucion] IS NULL)) AND " +
                 "(([Estado] = 'Completada' AND [CompletadaUtc] IS NOT NULL) OR ([Estado] <> 'Completada' AND [CompletadaUtc] IS NULL))");
             t.HasCheckConstraint("CK_Devolucion_Evidencia", "LEN([Motivo]) > 0 AND LEN([Evidencia]) > 0");
+            t.HasCheckConstraint("CK_Devolucion_MotivoControlado", "[MotivoControlado] IS NULL OR " +
+                "([Excepcional] = 0 AND [MotivoControlado] IN (1,2,3,4)) OR ([Excepcional] = 1 AND [MotivoControlado] IN (5,6))");
         });
         b.HasIndex(x => x.CobroRef).IsUnique();
         b.Property(x => x.Importe).HasPrecision(9, 2);

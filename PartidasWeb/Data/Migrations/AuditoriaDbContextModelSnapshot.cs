@@ -459,6 +459,9 @@ namespace PartidasWeb.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("MotivoControlado")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("OrdenId")
                         .HasColumnType("uniqueidentifier");
 
@@ -489,6 +492,8 @@ namespace PartidasWeb.Data.Migrations
                             t.HasCheckConstraint("CK_Devolucion_Estado", "[Estado] IN ('Evaluacion','Denegada','Autorizada','EnEjecucion','Completada') AND (([Estado] IN ('Evaluacion','Denegada') AND [AutorizadorId] IS NULL) OR ([Estado] IN ('Autorizada','EnEjecucion','Completada') AND [AutorizadorId] IS NOT NULL)) AND (([Estado] IN ('EnEjecucion','Completada') AND [EjecutorId] IS NOT NULL AND [ClaveEjecucion] IS NOT NULL AND [EjecutorId] <> [AutorizadorId]) OR ([Estado] NOT IN ('EnEjecucion','Completada') AND [EjecutorId] IS NULL AND [ClaveEjecucion] IS NULL)) AND (([Estado] = 'Completada' AND [CompletadaUtc] IS NOT NULL) OR ([Estado] <> 'Completada' AND [CompletadaUtc] IS NULL))");
 
                             t.HasCheckConstraint("CK_Devolucion_Evidencia", "LEN([Motivo]) > 0 AND LEN([Evidencia]) > 0");
+
+                            t.HasCheckConstraint("CK_Devolucion_MotivoControlado", "[MotivoControlado] IS NULL OR ([Excepcional] = 0 AND [MotivoControlado] IN (1,2,3,4)) OR ([Excepcional] = 1 AND [MotivoControlado] IN (5,6))");
                         });
                 });
 
@@ -605,6 +610,60 @@ namespace PartidasWeb.Data.Migrations
                             t.HasCheckConstraint("CK_Emision_Modo", "[Modo] = 'SIMULADO'");
 
                             t.HasCheckConstraint("CK_Emision_Publicada", "[Estado] <> 'Publicada' OR ([PublicadaUtc] IS NOT NULL AND [AprobadaUtc] IS NOT NULL AND [ClaveAprobacion] IS NOT NULL AND [CorrelacionAprobacion] IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.EvaluacionImposibilidadEmision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DecisionUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EvaluadorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Evidencia")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ExpedienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("JustificacionDecision")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Motivo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProponenteId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("PropuestaUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("RevisionAtencion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpedienteId")
+                        .IsUnique()
+                        .HasFilter("[Estado] IN (0,1)");
+
+                    b.ToTable("EvaluacionesImposibilidadEmision", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_ImposibilidadEmision_Motivo", "[Motivo] IN (1,2,3,4)");
                         });
                 });
 
@@ -1130,6 +1189,9 @@ namespace PartidasWeb.Data.Migrations
                     b.Property<bool>("PagoIncierto")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("PagoVirtual")
+                        .HasColumnType("bit");
+
                     b.Property<DateTimeOffset?>("PlazoHastaUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -1290,6 +1352,15 @@ namespace PartidasWeb.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Atencion");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.EvaluacionImposibilidadEmision", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.SolicitudCiudadana", null)
+                        .WithMany()
+                        .HasForeignKey("ExpedienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.EventoDevolucionSat", b =>

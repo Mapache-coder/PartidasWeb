@@ -181,6 +181,10 @@ public sealed partial class CitizenRequestsSqlTests
     private static async Task<ResultadoSat> EmitirAsync(ServiceProvider provider, string owner, Guid expediente, Guid clave)
     {
         await using var scope = provider.CreateAsyncScope();
+        // These fixtures exercise orders from before the virtual payment cutover.
+        var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+        await db.SolicitudesCiudadanas.Where(x => x.ExpedienteId == expediente && x.SolicitanteId == owner && x.PagoVirtual)
+            .ExecuteUpdateAsync(update => update.SetProperty(x => x.PagoVirtual, false), Ct);
         return await scope.ServiceProvider.GetRequiredService<PagosSatV2>().EmitirAsync(owner, expediente, clave, Guid.NewGuid(), Ct);
     }
 

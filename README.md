@@ -49,7 +49,7 @@ Las [decisiones aprobadas](preparacion-openspec/04-decisiones-aprobadas.md) rige
 - El ciudadano confirmará los datos antes de pagar. Solo un pago confirmado por el proveedor simulado habilitará la atención.
 - Plazo máximo de atención: 48 horas consecutivas desde la confirmación del pago, con alertas a las 24 y 36 horas. La entrega puede realizarse el mismo día.
 - Las partidas digitalizadas, verificadas y aptas para emisión pasarán directamente a la bandeja de firma. Las demás se asignarán automáticamente a un trabajador.
-- El escenario inicial supone un 75 % de partidas digitalizadas; no representa una medición real del archivo municipal. Se mantendrá la capacidad de digitalizar y corregir documentos.
+- La demostración usa las 134 actas ficticias y los 100 PDF privados existentes, cerca del 75 % digitalizado. El perfil separado de 1.000 actas queda reservado para capacidad y rendimiento. Consulta la [distribución y cobertura de prueba](analisis-de-sistema/19-datos-de-prueba.md#2-perfiles-de-datos-de-prueba).
 - Los casos pagados sin solución podrán generar una devolución autorizada en caja SAT simulada. El código de barras no autoriza por sí solo el cobro y solo podrá utilizarse una vez.
 - Solo se habilitará la descarga de documentos cuya firma e integridad hayan sido verificadas. El chatbot no puede aprobar, rechazar, pagar ni firmar trámites.
 
@@ -90,14 +90,16 @@ flowchart TD
 | Identidad | ASP.NET Core Identity. |
 | Presentación | Razor Views, Bootstrap 5, HTML, CSS y JavaScript. |
 | Diseño visual previsto | Claro verde petróleo y blanco, oscuro morado y diseño adaptable. |
-| Documentos | Almacenamiento privado local y Azure Blob Storage mediante adaptador. |
-| Firma | DNI electrónico, lector y software compatible; integración institucional futura si se requiere. |
+| Documentos | Almacenamiento privado local. Azure Blob Storage privado es el objetivo de despliegue. |
+| Firma | Aprobación simulada con QR y SHA-256 del PDF emitido. Integración institucional futura si se requiere. |
 | Correo | Servicio abstraído por interfaz; proveedor local de pruebas y proveedor autorizado para demostración, por seleccionar. |
 | Asistente previsto | Preguntas frecuentes institucionales. Microsoft Foundry es un candidato para una integración futura. |
 | Nube | Azure App Service, Azure SQL y Blob Storage, sujetos a disponibilidad y crédito estudiantil. |
 | Desarrollo | Visual Studio, Visual Studio Code, Git, GitHub y OpenSpec (SDD). |
 
 .NET 9 se conserva por decisión del proyecto. Al haber finalizado su soporte, deberá reevaluarse antes de cualquier uso institucional en producción. Redis y OCR no son dependencias obligatorias de la nueva versión.
+
+La demostración funciona con proveedores simulados. La [estrategia de integración municipal](arquitectura/integraciones-externas.md#9-evolución-de-proveedores) y la [política de caché](arquitectura/enfoque-arquitectonico.md#caché-en-el-proceso) se aplican conforme al [roadmap](preparacion-openspec/roadmap-v2.md).
 
 ### Límites modulares
 

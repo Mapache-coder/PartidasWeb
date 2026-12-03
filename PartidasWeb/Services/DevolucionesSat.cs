@@ -10,7 +10,8 @@ using PartidasWeb.Models;
 namespace PartidasWeb.Services;
 
 public sealed record CasoDevolucion(Guid Id, Guid ExpedienteId, Guid Revision, EstadoDevolucionSat Estado,
-    bool Excepcional, decimal Importe, string Moneda, DateTimeOffset? CompletadaUtc);
+    bool Excepcional, decimal Importe, string Moneda, DateTimeOffset? CompletadaUtc, MotivoDevolucionSat? MotivoControlado);
+public sealed record DevolucionVirtualPendiente(CasoDevolucion Caso, Guid Clave);
 public sealed record OrdenDevolucion(CasoDevolucion Caso, string Referencia, DateTimeOffset VenceUtc, Guid ClaveEjecucion);
 public sealed record CobroPorConciliar(Guid ExpedienteId, Guid Cobro, DateTimeOffset FechaUtc, decimal Importe);
 public sealed record EvidenciaDevolucion(CasoDevolucion Caso, string Motivo, string Evidencia);
@@ -36,7 +37,7 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
     public async Task<EvidenciaDevolucion?> RevisionAsync(string actor, Guid id, CancellationToken ct) =>
         await AutorizadoAsync(actor, PortalPolicies.Administrador, PortalPolicies.AutorizarDevolucionSat, ct)
             ? await db.DevolucionesSatV2.AsNoTracking().Where(x => x.Id == id).Select(x => new EvidenciaDevolucion(
-                new(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional, x.Importe, x.Moneda, x.CompletadaUtc), x.Motivo, x.Evidencia))
+                new(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional, x.Importe, x.Moneda, x.CompletadaUtc, x.MotivoControlado), x.Motivo, x.Evidencia))
                 .SingleOrDefaultAsync(ct) : null;
 
     public async Task<List<CobroPorConciliar>> TardiosAsync(string actor, CancellationToken ct) =>
@@ -47,47 +48,65 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
                 .OrderBy(x => x.OcurridoUtc).Select(x => new CobroPorConciliar(x.ExpedienteId, x.Referencia, x.OcurridoUtc, x.Importe!.Value)).ToListAsync(ct) : [];
 
     public async Task<ResultadoDevolucion> EvaluarAsync(string actor, Guid expediente, Guid? cobroTardio, string? motivo, string? evidencia,
-        Guid clave, Guid correlacion, CancellationToken ct, Guid? revisionAtencion = null)
+        Guid clave, Guid correlacion, CancellationToken ct, MotivoDevolucionSat? motivoControlado)
     {
         motivo = motivo?.Trim();
         evidencia = evidencia?.Trim();
-        if (!DatosValidos(motivo, evidencia, clave, correlacion)) return new("DATOS_INVALIDOS");
-        if (!db.Database.IsRelational()) return new("ALMACEN_NO_DISPONIBLE");
         var excepcional = cobroTardio.HasValue;
-        if (!await AutorizadoAsync(actor, excepcional ? PortalPolicies.Administrador : PortalPolicies.Trabajador,
-                excepcional ? PortalPolicies.AutorizarDevolucionSat : PortalPolicies.AtenderExpediente, ct)) return new("RECURSO_NO_DISPONIBLE");
+        if (!DatosValidos(motivo, evidencia, clave, correlacion) ||
+            motivoControlado is not { } tipo || !Enum.IsDefined(tipo) || tipo.EsExcepcional() != excepcional)
+            return new("DATOS_INVALIDOS");
+        if (!excepcional)
+            return new("IMPOSIBILIDAD_NO_CONFIRMADA");
+        if (!db.Database.IsRelational()) return new("ALMACEN_NO_DISPONIBLE");
+        if (!await AutorizadoAsync(actor, PortalPolicies.Administrador, PortalPolicies.AutorizarDevolucionSat, ct))
+            return new("RECURSO_NO_DISPONIBLE");
         await using var tx = await BloquearAsync(expediente, ct);
         if (tx is null) return new("RECURSO_NO_DISPONIBLE");
+        if (!await AutorizadoAsync(actor, PortalPolicies.Administrador, PortalPolicies.AutorizarDevolucionSat, ct))
+            return new("RECURSO_NO_DISPONIBLE");
         var solicitud = await db.SolicitudesCiudadanas.Include(x => x.Expediente).SingleAsync(x => x.ExpedienteId == expediente, ct);
-        var cobro = excepcional ? cobroTardio : await db.CobrosSatV2.Where(x => x.ExpedienteId == expediente && x.OrdenId == solicitud.OrdenId)
-            .Select(x => (Guid?)x.Referencia).SingleOrDefaultAsync(ct);
-        if (cobro is not { } referencia) return new("COBRO_NO_ACREDITADO");
+        var referencia = cobroTardio!.Value;
         var hecho = await db.HechosSolicitudes.AsNoTracking().SingleOrDefaultAsync(x => x.ExpedienteId == expediente &&
             x.Tipo == TipoHechoSolicitud.PagoConfirmado && x.Referencia == referencia, ct);
         if (hecho?.OrdenId is not { } orden || hecho.Importe != solicitud.Importe || hecho.Moneda != solicitud.Moneda ||
-            hecho.Resultado != (excepcional ? "CONCILIACION_EXCEPCIONAL" : "APLICADO")) return new("COBRO_NO_ACREDITADO");
+            hecho.Resultado != "CONCILIACION_EXCEPCIONAL") return new("COBRO_NO_ACREDITADO");
         var existente = await db.DevolucionesSatV2.SingleOrDefaultAsync(x => x.CobroRef == referencia, ct);
-        var huella = Huella(motivo, evidencia);
+        var huella = Huella(motivo, evidencia, tipo.ToString());
         if (existente is not null)
             return await RepetidoAsync(existente, clave, actor, "EVALUADA", huella, ct) ?? new("COBRO_YA_EVALUADO");
-        if (excepcional)
-        {
-            // A competing ordinary payment on the same order is not a distinct refundable charge.
-            if (await EsDuplicadoOrdinarioAsync(orden, hecho.OcurridoUtc, referencia, ct))
-                return new("COBRO_NO_ACREDITADO");
-        }
-        else
-        {
-            if (solicitud.PagoConfirmadoUtc != hecho.OcurridoUtc || solicitud.PagoIncierto || solicitud.ConciliacionExcepcional ||
-                solicitud.Expediente.Estado is not (EstadoExpediente.EnRevision or EstadoExpediente.Preparacion) ||
-                !await db.AtencionesPagadas.AnyAsync(x => x.ExpedienteId == expediente && x.TrabajadorId == actor && x.Revision == revisionAtencion, ct))
-                return new("RECURSO_NO_DISPONIBLE");
-            CambiarSolicitud(solicitud, EstadoExpediente.NoEmitible);
-        }
+        if (await EsDuplicadoOrdinarioAsync(orden, hecho.OcurridoUtc, referencia, ct))
+            return new("COBRO_NO_ACREDITADO");
+        if (!await MotivoExcepcionalAcreditadoAsync(hecho, tipo, ct))
+            return new("MOTIVO_NO_ACREDITADO");
         var caso = new DevolucionSatV2 { ExpedienteId = expediente, OrdenId = orden, CobroRef = referencia,
-            Excepcional = excepcional, Importe = hecho.Importe.Value, Moneda = hecho.Moneda!, Motivo = motivo!, Evidencia = evidencia! };
+            Excepcional = true, Importe = hecho.Importe.Value, Moneda = hecho.Moneda!,
+            Motivo = motivo!, MotivoControlado = tipo, Evidencia = evidencia! };
         db.DevolucionesSatV2.Add(caso);
         return await ConfirmarAsync(tx, caso, actor, clave, correlacion, "EVALUADA", huella, ct, motivo, evidencia);
+    }
+
+    internal async Task VincularImposibilidadAsync(EvaluacionImposibilidadEmision propuesta, SolicitudCiudadana solicitud,
+        string actor, Guid correlacion, CancellationToken ct)
+    {
+        var evidencia = await (from cobro in db.CobrosSatV2
+                              join hecho in db.HechosSolicitudes on cobro.Referencia equals hecho.Referencia
+                              where cobro.ExpedienteId == solicitud.ExpedienteId && cobro.OrdenId == solicitud.OrdenId &&
+                                  cobro.FechaUtc == solicitud.PagoConfirmadoUtc && hecho.ExpedienteId == cobro.ExpedienteId &&
+                                  hecho.OrdenId == cobro.OrdenId && hecho.OcurridoUtc == cobro.FechaUtc &&
+                                  hecho.Tipo == TipoHechoSolicitud.PagoConfirmado && hecho.Resultado == "APLICADO" &&
+                                  hecho.Importe == solicitud.Importe && hecho.Moneda == solicitud.Moneda
+                              select cobro).SingleOrDefaultAsync(ct);
+        if (evidencia is null || await db.DevolucionesSatV2.AnyAsync(x => x.CobroRef == evidencia.Referencia, ct))
+            return;
+        var motivo = propuesta.Motivo.Nombre();
+        var caso = new DevolucionSatV2 { ExpedienteId = solicitud.ExpedienteId, OrdenId = evidencia.OrdenId,
+            CobroRef = evidencia.Referencia, Importe = solicitud.Importe, Moneda = solicitud.Moneda,
+            Motivo = motivo, MotivoControlado = propuesta.Motivo, Evidencia = propuesta.Evidencia };
+        db.DevolucionesSatV2.Add(caso);
+        db.EventosDevolucionSat.Add(new() { DevolucionId = caso.Id, ActorId = actor, Clave = propuesta.Id,
+            Operacion = "EVALUADA", Huella = Huella(motivo, propuesta.Evidencia, propuesta.Motivo.ToString()), Motivo = motivo,
+            Evidencia = propuesta.Evidencia, Correlacion = correlacion, FechaUtc = clock.GetUtcNow() });
     }
 
     public async Task<ResultadoDevolucion> GestionarAsync(string actor, Guid id, Guid revision, string accion, string? motivo,
@@ -103,6 +122,7 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
         var expediente = await db.DevolucionesSatV2.Where(x => x.Id == id).Select(x => (Guid?)x.ExpedienteId).SingleOrDefaultAsync(ct);
         if (expediente is null) return new("RECURSO_NO_DISPONIBLE");
         await using var tx = await BloquearAsync(expediente.Value, ct);
+        if (!await AutorizadoAsync(actor, PortalPolicies.Administrador, PortalPolicies.AutorizarDevolucionSat, ct)) return new("RECURSO_NO_DISPONIBLE");
         var caso = await CargarAsync(id, ct);
         var huella = Huella(motivo, evidencia);
         if (await RepetidoAsync(caso, clave, actor, accion, huella, ct) is { } previo) return previo;
@@ -114,7 +134,7 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
                 caso.Estado = EstadoDevolucionSat.Autorizada;
                 caso.AutorizadorId = actor;
                 if (!caso.Excepcional) CambiarSolicitud(caso.Solicitud, EstadoExpediente.EnDevolucion);
-                nuevo = Emitir(caso);
+                if (caso.MotivoControlado is null) nuevo = Emitir(caso);
                 break;
             case "Denegar" when caso.Estado == EstadoDevolucionSat.Evaluacion:
                 caso.Estado = EstadoDevolucionSat.Denegada;
@@ -125,7 +145,7 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
                 caso.Motivo = motivo;
                 caso.Evidencia = evidencia;
                 break;
-            case "Reemitir" when caso.Estado == EstadoDevolucionSat.Autorizada && await ElegibleAsync(caso, ct):
+            case "Reemitir" when caso.MotivoControlado is null && caso.Estado == EstadoDevolucionSat.Autorizada && await ElegibleAsync(caso, ct):
                 var anterior = caso.Codigos.Single(x => x.Vigente);
                 anterior.Vigente = false;
                 await db.SaveChangesAsync(ct);
@@ -140,7 +160,7 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
     public async Task<OrdenDevolucion?> OrdenPropiaAsync(string actor, Guid id, CancellationToken ct)
     {
         var caso = await db.DevolucionesSatV2.AsNoTracking().Include(x => x.Codigos).SingleOrDefaultAsync(x =>
-            x.Id == id && x.Solicitud.SolicitanteId == actor && x.Estado == EstadoDevolucionSat.Autorizada, ct);
+            x.Id == id && x.MotivoControlado == null && x.Solicitud.SolicitanteId == actor && x.Estado == EstadoDevolucionSat.Autorizada, ct);
         return caso is null ? null : VistaOrden(caso, caso.Codigos.Single(x => x.Vigente), Guid.Empty);
     }
 
@@ -149,12 +169,34 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
         if (PagosSatV2.LimpiarReferencia(referencia) is not { } codigo ||
             !await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)) return null;
         var caso = await db.DevolucionesSatV2.AsNoTracking().Include(x => x.Codigos).SingleOrDefaultAsync(x =>
-            x.AutorizadorId != actor && (x.Estado == EstadoDevolucionSat.Autorizada || x.Estado == EstadoDevolucionSat.EnEjecucion) &&
+            x.MotivoControlado == null && x.AutorizadorId != actor && (x.Estado == EstadoDevolucionSat.Autorizada || x.Estado == EstadoDevolucionSat.EnEjecucion) &&
             x.Codigos.Any(c => c.Vigente && c.Referencia == codigo), ct);
         if (caso is null) return null;
         var vigente = caso.Codigos.Single(x => x.Vigente);
         if (caso.Estado == EstadoDevolucionSat.Autorizada && vigente.VenceUtc <= clock.GetUtcNow()) return null;
         return VistaOrden(caso, vigente, caso.ClaveEjecucion ?? Guid.NewGuid());
+    }
+
+    public async Task<IReadOnlyList<DevolucionVirtualPendiente>> BandejaVirtualAsync(string actor, CancellationToken ct)
+    {
+        if (!await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)) return [];
+        var casos = await db.DevolucionesSatV2.AsNoTracking().Where(x => x.MotivoControlado != null && x.AutorizadorId != actor &&
+            (x.Estado == EstadoDevolucionSat.EnEjecucion || x.Estado == EstadoDevolucionSat.Autorizada))
+            .OrderByDescending(x => x.Estado).ThenBy(x => x.Id)
+            .Select(x => new { Caso = new CasoDevolucion(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional,
+                x.Importe, x.Moneda, x.CompletadaUtc, x.MotivoControlado), x.ClaveEjecucion }).ToListAsync(ct);
+        return casos.Select(x => new DevolucionVirtualPendiente(x.Caso, x.ClaveEjecucion ?? Guid.NewGuid())).ToList();
+    }
+
+    public async Task<ResultadoDevolucion> EjecutarVirtualAsync(string actor, Guid id, Guid clave, Guid correlacion, CancellationToken ct)
+    {
+        if (id == Guid.Empty || clave == Guid.Empty || correlacion == Guid.Empty) return new("DATOS_INVALIDOS");
+        if (!db.Database.IsRelational()) return new("ALMACEN_NO_DISPONIBLE");
+        if (!await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)) return new("RECURSO_NO_DISPONIBLE");
+        var expediente = await db.DevolucionesSatV2.Where(x => x.Id == id && x.MotivoControlado != null)
+            .Select(x => (Guid?)x.ExpedienteId).SingleOrDefaultAsync(ct);
+        return expediente is null ? new("RECURSO_NO_DISPONIBLE") :
+            await EjecutarVinculadaAsync(actor, id, expediente.Value, null, clave, correlacion, ct);
     }
 
     public async Task<ResultadoDevolucion> EjecutarAsync(string actor, string? referencia, string? dniBeneficiario,
@@ -169,36 +211,43 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
         var datos = await db.DevolucionesSatV2.Where(x => x.Id == id).Select(x => new { x.ExpedienteId, x.Solicitud.SolicitanteId }).SingleAsync(ct);
         if (!await identity.Users.AnyAsync(x => x.Id == datos.SolicitanteId && x.Dni == dniBeneficiario, ct))
             return new("BENEFICIARIO_NO_COINCIDE");
-        var expediente = datos.ExpedienteId;
-        var huella = Huella(codigo, null);
-        var reserva = await ReservarEjecucionAsync(actor, codigo, id.Value, expediente, clave, correlacion, huella, ct);
+        return await EjecutarVinculadaAsync(actor, id.Value, datos.ExpedienteId, codigo, clave, correlacion, ct);
+    }
+
+    private async Task<ResultadoDevolucion> EjecutarVinculadaAsync(string actor, Guid id, Guid expediente, string? codigo,
+        Guid clave, Guid correlacion, CancellationToken ct)
+    {
+        var huella = Huella(codigo ?? id.ToString("N"), null);
+        var reserva = await ReservarEjecucionAsync(actor, codigo, id, expediente, clave, correlacion, huella, ct);
         if (reserva.Codigo != "RESERVADA") return reserva;
         db.ChangeTracker.Clear();
         await using var tx = await BloquearAsync(expediente, ct);
         if (!await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)) return new("RECURSO_NO_DISPONIBLE");
-        var caso = await CargarAsync(id.Value, ct);
+        var caso = await CargarAsync(id, ct);
         if (string.Equals(caso.AutorizadorId, actor, StringComparison.OrdinalIgnoreCase)) return new("SEPARACION_REQUERIDA");
         if (caso.Estado == EstadoDevolucionSat.Completada && caso.ClaveEjecucion == clave)
             return new("COMPLETADA", caso.Id, caso.ExpedienteId);
         if (caso.Estado != EstadoDevolucionSat.EnEjecucion || caso.ClaveEjecucion != clave || !await ElegibleAsync(caso, ct))
             return new("TRANSICION_NO_PERMITIDA");
-        var vigente = caso.Codigos.Single(x => x.Vigente && x.Referencia == codigo);
+        var vigente = caso.Codigos.SingleOrDefault(x => x.Vigente && x.Referencia == codigo);
+        if (codigo is not null && vigente is null) return new("TRANSICION_NO_PERMITIDA");
         caso.Estado = EstadoDevolucionSat.Completada;
         caso.EjecutorId = actor;
         caso.CompletadaUtc = clock.GetUtcNow();
-        vigente.Vigente = false;
+        if (vigente is not null) vigente.Vigente = false;
         var aplicado = await m03.AplicarVinculadoAsync(new(expediente, TipoHechoSolicitud.DevolucionCompletada,
             caso.Id, caso.OrdenId, caso.CompletadaUtc.Value, caso.Solicitud.Revision, correlacion), ct);
         if (!aplicado.Exito) return new(aplicado.Codigo);
-        return await ConfirmarAsync(tx!, caso, actor, Guid.NewGuid(), correlacion, "COMPLETADA", huella, ct, codigo: vigente.Id);
+        return await ConfirmarAsync(tx!, caso, actor, Guid.NewGuid(), correlacion, "COMPLETADA", huella, ct, codigo: vigente?.Id);
     }
 
-    private async Task<ResultadoDevolucion> ReservarEjecucionAsync(string actor, string codigo, Guid id, Guid expediente,
+    private async Task<ResultadoDevolucion> ReservarEjecucionAsync(string actor, string? codigo, Guid id, Guid expediente,
         Guid clave, Guid correlacion, string huella, CancellationToken ct)
     {
         await using var tx = await BloquearAsync(expediente, ct);
         if (!await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)) return new("RECURSO_NO_DISPONIBLE");
         var caso = await CargarAsync(id, ct);
+        if ((codigo is null) != (caso.MotivoControlado is not null)) return new("RECURSO_NO_DISPONIBLE");
         if (string.Equals(caso.AutorizadorId, actor, StringComparison.OrdinalIgnoreCase)) return new("SEPARACION_REQUERIDA");
         var previo = await db.EventosDevolucionSat.AsNoTracking().SingleOrDefaultAsync(x => x.DevolucionId == id && x.Clave == clave, ct);
         if (previo is not null)
@@ -208,12 +257,13 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
             return new(caso.Estado == EstadoDevolucionSat.Completada ? "COMPLETADA" : "RESERVADA", id, expediente);
         }
         var vigente = caso.Codigos.SingleOrDefault(c => c.Vigente && c.Referencia == codigo);
-        if (caso.Estado != EstadoDevolucionSat.Autorizada || vigente is null || vigente.VenceUtc <= clock.GetUtcNow() || !await ElegibleAsync(caso, ct))
+        if (caso.Estado != EstadoDevolucionSat.Autorizada ||
+            codigo is not null && (vigente is null || vigente.VenceUtc <= clock.GetUtcNow()) || !await ElegibleAsync(caso, ct))
             return new("TRANSICION_NO_PERMITIDA");
         caso.Estado = EstadoDevolucionSat.EnEjecucion;
         caso.EjecutorId = actor;
         caso.ClaveEjecucion = clave;
-        return await ConfirmarAsync(tx!, caso, actor, clave, correlacion, "RESERVADA", huella, ct, codigo: vigente.Id);
+        return await ConfirmarAsync(tx!, caso, actor, clave, correlacion, "RESERVADA", huella, ct, codigo: vigente?.Id);
     }
 
     private async Task<bool> ElegibleAsync(DevolucionSatV2 caso, CancellationToken ct)
@@ -226,9 +276,13 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
                 !await db.EmisionesSimuladas.AnyAsync(x => x.ExpedienteId == caso.ExpedienteId && x.Estado == EstadoEmisionSimulada.Publicada, ct);
 
         // A separate charge can be refunded while the remaining accredited charges are reconciled.
-        var fecha = await db.HechosSolicitudes.Where(h => h.Tipo == TipoHechoSolicitud.PagoConfirmado && h.Referencia == caso.CobroRef)
-            .Select(h => h.OcurridoUtc).SingleAsync(ct);
-        if (await EsDuplicadoOrdinarioAsync(caso.OrdenId, fecha, caso.CobroRef, ct)) return false;
+        var hecho = await db.HechosSolicitudes.AsNoTracking().SingleOrDefaultAsync(h =>
+            h.Tipo == TipoHechoSolicitud.PagoConfirmado && h.Referencia == caso.CobroRef && h.ExpedienteId == caso.ExpedienteId &&
+            h.OrdenId == caso.OrdenId && h.Resultado == "CONCILIACION_EXCEPCIONAL" &&
+            h.Importe == caso.Importe && h.Moneda == caso.Moneda, ct);
+        if (hecho is null || await EsDuplicadoOrdinarioAsync(caso.OrdenId, hecho.OcurridoUtc, caso.CobroRef, ct) ||
+            caso.MotivoControlado is { } motivo && !await MotivoExcepcionalAcreditadoAsync(hecho, motivo, ct))
+            return false;
         if (estado is EstadoExpediente.CerradaSinPago or EstadoExpediente.Devuelta or EstadoExpediente.Entregado)
             return true;
         if (solicitud.PagoConfirmadoUtc is { } pago)
@@ -242,6 +296,24 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
                 !(o.Cobro != null && db.HechosSolicitudes.Any(h => h.Tipo == TipoHechoSolicitud.PagoConfirmado &&
                     h.Referencia == o.Cobro.Referencia && h.ExpedienteId == caso.ExpedienteId && h.OrdenId == o.Id &&
                     h.Resultado == "CONCILIACION_EXCEPCIONAL")), ct));
+    }
+
+    private Task<bool> MotivoExcepcionalAcreditadoAsync(HechoSolicitud cobro, MotivoDevolucionSat motivo, CancellationToken ct)
+    {
+        var hechos = db.HechosSolicitudes.Where(x => x.ExpedienteId == cobro.ExpedienteId);
+        return motivo switch
+        {
+            MotivoDevolucionSat.CobroTardioSolicitudCerrada => hechos.AnyAsync(x =>
+                x.Resultado == "APLICADO" && x.OcurridoUtc < cobro.OcurridoUtc &&
+                ((x.Estado == EstadoExpediente.CerradaSinPago &&
+                    (x.Tipo == TipoHechoSolicitud.AusenciaDefinitiva || x.Tipo == TipoHechoSolicitud.CancelacionCiudadana)) ||
+                 (x.Estado == EstadoExpediente.Entregado && x.Tipo == TipoHechoSolicitud.Publicacion) ||
+                 (x.Estado == EstadoExpediente.Devuelta && x.Tipo == TipoHechoSolicitud.DevolucionCompletada)), ct),
+            MotivoDevolucionSat.CobroDuplicadoAcreditado => hechos.AnyAsync(x =>
+                x.Tipo == TipoHechoSolicitud.PagoConfirmado && x.Referencia != cobro.Referencia &&
+                (x.Resultado == "APLICADO" || x.Resultado == "CONCILIACION_EXCEPCIONAL"), ct),
+            _ => Task.FromResult(false)
+        };
     }
 
     private Task<bool> EsDuplicadoOrdinarioAsync(Guid orden, DateTimeOffset fecha, Guid referencia, CancellationToken ct) =>
@@ -336,10 +408,12 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
 
     private static bool DatosValidos(string? motivo, string? evidencia, Guid clave, Guid correlacion) =>
         motivo is { Length: > 0 and <= 500 } && evidencia is { Length: > 0 and <= 1000 } && clave != Guid.Empty && correlacion != Guid.Empty;
-    private static string Huella(string? motivo, string? evidencia) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new[] { motivo, evidencia }))));
+    private static string Huella(string? motivo, string? evidencia, string? categoria = null) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
+            categoria is null ? new[] { motivo, evidencia } : new[] { motivo, evidencia, categoria }))));
     private static IQueryable<CasoDevolucion> Resumen(IQueryable<DevolucionSatV2> casos) => casos.Select(x =>
-        new CasoDevolucion(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional, x.Importe, x.Moneda, x.CompletadaUtc));
+        new CasoDevolucion(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional, x.Importe, x.Moneda, x.CompletadaUtc, x.MotivoControlado));
     private static OrdenDevolucion VistaOrden(DevolucionSatV2 x, CodigoDevolucionSat codigo, Guid clave) =>
-        new(new(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional, x.Importe, x.Moneda, x.CompletadaUtc),
+        new(new(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional, x.Importe, x.Moneda, x.CompletadaUtc, x.MotivoControlado),
             codigo.Referencia, codigo.VenceUtc, clave);
 }

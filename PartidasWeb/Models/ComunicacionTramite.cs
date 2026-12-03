@@ -3,7 +3,8 @@ namespace PartidasWeb.Models;
 public enum TipoAvisoTramite
 {
     SolicitudRegistrada, PagoConfirmado, DocumentoDisponible, DevolucionAutorizada,
-    DevolucionDenegada, DevolucionCompletada, Alerta24, Alerta36, Vencimiento48, FirmaSinRelevo, ColaSinTrabajador
+    DevolucionDenegada, DevolucionCompletada, Alerta24, Alerta36, Vencimiento48, FirmaSinRelevo, ColaSinTrabajador,
+    EmisionFisicoIrrecuperable, EmisionIlegible, EmisionInconsistente, EmisionImposible
 }
 
 public enum EstadoCorreoTramite { Pendiente, EnCurso, Aceptado, FalloDefinitivo, InciertoDefinitivo, SinDestinatario }

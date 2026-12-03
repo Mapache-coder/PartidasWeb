@@ -10,7 +10,7 @@
 | --- | --- |
 | Producto | MiPartida Digital, solución PartidasWeb, una municipalidad (Huamanga como contexto del proyecto). |
 | Arquitectura | Monolito modular con MVC en un único proyecto web, .NET 9 por decisión del responsable; ocho módulos y despliegue único. |
-| Datos | Una BD física por entorno y dos contextos con historiales separados. 1.000 actas ficticias, 750 digitalizadas y 250 físicas. Archivos privados. |
+| Datos | Una BD física por entorno y dos contextos con historiales separados. Demo con 134 actas ficticias y 100 PDF privados. Perfil de 1.000 actas reservado para capacidad. |
 | Registro civil | Nacimiento, matrimonio y defunción; consulta pública limitada; solo registros indexados y elegibles permiten solicitar. |
 | Solicitante | Cualquier ciudadano registrado puede pedir partidas propias o de terceros permitidas; registrar identidad del solicitante. |
 | Cobro | S/ 13.40, una copia y un pago por solicitud. Tres cupos con reserva de 15 minutos; liberar al publicar, cerrar sin pago conciliado o completar devolución. |
@@ -35,7 +35,7 @@ La [aprobación normativa](../preparacion-openspec/04-decisiones-aprobadas.md) p
 | PD-03 | 48 horas desde pago confirmado, alertas a 24 y 36 horas. | Diseño de alertas, escalamiento, calendario de ejecución y tratamiento de casos no emitibles. |
 | PD-04 | Administrador autoriza, caja consume Code 128 una vez. | Caducidad, anulación, reemisión y recuperación del código. |
 | PD-05 | OTP 6 dígitos, 5 min, 5 intentos, reenvío 60 s; recuperación 30 min y contraseña mínima 12. | Vigencia de confirmación, inactividad, límites acumulados y factor institucional adicional. |
-| PD-06 | 1.000 actas ficticias, 750 digitalizadas; clave tipo, número y año. | Distribución por tipo, cantidad de actas aptas, restricciones de terceros, permisos de mantenimiento y criterio de aptitud. |
+| PD-06 | 134 actas y 100 PDF existentes para la demo. Clave tipo, número y año. | Pruebas de capacidad con el perfil separado y generación futura bajo alcance aprobado. |
 | PD-07 | Botón «Firmar documento» con emisión SIMULADO, privada e idempotente. | Biblioteca PDF/QR, licencia, nombres técnicos y prueba de concepto. |
 | PD-08 | Mailpit local, correo autorizado en Azure y FAQ de respaldo. | Proveedor autorizado de correo, modelo IA, cuotas, región, plan Azure y presupuesto. |
 | PD-09 | 50 VU, p95 < 2 s, WCAG 2.2 AA, RPO 1 h y RTO 2 h. | Mezcla, duración y método de medición; umbrales adicionales de fallos y disponibilidad. |

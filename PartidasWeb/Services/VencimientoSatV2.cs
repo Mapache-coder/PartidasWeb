@@ -29,6 +29,19 @@ internal sealed class VencimientoSatV2(IServiceScopeFactory scopes, TimeProvider
         await using var read = scopes.CreateAsyncScope();
         var db = read.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
         var now = clock.GetUtcNow();
+        var recuperables = await db.OrdenesSatV2.AsNoTracking()
+            .Where(x => x.Solicitud.PagoVirtual && x.Estado == EstadoOrdenSatV2.Incierta &&
+                (x.Cobro != null || x.AusenciaAcreditada))
+            .OrderBy(x => x.EmitidaUtc).ThenBy(x => x.Id).Select(x => new { x.Id, x.ExpedienteId }).Take(50).ToListAsync(ct);
+        foreach (var pendiente in recuperables)
+        {
+            await using var attempt = scopes.CreateAsyncScope();
+            var correlation = Guid.NewGuid();
+            var service = attempt.ServiceProvider.GetRequiredService<PagosSatV2>();
+            var result = await service.RecuperarVirtualAsync(pendiente.Id, correlation, ct);
+            if (!result.Exito)
+                await AuditarAsync(correlation, pendiente.ExpedienteId, false, result.Codigo);
+        }
         var ordenes = await db.OrdenesSatV2.AsNoTracking()
             .Where(x => x.Estado == EstadoOrdenSatV2.Pendiente && (x.VenceUtc <= now ||
                 db.ActasRegistrales.Any(a => a.ActaRegistralId == x.Solicitud.ActaRegistralId && a.Suspendida)) && !x.Solicitud.PagoIncierto &&

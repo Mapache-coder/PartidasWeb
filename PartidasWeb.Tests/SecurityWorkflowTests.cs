@@ -306,6 +306,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         });
         Assert.Equal(HttpStatusCode.Redirect, request.StatusCode);
         var id = request.Headers.Location!.OriginalString.Split('/').Last();
+        await portal.MarcarSolicitudHistoricaAsync(Guid.Parse(id));
         var orderRoute = "/PagosSat/Orden/" + id;
         var issue = await owner.GetStringAsync(orderRoute);
         var issueFields = new Dictionary<string, string>
@@ -830,7 +831,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         var original = cookies.GetCookieHeader(browser.BaseAddress!);
         portal.Clock.Advance(TimeSpan.FromSeconds(3599));
         using var automatic = await browser.GetAsync("/RegistroCivil/Alertas");
-        Assert.Equal(HttpStatusCode.OK, automatic.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, automatic.StatusCode);
+        Assert.StartsWith("/Notificaciones", automatic.Headers.Location!.OriginalString);
         using var unrelated = await NavigateAsync(browser, "/MesaPartes/Validar");
         Assert.Equal(HttpStatusCode.OK, unrelated.StatusCode);
         using var asset = await NavigateAsync(browser, "/fixture.css");
@@ -855,7 +857,36 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             portal.MailFor("80000001@example.test", IdentityChallengePurpose.Login));
         Assert.Equal(HttpStatusCode.Redirect, verified.StatusCode);
         using var active = await browser.GetAsync("/RegistroCivil/Alertas");
-        Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+        Assert.StartsWith("/Notificaciones", active.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task VirtualSatStatusNeverRenewsCookieOrCitizenActivityAndChecksOwnership()
+    {
+        await using var fixture = new Portal { CookieWindowForPolling = TimeSpan.FromMinutes(90) };
+        await fixture.InitializeAsync();
+        var solicitud = await fixture.CrearSolicitudVirtualAsync("80000001");
+        var ruta = $"/PagosSat/EstadoVirtual/{solicitud}";
+        using var browser = await fixture.SignInAsync("80000001", LoginProfile.Ciudadano);
+        using var otro = await fixture.SignInAsync("80000002", LoginProfile.Ciudadano);
+        using var anonimo = fixture.Client();
+        using var ajena = await otro.GetAsync(ruta);
+        Assert.Equal(HttpStatusCode.NotFound, ajena.StatusCode);
+        using var publica = await anonimo.GetAsync(ruta);
+        Assert.Equal("/Cuenta/Login", publica.Headers.Location?.AbsolutePath);
+        using var constancia = await browser.GetAsync($"/PagosSat/Constancia/{solicitud}");
+        Assert.Equal(HttpStatusCode.NotFound, constancia.StatusCode);
+        using var falsificada = await Portal.PostAsync(browser, $"/PagosSat/Pagar/{solicitud}",
+            new Dictionary<string, string> { ["clave"] = Guid.NewGuid().ToString(), ["estado"] = "Pagada" });
+        Assert.Equal(HttpStatusCode.BadRequest, falsificada.StatusCode);
+        fixture.Clock.Advance(TimeSpan.FromMinutes(46));
+        using var estado = await NavigateAsync(browser, ruta);
+        Assert.Equal(HttpStatusCode.OK, estado.StatusCode);
+        Assert.False(estado.Headers.Contains("Set-Cookie"));
+        Assert.Contains("RESERVA_NO_VIGENTE", await estado.Content.ReadAsStringAsync());
+        fixture.Clock.Advance(TimeSpan.FromMinutes(14));
+        using var expirada = await browser.GetAsync(ruta);
+        Assert.Equal("/Cuenta/Login", expirada.Headers.Location?.AbsolutePath);
     }
 
     [Fact]
@@ -863,10 +894,10 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
     {
         using var current = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
         using var sibling = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
-        using var staff = await portal.SignInAsync("operador", LoginProfile.PersonalMunicipal);
         portal.Clock.Advance(TimeSpan.FromSeconds(3599));
-        var simultaneous = await Task.WhenAll(NavigateAsync(current, "/RegistroCivil/Alertas"),
-            NavigateAsync(current, "/RegistroCivil/Alertas"));
+        using var staff = await portal.SignInAsync("operador", LoginProfile.PersonalMunicipal);
+        var simultaneous = await Task.WhenAll(NavigateAsync(current, "/RegistroCivil/Solicitar"),
+            NavigateAsync(current, "/RegistroCivil/Solicitar"));
         foreach (var response in simultaneous)
         {
             using (response)
@@ -876,7 +907,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var eligible = await current.GetAsync("/RegistroCivil/Alertas");
         using var expired = await sibling.GetAsync("/RegistroCivil/Alertas");
         using var institutional = await staff.GetAsync("/MesaPartes/Bandeja");
-        Assert.Equal(HttpStatusCode.OK, eligible.StatusCode);
+        Assert.StartsWith("/Notificaciones", eligible.Headers.Location!.OriginalString);
         Assert.Equal("/Cuenta/Login", expired.Headers.Location?.AbsolutePath);
         Assert.Equal(HttpStatusCode.OK, institutional.StatusCode);
         portal.Clock.Advance(TimeSpan.FromSeconds(3599));
@@ -898,7 +929,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             await restarted.RestartAsync();
             using var continued = restarted.Client(cookies);
             using var active = await continued.GetAsync("/RegistroCivil/Alertas");
-            Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+            Assert.StartsWith("/Notificaciones", active.Headers.Location!.OriginalString);
             restarted.Clock.Advance(TimeSpan.FromSeconds(1));
             using var expired = await continued.GetAsync("/RegistroCivil/Alertas");
             Assert.Equal("/Cuenta/Login", expired.Headers.Location?.AbsolutePath);
@@ -1216,12 +1247,14 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         private readonly Mailbox mailbox = new();
         internal TestClock Clock { get; } = new();
         internal bool UseMailpit { get; init; }
+        internal TimeSpan? CookieWindowForPolling { get; init; }
+        internal string? LocalDbConnection { get; init; }
         internal Uri Address => address;
 
         internal Guid Request { get; } = Guid.NewGuid();
         internal Guid Expired { get; } = Guid.NewGuid();
         internal Guid Unassigned { get; } = Guid.NewGuid();
-        internal Guid Record { get; } = Guid.NewGuid();
+        internal Guid Record { get; init; } = Guid.NewGuid();
         internal Guid Correction { get; } = Guid.NewGuid();
         internal string RegistryFolder { get; } = Path.Combine(Path.GetTempPath(), $"PartidasWeb-RegistryHttp-{Guid.NewGuid():N}");
         internal void FailNextAudit() => auditInterceptor.FailNext = true;
@@ -1248,8 +1281,17 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Logging.ClearProviders();
             builder.Logging.AddProvider(diagnostics);
             builder.WebHost.UseUrls("http://127.0.0.1:0");
-            builder.Services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(database + "-identity", databaseRoot));
-            builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseInMemoryDatabase(database + "-business", databaseRoot).AddInterceptors(auditInterceptor));
+            if (LocalDbConnection is { } connection)
+            {
+                builder.Services.AddDbContext<IdentityDbContext>(options => options.UseSqlServer(connection,
+                    sql => sql.MigrationsHistoryTable("__IdentityMigrationsHistory", "dbo")));
+                builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseSqlServer(connection).AddInterceptors(auditInterceptor));
+            }
+            else
+            {
+                builder.Services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(database + "-identity", databaseRoot));
+                builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseInMemoryDatabase(database + "-business", databaseRoot).AddInterceptors(auditInterceptor));
+            }
             builder.Services.AddSingleton(keyRing);
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -1258,6 +1300,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                 ["IdentityMail:Sender"] = "demo@example.test", ["IdentityMail:PublicOrigin"] = "http://localhost"
             });
             builder.Services.AddV2Identity(builder.Configuration.GetSection(IdentityMailOptions.SectionName));
+            if (CookieWindowForPolling is { } ventana)
+                builder.Services.ConfigureApplicationCookie(options => { options.TimeProvider = Clock; options.ExpireTimeSpan = ventana; });
             if (!UseMailpit)
                 builder.Services.AddSingleton<IIdentityMail>(mailbox);
             builder.Services.AddSingleton<TimeProvider>(Clock);
@@ -1272,6 +1316,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddSingleton<PdfEmisionSimulada>();
             builder.Services.AddSingleton(new CertificacionOptions());
             builder.Services.AddScoped<PagosSatV2>();
+            builder.Services.AddScoped<ConstanciasFinancieras>();
             builder.Services.AddSingleton<RecibosSatSimulados>();
             builder.Configuration["RegistryCatalog:PrivateRoot"] = RegistryFolder;
             builder.Services.AddRegistryCatalog(builder.Configuration);
@@ -1323,6 +1368,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             await CreateUserAsync(users, "caja-sat", ApplicationRoles.CajeroSat, claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CajaSatPago));
             await CreateUserAsync(users, "caja-sin-concesion", ApplicationRoles.CajeroSat);
 
+            if (LocalDbConnection is not null)
+                return;
             var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
             db.Expedientes.AddRange(Expediente(Request, "ASIGNADO"), Expediente(Expired, "EXPIRADO"), Expediente(Unassigned, "SIN-VINCULO"),
                 new Expediente { ExpedienteId = Correction, NumeroExpediente = "CORRECCION", CiudadanoId = "80000001", Estado = EstadoExpediente.Subsanacion },
@@ -1373,6 +1420,25 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         internal HttpClient Client(CookieContainer? cookies = null) =>
             new(new HttpClientHandler { AllowAutoRedirect = false, CookieContainer = cookies ?? new() }) { BaseAddress = address };
 
+        internal async Task<Guid> CrearSolicitudVirtualAsync(string usuario)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var owner = (await users.FindByNameAsync(usuario))!;
+            var result = await scope.ServiceProvider.GetRequiredService<SolicitudesCiudadanas>()
+                .CrearAsync(owner.Id, Record, Guid.NewGuid(), true, default);
+            return result.ExpedienteId!.Value;
+        }
+
+        internal async Task MarcarSolicitudHistoricaAsync(Guid id)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            var solicitud = await db.SolicitudesCiudadanas.SingleAsync(x => x.ExpedienteId == id);
+            solicitud.PagoVirtual = false;
+            await db.SaveChangesAsync();
+        }
+
         internal async Task<HttpClient> SignInAsync(string username, LoginProfile profile, CookieContainer? cookies = null)
         {
             var client = Client(cookies);
@@ -1402,6 +1468,21 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
 
         internal string MailFor(string recipient, IdentityChallengePurpose purpose) => mailbox.Messages[(recipient, purpose)];
         internal bool HasMail(string recipient, IdentityChallengePurpose purpose) => mailbox.Messages.ContainsKey((recipient, purpose));
+        internal async Task<bool> NotificarCambioCorreoAsync()
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<CitizenAccountChanges>().NotifyPreviousAsync(default);
+        }
+        internal async Task<HttpClient> SignInConCorreoAsync(string usuario, string correo, string clave)
+        {
+            var client = Client();
+            using var response = await StartLoginAsync(client, usuario, LoginProfile.Ciudadano, password: clave);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var verified = await VerifyAsync(client, await response.Content.ReadAsStringAsync(),
+                MailFor(correo, IdentityChallengePurpose.Login));
+            Assert.Equal(HttpStatusCode.Redirect, verified.StatusCode);
+            return client;
+        }
         internal void FailNextMail() => mailbox.NextResult = IdentityMailResult.Uncertain;
         internal void ControlMail(Func<CancellationToken, Task<IdentityMailResult>>? send) => mailbox.ControlledSend = send;
 

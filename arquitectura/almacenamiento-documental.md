@@ -8,6 +8,8 @@ Sustituye la especificación histórica MuniHuamanga, conservando ALM-01 a ALM-1
 
 Local: directorio privado configurable fuera de la raíz pública y del repositorio, con permisos mínimos. Azure: Blob Storage sin acceso anónimo, autenticación de aplicación preferentemente por identidad administrada. No usar disco temporal de App Service como repositorio definitivo. Solo datos ficticios y PDFs marcados antes de firmar como demostración sin valor oficial. No usar actas ni expedientes municipales reales.
 
+`PrivateRegistryFiles` implementa el almacenamiento local. El adaptador de Azure continúa como objetivo y debe conservar la semántica de recuperación, versionado e integridad al sustituir al proveedor local. Ver la [evolución de proveedores](integraciones-externas.md#9-evolución-de-proveedores).
+
 ## 2. Catálogo documental
 
 | ID | Tipo | Propiedad / referencia | Metadatos mínimos y control |

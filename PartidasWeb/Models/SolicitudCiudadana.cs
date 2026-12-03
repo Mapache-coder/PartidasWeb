@@ -12,6 +12,7 @@ public sealed class SolicitudCiudadana
     public string Moneda { get; set; } = null!;
     public DateTimeOffset ReservaHastaUtc { get; set; }
     public Guid? OrdenId { get; set; }
+    public bool PagoVirtual { get; set; }
     public bool PagoIncierto { get; set; }
     public bool ConciliacionExcepcional { get; set; }
     public DateTimeOffset? PagoConfirmadoUtc { get; set; }

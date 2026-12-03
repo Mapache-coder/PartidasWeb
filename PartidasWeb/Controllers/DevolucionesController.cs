@@ -8,7 +8,8 @@ namespace PartidasWeb.Controllers;
 
 [Authorize]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class DevolucionesController(DevolucionesSat service, PortalAccount cuenta) : Controller
+public sealed class DevolucionesController(DevolucionesSat service, PortalAccount cuenta, ConstanciasFinancieras constancias,
+    ImposibilidadEmision imposibilidad) : Controller
 {
     [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano)]
     public async Task<IActionResult> Estado(Guid id, CancellationToken ct)
@@ -26,12 +27,52 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
         return View(orden);
     }
 
+    [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano)]
+    public async Task<IActionResult> Constancia(Guid id, CancellationToken ct)
+    {
+        if (await cuenta.GetUserAsync() is not { } user || await constancias.DevolucionAsync(user.Id, id, ct) is not { } datos)
+            return NotFound();
+        var bytes = ConstanciasFinancieras.Crear(datos);
+        PortalAuditMiddleware.SetExpediente(HttpContext, datos.ExpedienteId);
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "CONSTANCIA_DEVOLUCION_DESCARGADA");
+        return File(bytes, "application/pdf", "constancia-devolucion.pdf");
+    }
+
     [HttpPost, Authorize(Policy = PortalPolicies.AtenderExpediente), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Proponer(Guid id, Guid revision, string? motivo, string? evidencia, Guid clave, CancellationToken ct)
+    public async Task<IActionResult> Proponer(Guid id, Guid revision, MotivoDevolucionSat? categoria, string? evidencia, CancellationToken ct)
     {
         if (!ModelState.IsValid || await cuenta.GetUserAsync() is not { } user) return BadRequest();
-        var result = await service.EvaluarAsync(user.Id, id, null, motivo, evidencia, clave, Correlacion, ct, revision);
-        return Resultado(result, () => RedirectToAction("Bandeja", "Atencion"));
+        var result = await imposibilidad.ProponerAsync(user.Id, id, revision, categoria, evidencia, Correlacion, ct);
+        PortalAuditMiddleware.SetOutcome(HttpContext, result == OriginalResult.Success ? ResultadoAuditoria.Pendiente : ResultadoAuditoria.Rechazo,
+            result == OriginalResult.Success ? "IMPOSIBILIDAD_PROPUESTA" : "PROPUESTA_NO_ADMITIDA");
+        return result switch
+        {
+            OriginalResult.Success => RedirectToAction("Detalle", "Atencion", new { id }),
+            OriginalResult.Invalid => BadRequest(),
+            OriginalResult.Conflict => Conflict(),
+            _ => NotFound()
+        };
+    }
+
+    [HttpGet, Authorize(Policy = PortalPolicies.ResolverImposibilidadEmision)]
+    public async Task<IActionResult> Imposibilidades(CancellationToken ct) =>
+        await cuenta.GetUserAsync() is { } user ? View(await imposibilidad.PendientesAsync(user.Id, ct)) : NotFound();
+
+    [HttpPost, Authorize(Policy = PortalPolicies.ResolverImposibilidadEmision), ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResolverImposibilidad(Guid id, bool? confirmar, string? justificacion, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || confirmar is null || await cuenta.GetUserAsync() is not { } user) return BadRequest();
+        var result = await imposibilidad.ResolverAsync(user.Id, id, confirmar.Value, justificacion, Correlacion, ct);
+        PortalAuditMiddleware.SetOutcome(HttpContext,
+            result == OriginalResult.Success && confirmar == true ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo,
+            result != OriginalResult.Success ? "DECISION_NO_ADMITIDA" : confirmar.Value ? "IMPOSIBILIDAD_CONFIRMADA" : "IMPOSIBILIDAD_DENEGADA");
+        return result switch
+        {
+            OriginalResult.Success => RedirectToAction(nameof(Imposibilidades)),
+            OriginalResult.Invalid => BadRequest(),
+            OriginalResult.Conflict => Conflict("La preparación o el estado cambió. Comprueba el expediente antes de resolver."),
+            _ => NotFound()
+        };
     }
 
     [HttpGet, Authorize(Policy = PortalPolicies.AutorizarDevolucionSat)]
@@ -50,10 +91,10 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
     }
 
     [HttpPost, Authorize(Policy = PortalPolicies.AutorizarDevolucionSat), ValidateAntiForgeryToken]
-    public async Task<IActionResult> Conciliar(Guid id, Guid cobro, string? motivo, string? evidencia, Guid clave, CancellationToken ct)
+    public async Task<IActionResult> Conciliar(Guid id, Guid cobro, MotivoDevolucionSat? categoria, string? motivo, string? evidencia, Guid clave, CancellationToken ct)
     {
         if (!ModelState.IsValid || await cuenta.GetUserAsync() is not { } user) return BadRequest();
-        var result = await service.EvaluarAsync(user.Id, id, cobro, motivo, evidencia, clave, Correlacion, ct);
+        var result = await service.EvaluarAsync(user.Id, id, cobro, motivo, evidencia, clave, Correlacion, ct, categoria);
         return Resultado(result, () => RedirectToAction(nameof(Revision), new { id = result.Id }));
     }
 
@@ -73,6 +114,21 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
         if (orden is not null) PortalAuditMiddleware.SetExpediente(HttpContext, orden.Caso.ExpedienteId);
         if (referencia is not null && orden is null) PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, "ORDEN_NO_DISPONIBLE");
         return View(orden);
+    }
+
+    [HttpGet, Authorize(Policy = PortalPolicies.EjecutarDevolucionSat)]
+    public async Task<IActionResult> Bandeja(CancellationToken ct)
+    {
+        if (await cuenta.GetUserAsync() is not { } user) return NotFound();
+        return View(await service.BandejaVirtualAsync(user.Id, ct));
+    }
+
+    [HttpPost, Authorize(Policy = PortalPolicies.EjecutarDevolucionSat), ValidateAntiForgeryToken]
+    public async Task<IActionResult> EjecutarVirtual(Guid id, Guid clave, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || await cuenta.GetUserAsync() is not { } user) return BadRequest();
+        var result = await service.EjecutarVirtualAsync(user.Id, id, clave, Correlacion, ct);
+        return Resultado(result, () => RedirectToAction(nameof(Bandeja)));
     }
 
     [HttpPost, Authorize(Policy = PortalPolicies.EjecutarDevolucionSat), ValidateAntiForgeryToken]

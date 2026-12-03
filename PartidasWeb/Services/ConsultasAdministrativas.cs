@@ -49,8 +49,10 @@ public sealed class ConsultasAdministrativas(AuditoriaDbContext db, TimeProvider
         .Concat(["CrearPagoSat", "AgregarActa", "TransicionarExpediente",
             "PERSONAL_ALTA", "PERSONAL_EDICION", "PERSONAL_DESHABILITADO", "PERSONAL_REACTIVADO", "ROLES_ACTUALIZADOS", "PERMISOS_ACTUALIZADOS",
             "DELEGACION_ACTUALIZADA", "ACCESO_MUNICIPAL_SOLICITADO", "ACCESO_MUNICIPAL_CONFIRMADO", "PERSONAL_APROVISIONADO", "ADMIN_RECUPERADO_LOCALMENTE",
-            "M03.HechoSolicitud", "M04.Devolucion", "M05.Certificacion", "M06.Aviso", "M06.CorreoTramite", "PagosSat.Vencimiento",
-            "Cuenta.SesionCiudadana", "M06.ConfirmEmail", "M06.Login", "M06.ResetPassword"])
+            "M03.HechoSolicitud", "M04.Devolucion", "M04.PagoVirtual", "M04.ConfirmarPagoVirtual",
+            "M05.Certificacion", "M06.Aviso", "M06.CorreoTramite", "PagosSat.Vencimiento",
+            "Cuenta.SesionCiudadana", "Cuenta.SesionMunicipal", "M06.ConfirmEmail", "M06.Login", "M06.ResetPassword", "M06.EmailChanged",
+            "IMPOSIBILIDAD_PROPUESTA", "IMPOSIBILIDAD_CONFIRMADA", "IMPOSIBILIDAD_DENEGADA"])
         .ToHashSet(StringComparer.Ordinal);
 
     public async Task<IndicadoresAdmin> IndicadoresAsync(FiltroAdmin filtro, CancellationToken ct)

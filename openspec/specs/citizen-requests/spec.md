@@ -132,6 +132,12 @@ El seguimiento ciudadano SHALL aplicar sesión completa y control de propiedad e
 - **THEN** se muestran los cupos disponibles a partir de las ocupaciones persistidas, el estado y los nombres autorizados, incluidos ambos contrayentes cuando corresponda
 - **AND** se distingue la reserva para pago del tiempo restante del plazo original de 48 horas desde el pago confirmado, con persistencia UTC y presentación en horario peruano
 
+#### Scenario: Consultas automáticas del estado de pago
+
+- **WHEN** el navegador consulta automáticamente el estado del pago virtual
+- **THEN** se valida sesión completa y propiedad en cada consulta y se devuelve solo el estado persistido autorizado
+- **AND** la consulta no registra actividad ni amplía ni renueva la vigencia de la sesión y cesa al perder autorización
+
 ### Requirement: Validar transiciones y definir el contrato de pago confirmado
 
 M03 SHALL aceptar solo hechos autorizados con revisión vigente. M04 SHALL acreditar el hecho de pago simulado. El contrato SHALL correlacionar expediente, orden, importe, moneda y confirmación verificable. SHALL fijar 48 horas consecutivas desde la confirmación válida una sola vez, sin ejecutar pagos (PD-03, RF-04/23/32, RN-06/08/24 a RN-26).
@@ -174,6 +180,12 @@ M03 SHALL aceptar solo hechos autorizados con revisión vigente. M04 SHALL acred
 
 - **WHEN** M04 acredita bajo la transacción compartida un cobro tardío de una orden histórica
 - **THEN** M03 conserva el hecho por referencia y marca la conciliación excepcional sin sustituir la orden vigente ni cambiar estado, cupo o plazo
+
+#### Scenario: Acreditación de un nuevo pago virtual
+
+- **WHEN** M04 entrega evidencia acreditada del SAT simulado para un pago virtual ordinario
+- **THEN** M03 aplica las mismas guardas de orden, reserva de 15 minutos, una copia, máximo de tres solicitudes activas, estado y cupo
+- **AND** conserva la atomicidad del hecho y el plazo único de 48 horas desde la acreditación válida, y mantiene la compatibilidad con órdenes históricas
 
 ### Requirement: Auditar operaciones de solicitudes ciudadanas
 

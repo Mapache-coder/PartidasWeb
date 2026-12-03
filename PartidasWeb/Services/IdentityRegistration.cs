@@ -16,6 +16,8 @@ public static class IdentityRegistration
         services.AddSingleton<IReniecSimulator, DevelopmentReniecSimulator>();
         services.AddScoped<CitizenIdentity>();
         services.AddScoped<CitizenSessionStore>();
+        services.AddScoped<CitizenAccountChanges>();
+        services.AddHostedService<EmailChangedDispatch>();
         services.AddScoped<CitizenSessionActivityFilter>();
         services.AddSingleton<PortalAuditWriter>();
         services.AddSingleton<PublicIdentityMailQueue>();
@@ -42,6 +44,7 @@ public static class IdentityRegistration
                 options.Password.RequiredLength = 12;
                 options.Tokens.EmailConfirmationTokenProvider = ConfirmationTokenOptions.ProviderName;
                 options.Tokens.PasswordResetTokenProvider = RecoveryTokenOptions.ProviderName;
+                options.Tokens.ChangeEmailTokenProvider = RecoveryTokenOptions.ProviderName;
                 options.Password.RequireDigit = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireLowercase = true;
@@ -71,30 +74,35 @@ public static class IdentityRegistration
         {
             options.LoginPath = "/Cuenta/Login";
             options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
-            options.SlidingExpiration = true;
+            // Activity is renewed by the durable session store, never by cookie middleware.
+            options.SlidingExpiration = false;
             var validateStamp = options.Events.OnValidatePrincipal;
             options.Events.OnValidatePrincipal = async context =>
             {
-                var wasCitizen = context.Principal?.FindFirstValue(CitizenIdentity.ProfileClaim) == CitizenIdentity.CitizenProfile;
+                var profile = context.Principal?.FindFirstValue(CitizenIdentity.ProfileClaim);
+                var municipal = profile == CitizenIdentity.InstitutionalProfile;
+                var citizen = profile == CitizenIdentity.CitizenProfile;
                 await validateStamp(context);
-                var principal = context.Principal;
-                if (wasCitizen && principal is null)
-                    PortalAuditMiddleware.SetOutcome(context.HttpContext, ResultadoAuditoria.Rechazo, "SESION_CIUDADANA_REVOCADA");
-                if (principal?.FindFirstValue(CitizenIdentity.ProfileClaim) != CitizenIdentity.CitizenProfile)
+                context.ShouldRenew = false;
+                if (!citizen && !municipal)
                     return;
-
                 var http = context.HttpContext;
+                if (context.Principal is not { } principal)
+                {
+                    PortalAuditMiddleware.SetOutcome(http, ResultadoAuditoria.Rechazo, citizen ? "SESION_CIUDADANA_REVOCADA" : "SESION_MUNICIPAL_REVOCADA");
+                    return;
+                }
                 var sessions = http.RequestServices.GetRequiredService<CitizenSessionStore>();
                 if (CitizenSessionStore.ReadId(context.Properties) is { } id &&
                     principal.FindFirstValue(ClaimTypes.NameIdentifier) is { } userId &&
-                    await sessions.IsActiveAsync(id, userId, http.RequestAborted))
+                    await sessions.IsActiveAsync(id, userId, http.RequestAborted, municipal))
                     return;
 
                 context.RejectPrincipal();
                 context.ShouldRenew = false;
                 await http.SignOutAsync(IdentityConstants.ApplicationScheme);
                 PortalAuditMiddleware.SetOutcome(http, ResultadoAuditoria.Rechazo,
-                    "SESION_CIUDADANA_INACTIVA");
+                    citizen ? "SESION_CIUDADANA_INACTIVA" : "SESION_MUNICIPAL_INACTIVA");
             };
         });
     }

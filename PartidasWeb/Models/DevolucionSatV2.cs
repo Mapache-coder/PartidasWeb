@@ -2,6 +2,33 @@ namespace PartidasWeb.Models;
 
 public enum EstadoDevolucionSat { Evaluacion, Denegada, Autorizada, EnEjecucion, Completada }
 
+public enum MotivoDevolucionSat
+{
+    DocumentoFisicoIrrecuperable = 1,
+    DocumentoIlegibleNoSubsanable,
+    InconsistenciaRegistralNoSubsanable,
+    ImposibilidadDefinitivaEmision,
+    CobroDuplicadoAcreditado,
+    CobroTardioSolicitudCerrada
+}
+
+public static class MotivosDevolucionSat
+{
+    public static bool EsExcepcional(this MotivoDevolucionSat motivo) =>
+        motivo is MotivoDevolucionSat.CobroDuplicadoAcreditado or MotivoDevolucionSat.CobroTardioSolicitudCerrada;
+
+    public static string Nombre(this MotivoDevolucionSat motivo) => motivo switch
+    {
+        MotivoDevolucionSat.DocumentoFisicoIrrecuperable => "Documento físico irrecuperable",
+        MotivoDevolucionSat.DocumentoIlegibleNoSubsanable => "Documento ilegible no subsanable",
+        MotivoDevolucionSat.InconsistenciaRegistralNoSubsanable => "Inconsistencia registral no subsanable",
+        MotivoDevolucionSat.ImposibilidadDefinitivaEmision => "Imposibilidad definitiva de emisión acreditada",
+        MotivoDevolucionSat.CobroDuplicadoAcreditado => "Cobro duplicado acreditado",
+        MotivoDevolucionSat.CobroTardioSolicitudCerrada => "Cobro tardío sobre solicitud cerrada",
+        _ => throw new ArgumentOutOfRangeException(nameof(motivo))
+    };
+}
+
 public sealed class DevolucionSatV2
 {
     public Guid Id { get; set; } = Guid.NewGuid();
@@ -16,6 +43,7 @@ public sealed class DevolucionSatV2
     public EstadoDevolucionSat Estado { get; set; }
     public Guid Revision { get; set; } = Guid.NewGuid();
     public string Motivo { get; set; } = null!;
+    public MotivoDevolucionSat? MotivoControlado { get; set; }
     public string Evidencia { get; set; } = null!;
     public string? AutorizadorId { get; set; }
     public string? EjecutorId { get; set; }

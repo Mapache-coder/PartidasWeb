@@ -19,6 +19,19 @@ public sealed record ResultadoSat(string Codigo, OrdenSatVista? Orden = null)
 public sealed record OperacionSat(string Referencia, Guid ExpedienteId, decimal Importe, string Moneda,
     Guid Clave, Guid Correlacion, AccionSatV2 Accion);
 
+public sealed record EstadoPagoVirtual(string Codigo, bool PuedePagar)
+{
+    public string Mensaje => Codigo switch
+    {
+        "PAGO_CONFIRMADO" => "Pago confirmado.",
+        "PAGO_INCIERTO" => "El pago está en verificación. El cupo sigue reservado.",
+        "CONCILIACION_EXCEPCIONAL" => "El pago está en conciliación.",
+        "ACTA_SUSPENDIDA" => "El acta está suspendida.",
+        "PENDIENTE" => "Pendiente de pago.",
+        _ => "La reserva ya no está vigente."
+    };
+}
+
 public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03, TimeProvider clock, RecibosSatSimulados recibos,
     IServiceScopeFactory scopes, ILogger<PagosSatV2> logger)
 {
@@ -29,18 +42,37 @@ public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03,
     }
 
     public Task<OrdenSatVista?> ConsultarPropiaAsync(string propietario, string referencia, CancellationToken ct) =>
-        Consultar(db.OrdenesSatV2.Where(x => x.Solicitud.SolicitanteId == propietario && x.Referencia == referencia))
+        Consultar(db.OrdenesSatV2.Where(x => !x.Solicitud.PagoVirtual && x.Solicitud.SolicitanteId == propietario && x.Referencia == referencia))
             .SingleOrDefaultAsync(ct);
 
     public Task<OrdenSatVista?> ConsultarCajaAsync(string referencia, CancellationToken ct) =>
-        Consultar(db.OrdenesSatV2.Where(x => x.Referencia == referencia)).SingleOrDefaultAsync(ct);
+        Consultar(db.OrdenesSatV2.Where(x => !x.Solicitud.PagoVirtual && x.Referencia == referencia)).SingleOrDefaultAsync(ct);
 
     public Task<OrdenSatVista?> ConsultarExpedientePropioAsync(string propietario, Guid expediente, CancellationToken ct) =>
-        Consultar(db.OrdenesSatV2.Where(x => x.ExpedienteId == expediente && x.Solicitud.SolicitanteId == propietario)
+        Consultar(db.OrdenesSatV2.Where(x => !x.Solicitud.PagoVirtual && x.ExpedienteId == expediente && x.Solicitud.SolicitanteId == propietario)
             .OrderByDescending(x => x.Vigente).ThenByDescending(x => x.EmitidaUtc)).FirstOrDefaultAsync(ct);
 
     public async Task<bool> EsPropioAsync(string propietario, Guid expediente, CancellationToken ct) =>
         await db.SolicitudesCiudadanas.AnyAsync(x => x.ExpedienteId == expediente && x.SolicitanteId == propietario, ct);
+
+    public async Task<EstadoPagoVirtual?> EstadoVirtualAsync(string propietario, Guid expediente, CancellationToken ct)
+    {
+        var ahora = clock.GetUtcNow();
+        var estado = await db.SolicitudesCiudadanas.AsNoTracking()
+            .Where(x => x.ExpedienteId == expediente && x.SolicitanteId == propietario && x.PagoVirtual)
+            .Select(x => new
+            {
+                Pagada = x.PagoConfirmadoUtc != null, x.ConciliacionExcepcional, x.PagoIncierto,
+                Pendiente = x.Expediente.Estado == EstadoExpediente.PendientePago && x.Cupo != null && x.ReservaHastaUtc > ahora,
+                Suspendida = db.ActasRegistrales.Any(a => a.ActaRegistralId == x.ActaRegistralId && a.Suspendida)
+            }).SingleOrDefaultAsync(ct);
+        if (estado is null) return null;
+        if (estado.ConciliacionExcepcional) return new("CONCILIACION_EXCEPCIONAL", false);
+        if (estado.Pagada) return new("PAGO_CONFIRMADO", false);
+        if (estado.PagoIncierto) return new("PAGO_INCIERTO", false);
+        if (estado.Suspendida) return new("ACTA_SUSPENDIDA", false);
+        return estado.Pendiente ? new("PENDIENTE", true) : new("RESERVA_NO_VIGENTE", false);
+    }
 
     public async Task<ResultadoSolicitud> CancelarPropiaAsync(string propietario, Guid expediente, Guid clave, Guid revision,
         Guid correlacion, CancellationToken ct)
@@ -108,18 +140,31 @@ public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03,
             return new("RECURSO_NO_DISPONIBLE");
 
         await using var tx = await m03.LockAsync(propietario, ct);
-        var acta = await db.SolicitudesCiudadanas.Where(x => x.ExpedienteId == expediente)
-            .Select(x => x.ActaRegistralId).SingleAsync(ct);
-        await m03.BloquearActaAsync(acta, ct);
+        var solicitud = await db.SolicitudesCiudadanas.Where(x => x.ExpedienteId == expediente)
+            .Select(x => new { x.ActaRegistralId, x.PagoVirtual }).SingleAsync(ct);
+        if (solicitud.PagoVirtual)
+            return new("PAGO_VIRTUAL_REQUERIDO");
+        await m03.BloquearActaAsync(solicitud.ActaRegistralId, ct);
         var existente = await Consultar(db.OrdenesSatV2.Where(x => x.ExpedienteId == expediente && (x.ClaveEmision == clave || x.Vigente))
             .OrderByDescending(x => x.ClaveEmision == clave)).FirstOrDefaultAsync(ct);
         if (existente is not null)
             return new("ORDEN_DISPONIBLE", existente);
 
+        var (orden, error) = await CrearOrdenAsync(expediente, clave, correlacion, ct);
+        if (orden is null)
+            return new(error);
+        await db.SaveChangesAsync(ct);
+        if (tx is not null)
+            await tx.CommitAsync(ct);
+        return new("ORDEN_DISPONIBLE", Vista(orden));
+    }
+
+    private async Task<(OrdenSatV2? Orden, string Error)> CrearOrdenAsync(Guid expediente, Guid clave, Guid correlacion, CancellationToken ct)
+    {
         var terms = await m03.CotizarAsync(expediente, correlacion, ct);
         if (terms is null || terms.Importe != SolicitudesCiudadanas.Tarifa || terms.Moneda != SolicitudesCiudadanas.Moneda ||
             await db.PagosSat.AnyAsync(x => x.ExpedienteId == expediente, ct))
-            return new("ORDEN_NO_DISPONIBLE");
+            return (null, "ORDEN_NO_DISPONIBLE");
         var vence = await db.SolicitudesCiudadanas.Where(x => x.ExpedienteId == expediente).Select(x => x.ReservaHastaUtc).SingleAsync(ct);
         var orden = new OrdenSatV2
         {
@@ -129,15 +174,92 @@ public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03,
         var vinculacion = await m03.AplicarVinculadoAsync(new(expediente, TipoHechoSolicitud.OrdenAsociada, orden.Id,
             orden.Id, orden.EmitidaUtc, terms.Revision, correlacion, terms.Importe, terms.Moneda), ct);
         if (!vinculacion.Exito)
-            return new(vinculacion.Codigo);
+            return (null, vinculacion.Codigo);
         db.OrdenesSatV2.Add(orden);
-        await db.SaveChangesAsync(ct);
-        if (tx is not null)
-            await tx.CommitAsync(ct);
-        return new("ORDEN_DISPONIBLE", Vista(orden));
+        return (orden, "");
     }
 
-    public async Task<ResultadoSat> OperarAsync(OperacionSat operacion, CancellationToken ct)
+    public async Task<ResultadoSat> PagarVirtualAsync(string propietario, Guid expediente, Guid clave, Guid correlacion, CancellationToken ct)
+    {
+        if (clave == Guid.Empty || correlacion == Guid.Empty)
+            return new("DATOS_INVALIDOS");
+        if (!db.Database.IsRelational())
+            return new("ALMACEN_NO_DISPONIBLE");
+
+        OrdenSatV2 orden;
+        await using (var tx = await m03.LockAsync(propietario, ct))
+        {
+            var solicitud = await db.SolicitudesCiudadanas.AsNoTracking()
+                .SingleOrDefaultAsync(x => x.ExpedienteId == expediente && x.SolicitanteId == propietario && x.PagoVirtual, ct);
+            if (solicitud is null)
+                return new("RECURSO_NO_DISPONIBLE");
+            await m03.BloquearActaAsync(solicitud.ActaRegistralId, ct);
+            var existente = await db.OrdenesSatV2.Include(x => x.Cobro)
+                .Where(x => x.ExpedienteId == expediente && (x.ClaveEmision == clave || x.Vigente))
+                .OrderByDescending(x => x.ClaveEmision == clave).FirstOrDefaultAsync(ct);
+            if (existente is null)
+            {
+                if (await m03.ActaSuspendidaAsync(solicitud.ActaRegistralId, ct))
+                    return new("ACTA_SUSPENDIDA");
+                var creacion = await CrearOrdenAsync(expediente, clave, correlacion, ct);
+                if (creacion.Orden is null)
+                    return new(creacion.Error);
+                orden = creacion.Orden;
+
+                var fecha = clock.GetUtcNow();
+                if (fecha >= orden.VenceUtc)
+                    return new("ORDEN_NO_DISPONIBLE");
+                var transaccion = Guid.NewGuid();
+                var evidencia = recibos.Verificar(recibos.Emitir(new(orden.Referencia, expediente, transaccion, orden.Importe, orden.Moneda, fecha)));
+                if (evidencia != new ReciboSatSimulado(orden.Referencia, expediente, transaccion, orden.Importe, orden.Moneda, fecha))
+                    return new("EVIDENCIA_INVALIDA");
+                var pendiente = await AplicarAsync(orden, TipoHechoSolicitud.PagoIncierto, transaccion, fecha, correlacion, ct);
+                if (!pendiente.Exito)
+                    return new(pendiente.Codigo);
+                orden.Estado = EstadoOrdenSatV2.Incierta;
+                orden.Cobro = new() { OrdenId = orden.Id, ExpedienteId = expediente, Referencia = evidencia.Transaccion,
+                    FechaUtc = evidencia.CobradoUtc, Correlacion = correlacion };
+                db.AuditoriaLogs.Add(new() { ExpedienteId = expediente, ActorId = PortalAuditMiddleware.PseudonimoActor(propietario),
+                    CorrelationId = correlacion, Operacion = "M04.PagoVirtual", Recurso = "M04",
+                    CodigoError = "EVIDENCIA_PENDIENTE_DE_APLICAR", Resultado = ResultadoAuditoria.Pendiente, FechaUtc = fecha });
+                await db.SaveChangesAsync(ct);
+                await tx!.CommitAsync(ct);
+            }
+            else
+            {
+                orden = existente;
+                if (orden.Estado != EstadoOrdenSatV2.Incierta)
+                    return new(orden.Estado switch
+                    {
+                        EstadoOrdenSatV2.Pagada => "PAGO_CONFIRMADO",
+                        EstadoOrdenSatV2.ConciliacionExcepcional => "CONCILIACION_EXCEPCIONAL",
+                        EstadoOrdenSatV2.Anulada => "ORDEN_ANULADA",
+                        _ => "ORDEN_NO_DISPONIBLE"
+                    }, Vista(orden));
+            }
+        }
+        db.ChangeTracker.Clear();
+        return await RecuperarVirtualAsync(orden.Id, correlacion, ct);
+    }
+
+    internal async Task<ResultadoSat> RecuperarVirtualAsync(Guid id, Guid correlacion, CancellationToken ct)
+    {
+        var orden = await db.OrdenesSatV2.AsNoTracking().Where(o => o.Id == id && o.Solicitud.PagoVirtual)
+            .Select(o => new { o.Referencia, o.ExpedienteId, o.Importe, o.Moneda,
+                SinEvidencia = o.Estado == EstadoOrdenSatV2.Incierta && o.Cobro == null && !o.AusenciaAcreditada })
+            .SingleOrDefaultAsync(ct);
+        if (orden is null)
+            return new("RECURSO_NO_DISPONIBLE");
+        if (orden.SinEvidencia)
+            return new("PAGO_INCIERTO");
+        return await OperarAsync(
+            new(orden.Referencia, orden.ExpedienteId, orden.Importe, orden.Moneda, id, correlacion, AccionSatV2.Conciliar), ct, virtualInterno: true);
+    }
+
+    public Task<ResultadoSat> OperarAsync(OperacionSat operacion, CancellationToken ct) =>
+        OperarAsync(operacion, ct, virtualInterno: false);
+
+    private async Task<ResultadoSat> OperarAsync(OperacionSat operacion, CancellationToken ct, bool virtualInterno)
     {
         var referencia = LimpiarReferencia(operacion.Referencia);
         if (referencia is null || operacion.Clave == Guid.Empty || operacion.Correlacion == Guid.Empty ||
@@ -152,6 +274,8 @@ public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03,
         await m03.BloquearActaAsync(solicitud.ActaRegistralId, ct);
         var orden = await db.OrdenesSatV2.Include(x => x.Cobro).Include(x => x.Solicitud)
             .SingleAsync(x => x.Referencia == referencia && x.ExpedienteId == operacion.ExpedienteId, ct);
+        if (orden.Solicitud.PagoVirtual && !virtualInterno && operacion.Accion != AccionSatV2.Vencer)
+            return new("PAGO_VIRTUAL_REQUERIDO");
         if (orden.Importe != operacion.Importe || orden.Moneda != operacion.Moneda ||
             orden.Importe != orden.Solicitud.Importe || orden.Moneda != orden.Solicitud.Moneda)
             return new("TARIFA_NO_COINCIDE");
@@ -167,6 +291,11 @@ public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03,
             OrdenId = orden.Id, Clave = operacion.Clave, Accion = operacion.Accion,
             Correlacion = operacion.Correlacion, Resultado = resultado, FechaUtc = clock.GetUtcNow()
         });
+        if (virtualInterno)
+            db.AuditoriaLogs.Add(new() { ExpedienteId = orden.ExpedienteId, ActorId = "M04",
+                CorrelationId = operacion.Correlacion, Operacion = "M04.ConfirmarPagoVirtual", Recurso = "M04",
+                CodigoError = resultado, Resultado = resultado == "CONCILIACION_EXCEPCIONAL" ? ResultadoAuditoria.Pendiente : ResultadoAuditoria.Exito,
+                FechaUtc = clock.GetUtcNow() });
         await db.SaveChangesAsync(ct);
         if (tx is not null)
             await tx.CommitAsync(ct);
@@ -183,13 +312,14 @@ public sealed class PagosSatV2(AuditoriaDbContext db, SolicitudesCiudadanas m03,
             LimpiarReferencia(recibo.ReferenciaOrden) is not { } referencia || referencia != recibo.ReferenciaOrden)
             return new("EVIDENCIA_INVALIDA");
 
-        var propietario = await db.OrdenesSatV2.AsNoTracking()
+        var solicitud = await db.OrdenesSatV2.AsNoTracking()
             .Where(x => x.Referencia == recibo.ReferenciaOrden && x.ExpedienteId == recibo.ExpedienteId)
-            .Select(x => x.Solicitud.SolicitanteId).SingleOrDefaultAsync(ct);
-        if (propietario is null)
+            .Select(x => new { x.Solicitud.SolicitanteId, x.Solicitud.ActaRegistralId }).SingleOrDefaultAsync(ct);
+        if (solicitud is null)
             return new("EVIDENCIA_INVALIDA");
 
-        await using var tx = await m03.LockAsync(propietario, ct);
+        await using var tx = await m03.LockAsync(solicitud.SolicitanteId, ct);
+        await m03.BloquearActaAsync(solicitud.ActaRegistralId, ct);
         var orden = await db.OrdenesSatV2.Include(x => x.Solicitud).Include(x => x.Cobro)
             .SingleAsync(x => x.Referencia == recibo.ReferenciaOrden && x.ExpedienteId == recibo.ExpedienteId, ct);
         if (recibo.CobradoUtc < orden.EmitidaUtc || recibo.Importe != orden.Importe || recibo.Moneda != orden.Moneda ||

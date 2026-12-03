@@ -9,13 +9,14 @@
 {
     <article class="border rounded p-3 mb-2">
         <p>@caso.Estado · @caso.Importe.ToString("0.00") @caso.Moneda · Simulada</p>
-        @if (caso.Estado == EstadoDevolucionSat.Autorizada)
+        @if (caso.Estado == EstadoDevolucionSat.Autorizada && caso.MotivoControlado is null)
         {
             <a asp-action="Orden" asp-route-id="@caso.Id">Ver e imprimir orden de devolución</a>
         }
         @if (caso.CompletadaUtc is { } completada)
         {
             <p>Comprobante @caso.Id · @completada.ToString("u")</p>
+            <a asp-action="Constancia" asp-route-id="@caso.Id">Descargar constancia de devolución</a>
         }
     </article>
 }

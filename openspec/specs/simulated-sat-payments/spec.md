@@ -7,7 +7,7 @@ Emitir órdenes simuladas imprimibles y acreditar pagos una sola vez en caja, co
 
 ### Requirement: Emitir y mostrar una orden SAT simulada
 
-M04 SHALL emitir o recuperar una sola orden sin anular por solicitud elegible, con vigencia hasta el vencimiento original, una copia, 13.40 PEN y referencia única representada mediante Code 128 válido. SHALL exigir sesión ciudadana completa y propiedad para mostrar, imprimir o consultar la orden (RF-04/32, RN-03/05/24).
+Para las solicitudes históricas gestionadas en caja, M04 SHALL recuperar o emitir conforme al flujo histórico una sola orden sin anular por solicitud elegible, hasta el vencimiento original, una copia, 13.40 PEN y referencia única representada mediante Code 128 válido. SHALL exigir sesión completa y propiedad al mostrar, imprimir o consultar. Las nuevas solicitudes usan exclusivamente el pago virtual (RF-04/32, RN-03/05/24).
 
 #### Scenario: Orden válida e impresión
 
@@ -38,7 +38,7 @@ M04 SHALL emitir o recuperar una sola orden sin anular por solicitud elegible, c
 
 ### Requirement: Registrar pago simulado en caja autorizada
 
-M04 SHALL exigir sesión institucional y concesión de pago de Cajero SAT, antifalsificación en escrituras MVC y comprobación en servidor de orden, expediente, importe y moneda. SHALL persistir un solo pago confirmado por orden y expediente con referencia única y fecha UTC (RF-04/13/32, RN-24/25).
+Para órdenes del flujo histórico, M04 SHALL exigir sesión institucional y concesión de pago de Cajero SAT, antifalsificación en escrituras MVC y comprobación en servidor de orden, expediente, importe y moneda. SHALL persistir un solo pago confirmado por orden y expediente con referencia única y fecha UTC (RF-04/13/32, RN-24/25).
 
 #### Scenario: Cajero autorizado confirma un pago válido
 
@@ -101,6 +101,12 @@ M04 SHALL conservar la referencia, intento y resultado incierto, consultar la mi
 - **THEN** M04 revalida estado y evidencia financiera bajo los mismos bloqueos SQL y emite un hecho de ausencia definitiva solo cuando la acredita
 - **AND** una confirmación previa o incierta conserva sus registros y el cupo correspondiente, y un cobro tardío acreditado queda en conciliación sin reabrir el cierre confirmado
 
+#### Scenario: Recuperación del intento virtual tras una interrupción
+
+- **WHEN** el intento virtual queda persistido con resultado incierto y se interrumpe el proceso
+- **THEN** al reanudar se consulta al proveedor simulado por la misma referencia y se conserva el cupo hasta obtener evidencia suficiente
+- **AND** solo un resultado definitivo compatible con la reserva permite otro intento y una acreditación tardía se deriva a conciliación, conservando evidencia sin reabrir ni reiniciar plazos
+
 ### Requirement: Auditar la operación financiera simulada
 
 El sistema SHALL auditar emisión, consulta, preparación para impresión, intentos, confirmaciones, denegaciones y conciliación con actor interno, correlación, resultado y fecha UTC, bajo las garantías vigentes de auditoría (RF-13, RN-40, RNF-10).
@@ -110,3 +116,31 @@ El sistema SHALL auditar emisión, consulta, preparación para impresión, inten
 - **WHEN** una operación se confirma, rechaza, queda incierta o falla antes de concluir
 - **THEN** la auditoría refleja el resultado efectivo sin DNI, credenciales ni evidencia financiera completa
 - **AND** un fallo de escritura queda observable con correlación y no altera la decisión de acceso
+
+### Requirement: Confirmar pagos virtuales simulados desde el servidor
+
+Para nuevas solicitudes M04 SHALL ofrecer «Pagar S/ 13.40 (simulado)» al ciudadano propietario con sesión completa. SHALL validar antifalsificación, elegibilidad vigente del acta, reserva, orden, expediente, importe, moneda y evidencia del SAT simulado. SHALL mantener una copia por solicitud, 13.40 PEN y las guardas vigentes de cupo y estado (RF-03/04/13/32, RN-03/05/24–27).
+
+#### Scenario: Pago virtual válido y acreditación atómica
+
+- **WHEN** el propietario confirma por el botón dentro de la reserva de 15 minutos, con cargo autorizado por el SAT simulado y guardas vigentes
+- **THEN** M04 registra la referencia y la fecha UTC acreditadas, y confirma de forma atómica con M03 el pago y el plazo de 48 horas
+- **AND** el flujo no solicita tarjetas, cuentas ni información financiera real ni exige comparecencia en caja
+
+#### Scenario: Pago virtual denegado
+
+- **WHEN** falta autorización, antifalsificación o vigencia, el acta está suspendida o el cliente intenta imponer el importe, la moneda o el estado
+- **THEN** la operación se rechaza sin generar cobro, modificar cupo ni iniciar plazo
+- **AND** se admiten únicamente los campos de identificación de la solicitud y antifalsificación y, aun con un token válido, el rechazo de campos adicionales ocurre antes de invocar al SAT y conserva estado y asignaciones
+
+#### Scenario: Idempotencia y concurrencia del pago virtual
+
+- **WHEN** se repite la orden de pago o hay una carrera con otra confirmación, suspensión, cancelación o vencimiento
+- **THEN** se revalida el estado persistido en las guardas SQL compartidas y solo se confirma un efecto financiero ordinario
+- **AND** se auditan confirmaciones, reintentos, denegaciones e incertidumbre con la correlación del intento
+
+#### Scenario: Constancia de pago acreditado
+
+- **WHEN** el propietario con sesión completa solicita la constancia de un pago ordinario acreditado y confirmado
+- **THEN** obtiene un PDF privado con expediente, referencia financiera, concepto, importe, estado definitivo, fecha y hora peruana y la leyenda «OPERACIÓN SIMULADA — DEMOSTRACIÓN ACADÉMICA — SIN VALOR TRIBUTARIO»
+- **AND** se audita la descarga, se deniega acceso ajeno y un fallo de generación no repite ni invalida el pago

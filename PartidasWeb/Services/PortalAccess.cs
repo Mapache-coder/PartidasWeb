@@ -21,6 +21,7 @@ public static class PortalPolicies
     public const string ReasignarExpediente = "ReasignarExpediente";
     public const string FirmarEmisionSimulada = "FirmarEmisionSimulada";
     public const string AutorizarDevolucionSat = "AutorizarDevolucionSat";
+    public const string ResolverImposibilidadEmision = "ResolverImposibilidadEmision";
     public const string EjecutarDevolucionSat = "EjecutarDevolucionSat";
     public const string SupervisarPlazos = "SupervisarPlazos";
     public const string GestionarPersonal = "GestionarPersonal";
@@ -40,7 +41,7 @@ public static class PortalPolicies
         return services.AddAuthorization(options =>
         {
             foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, CajaSatPago,
-                AtenderExpediente, ReasignarExpediente, FirmarEmisionSimulada, AutorizarDevolucionSat, EjecutarDevolucionSat, SupervisarPlazos,
+                AtenderExpediente, ReasignarExpediente, FirmarEmisionSimulada, AutorizarDevolucionSat, EjecutarDevolucionSat, SupervisarPlazos, ResolverImposibilidadEmision,
                 GestionarPersonal, DelegarPermisos, ConsultarPanelAdministrativo, ConsultarFinanzas, ConsultarIncidencias, ConsultarAuditoria })
                 options.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new PortalPermission(name)));
         });
@@ -64,7 +65,7 @@ public static class PortalPolicies
 
             var roles = await account.GetRolesAsync(user);
             if (requirement.Name is AtenderExpediente or ReasignarExpediente or FirmarEmisionSimulada or AutorizarDevolucionSat or SupervisarPlazos or
-                GestionarPersonal or DelegarPermisos or ConsultarPanelAdministrativo or ConsultarFinanzas or ConsultarIncidencias or ConsultarAuditoria)
+                GestionarPersonal or DelegarPermisos or ConsultarPanelAdministrativo or ConsultarFinanzas or ConsultarIncidencias or ConsultarAuditoria or ResolverImposibilidadEmision)
             {
                 var role = requirement.Name switch { AtenderExpediente => Trabajador, FirmarEmisionSimulada => Firmante, _ => Administrador };
                 if (roles.Contains(role, StringComparer.Ordinal) &&

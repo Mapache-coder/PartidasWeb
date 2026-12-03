@@ -75,10 +75,17 @@ else
     </article>
 }
 <form asp-controller="Devoluciones" asp-action="Proponer" asp-route-id="@tarea.Id" method="post" class="border rounded p-3 mb-3">
-    <h2>Proponer devolución</h2>
+    <h2>Proponer evaluación de imposibilidad de emisión</h2>
     <input type="hidden" name="revision" value="@tarea.Revision" />
-    <input type="hidden" name="clave" value="@Guid.NewGuid()" />
-    <label class="d-block">Motivo de imposibilidad<input class="form-control" name="motivo" maxlength="500" required /></label>
+    <label class="d-block">Motivo
+        <select class="form-select" name="categoria" required>
+            <option value="">Selecciona el motivo</option>
+            @foreach (var motivo in Enum.GetValues<MotivoDevolucionSat>().Where(x => !x.EsExcepcional()))
+            {
+                <option value="@motivo">@motivo.Nombre()</option>
+            }
+        </select>
+    </label>
     <label class="d-block">Referencia de evidencia<textarea class="form-control" name="evidencia" maxlength="1000" required></textarea></label>
     <button class="btn btn-outline-primary mt-2">Enviar evaluación</button>
 </form>

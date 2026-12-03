@@ -46,7 +46,7 @@ Formato: fuente del estímulo, estímulo, entorno, artefacto, respuesta y medida
 
 | Parámetro | Valor o tratamiento |
 | --- | --- |
-| Datos | 1.000 actas ficticias; 75 % digitalizadas como supuesto, no inventario real; conjunto reproducible. |
+| Datos | Demostración reproducible con 134 actas y 100 PDF ficticios. Perfil de 1.000 actas reservado para pruebas de capacidad. |
 | Carga web | 50 usuarios virtuales concurrentes aprobados; calentamiento de 2 min y carga estable de 10 min son candidatos. Registrar mezcla, muestras y entorno. |
 | Herramienta | k6 para HTTP; pruebas de integración y revisión de interfaz para comportamiento no cubierto por HTTP. |
 | Latencia | p95 menor a 2 s por operación interna seleccionada; registrar errores aparte. No equivale a tiempo de renderizado del navegador. |

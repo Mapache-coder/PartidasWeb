@@ -213,6 +213,7 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
+    [SinRenovacionCiudadana]
     public IActionResult Alertas() => RedirectToAction("Index", "Notificaciones");
 
     [HttpGet]

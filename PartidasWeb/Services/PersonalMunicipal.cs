@@ -43,7 +43,8 @@ public sealed class PersonalMunicipal(IdentityDbContext db, UserManager<Applicat
         [ApplicationRoles.CajeroSat] = [PortalPolicies.CajaSatPago, PortalPolicies.EjecutarDevolucionSat],
         [ApplicationRoles.Administrador] = [PortalPolicies.GestionarPersonal, PortalPolicies.DelegarPermisos, PortalPolicies.ConsultarPanelAdministrativo,
             PortalPolicies.ConsultarFinanzas, PortalPolicies.ConsultarIncidencias, PortalPolicies.ConsultarAuditoria,
-            PortalPolicies.ReasignarExpediente, PortalPolicies.SupervisarPlazos, PortalPolicies.AutorizarDevolucionSat]
+            PortalPolicies.ReasignarExpediente, PortalPolicies.SupervisarPlazos, PortalPolicies.AutorizarDevolucionSat,
+            PortalPolicies.ResolverImposibilidadEmision]
     };
 
     public static IReadOnlyCollection<string> RolesMunicipales => Capacidades.Keys;
@@ -196,6 +197,29 @@ public sealed class PersonalMunicipal(IdentityDbContext db, UserManager<Applicat
         cuenta.AccessFailedCount = 0;
         if (!(await users.UpdateAsync(cuenta)).Succeeded) return false;
         await AuditarAsync(tx, null, cuenta.Id, Guid.NewGuid(), "Recuperación administrativa desde terminal autorizada", ct, ["ADMIN_RECUPERADO_LOCALMENTE"]);
+        await tx.CommitAsync(ct);
+        return true;
+    }
+
+    public async Task<bool> HabilitarDelegacionImposibilidadAsync(string usuario, string correo, string password, CancellationToken ct)
+    {
+        if (!db.Database.IsRelational()) return false;
+        await using var tx = await BloquearAsync(ct);
+        var cuenta = await users.FindByNameAsync(usuario);
+        if (cuenta is null || !string.Equals(cuenta.Email, correo, StringComparison.OrdinalIgnoreCase) ||
+            await AutorizadorAsync(cuenta.Id) is not { } alcance || !alcance.Contains(PortalPolicies.DelegarPermisos) ||
+            !await users.CheckPasswordAsync(cuenta, password))
+            return false;
+        var claims = await users.GetClaimsAsync(cuenta);
+        if (!claims.Any(c => c.Type == TipoDelegacion && c.Value == PortalPolicies.SupervisarPlazos) ||
+            !claims.Any(c => c.Type == TipoDelegacion && c.Value == PortalPolicies.AutorizarDevolucionSat))
+            return false;
+        if (claims.Any(c => c.Type == TipoDelegacion && c.Value == PortalPolicies.ResolverImposibilidadEmision))
+            return true;
+        if (!(await users.AddClaimAsync(cuenta, new Claim(TipoDelegacion, PortalPolicies.ResolverImposibilidadEmision))).Succeeded)
+            return false;
+        await AuditarAsync(tx, null, cuenta.Id, Guid.NewGuid(), "Delegación inicial de imposibilidad desde terminal autorizada",
+            ct, ["DELEGACION_ACTUALIZADA"]);
         await tx.CommitAsync(ct);
         return true;
     }

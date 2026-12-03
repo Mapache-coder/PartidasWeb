@@ -27,6 +27,7 @@ public sealed class AuditoriaDbContext(DbContextOptions<AuditoriaDbContext> opti
     public DbSet<EmisionSimulada> EmisionesSimuladas => Set<EmisionSimulada>();
     public DbSet<DisponibilidadAtencion> DisponibilidadAtencion => Set<DisponibilidadAtencion>();
     public DbSet<HistorialAtencion> HistorialAtencion => Set<HistorialAtencion>();
+    public DbSet<EvaluacionImposibilidadEmision> EvaluacionesImposibilidadEmision => Set<EvaluacionImposibilidadEmision>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

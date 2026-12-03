@@ -4,6 +4,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Drawing.Layout;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
+using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 using ZXing;
 using ZXing.QrCode;
@@ -27,6 +28,7 @@ public sealed class CertificacionOptions
 
 public sealed class PdfEmisionSimulada
 {
+    private const string UserUnit = "/UserUnit";
     public const string Leyenda = "FIRMA SIMULADA — DEMOSTRACIÓN ACADÉMICA — SIN VALOR OFICIAL";
     private static readonly XSolidBrush VerdePetroleo = new(XColor.FromArgb(9, 79, 74));
 
@@ -36,12 +38,24 @@ public sealed class PdfEmisionSimulada
         if (source.PageCount == 0)
             throw new InvalidDataException("El original no contiene páginas.");
         using var result = new PdfDocument();
+        result.Version = Math.Max(result.Version, source.Version);
         result.Info.Title = Leyenda;
         if (constancia is null)
             DibujarHistorica(result, result.AddPage(), url);
 
         foreach (var page in source.Pages)
-            result.AddPage(page);
+        {
+            var unidad = LeerUnidad(page);
+            var copia = result.AddPage(page);
+            CopiarCaja(copia, "/MediaBox", page.MediaBox);
+            if (page.Elements.ContainsKey("/CropBox"))
+                CopiarCaja(copia, "/CropBox", page.CropBox);
+            if (unidad is { } escala)
+            {
+                result.Version = Math.Max(result.Version, 16);
+                copia.Elements[UserUnit] = NumeroPdf(escala);
+            }
+        }
         if (constancia is not null)
             DibujarConstancia(result, source, url, constancia);
 
@@ -58,6 +72,64 @@ public sealed class PdfEmisionSimulada
             throw;
         }
     }
+
+    internal static bool ConservaUnidades(Stream original, Stream final, bool portadaHistorica)
+    {
+        using var source = PdfReader.Open(original, PdfDocumentOpenMode.Import);
+        var unidades = source.Pages.Cast<PdfPage>().Select(LeerUnidad).ToArray();
+        original.Position = 0;
+        if (unidades.All(unidad => unidad is null))
+            return true;
+        using var copia = PdfReader.Open(final, PdfDocumentOpenMode.Import);
+        if (copia.Version < 16 || copia.PageCount != source.PageCount + 1)
+            return false;
+        var inicio = portadaHistorica ? 1 : 0;
+        for (var i = 0; i < unidades.Length; i++)
+        {
+            if (unidades[i] != LeerUnidad(copia.Pages[inicio + i]))
+                return false;
+        }
+        return portadaHistorica || unidades.Length != 1 || unidades[0] == LeerUnidad(copia.Pages[1]);
+    }
+
+    private static double? LeerUnidad(PdfPage pagina)
+    {
+        if (!pagina.Elements.ContainsKey(UserUnit))
+            return null;
+        var valor = pagina.Elements[UserUnit];
+        if (valor is PdfReference referencia)
+            valor = referencia.Value;
+        var unidad = valor switch
+        {
+            PdfInteger entero => entero.Value,
+            PdfReal real => real.Value,
+            PdfIntegerObject entero => entero.Value,
+            PdfRealObject real => real.Value,
+            _ => double.NaN
+        };
+        // Use the range supported by Acrobat for interoperable viewing and printing.
+        if (!double.IsFinite(unidad) || unidad is < 1 or > 75000)
+            throw new UnidadPaginaNoAdmitidaException();
+        return unidad;
+    }
+
+    private static PdfLiteral NumeroPdf(double numero)
+    {
+        // PdfWriter rounds PdfReal and PdfRectangle. Keep the original precision without exponent notation.
+        var texto = numero.ToString("R", CultureInfo.InvariantCulture);
+        var separador = texto.IndexOf('E');
+        if (separador < 0)
+            return new PdfLiteral(texto);
+        var exponente = int.Parse(texto.AsSpan(separador + 1), CultureInfo.InvariantCulture);
+        var mantisa = texto[..separador].TrimStart('-').Replace(".", "");
+        var posicion = exponente + 1;
+        var magnitud = posicion <= 0 ? "0." + new string('0', -posicion) + mantisa :
+            posicion < mantisa.Length ? mantisa.Insert(posicion, ".") : mantisa.PadRight(posicion, '0');
+        return new PdfLiteral(numero < 0 ? "-" + magnitud : magnitud);
+    }
+
+    private static void CopiarCaja(PdfPage pagina, string clave, PdfRectangle caja) =>
+        pagina.Elements[clave] = new PdfLiteral($"[{NumeroPdf(caja.X1).Value} {NumeroPdf(caja.Y1).Value} {NumeroPdf(caja.X2).Value} {NumeroPdf(caja.Y2).Value}]");
 
     private static void DibujarConstancia(PdfDocument documento, PdfDocument original, Uri url, DatosConstanciaPdf datos)
     {
@@ -107,6 +179,11 @@ public sealed class PdfEmisionSimulada
         IncorporarQr(documento, pagina, url);
         var comando = FormattableString.Invariant($"q {cuadroQr.Width:0.###} 0 0 {cuadroQr.Height:0.###} {cuadroQr.X:0.###} {pagina.Height.Point - cuadroQr.Bottom:0.###} cm /QR Do Q\n");
         pagina.Contents.AppendContent().CreateStream(Encoding.ASCII.GetBytes(comando));
+        if (original.PageCount == 1 && LeerUnidad(original.Pages[0]) is { } unidad)
+        {
+            pagina.Elements[UserUnit] = NumeroPdf(unidad);
+            CopiarCaja(pagina, "/MediaBox", pagina.MediaBox);
+        }
     }
 
     private static void IncorporarQr(PdfDocument result, PdfPage pagina, Uri url)
@@ -150,6 +227,8 @@ public sealed class PdfEmisionSimulada
         cover.Contents.AppendContent().CreateStream(Encoding.ASCII.GetBytes(commands));
     }
 }
+
+internal sealed class UnidadPaginaNoAdmitidaException : Exception;
 
 public sealed record DatosConstanciaPdf(string IdentidadFirmante, DateTimeOffset AprobadaUtc, string Referencia);
 

@@ -25,7 +25,7 @@ public sealed partial class CitizenRequestsSqlTests
             await AddPersonAsync(provider, "caja-solo-pagos", PortalPolicies.CajeroSat, PortalPolicies.CajaSatPago);
             var id = (await PayForAttentionAsync(provider, OwnerRefund, acts[0])).ExpedienteId;
             Assert.Equal("DATOS_INVALIDOS", (await RefundAsync(provider, r => r.EvaluarAsync(WorkerRefund, id, null,
-                "Motivo ficticio", " ", Guid.NewGuid(), Guid.NewGuid(), Ct))).Codigo);
+                "Motivo ficticio", " ", Guid.NewGuid(), Guid.NewGuid(), Ct, MotivoDevolucionSat.ImposibilidadDefinitivaEmision))).Codigo);
             Assert.False((await ProposeRefundAsync(provider, "otro", id)).Exito);
             var evaluation = await ProposeRefundAsync(provider, WorkerRefund, id);
             Assert.True(evaluation.Exito, evaluation.Codigo);
@@ -117,6 +117,7 @@ public sealed partial class CitizenRequestsSqlTests
             var order = (await EmitirAsync(provider, OwnerRefund, id, Guid.NewGuid())).Orden!;
             clock.Advance(TimeSpan.FromMinutes(15));
             Assert.True((await OperarAsync(provider, Operacion(order, AccionSatV2.Vencer))).Exito);
+            clock.Advance(TimeSpan.FromSeconds(1));
             var late = new SimulatedReceipt(order.Referencia, id, Guid.NewGuid(), 13.40m, "PEN", clock.GetUtcNow());
             Assert.False((await ReceiveAsync(provider, Seal(provider, late, "otro-emisor"))).Exito);
             Assert.False((await ProposeRefundAsync(provider, AdminRefund, id, late.Transaccion)).Exito);
@@ -144,7 +145,7 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Equal("CONCILIACION_EXCEPCIONAL", (await OperarAsync(provider, Operacion(order, AccionSatV2.Conciliar))).Codigo);
             var late = Assert.Single(await RefundAsync(provider, r => r.TardiosAsync(AdminRefund, Ct)));
             Assert.Contains(id, await SlotsAsync(provider, OwnerRefund));
-            Assert.True((await ProposeRefundAsync(provider, AdminRefund, id, late.Cobro)).Exito);
+            await PersistirEvaluacionExcepcionalHistoricaAsync(provider, id, late.Cobro);
             var @case = await RefundCaseAsync(provider, id);
             Assert.True((await ManageRefundAsync(provider, @case, "Autorizar")).Exito);
             Assert.Contains(id, await SlotsAsync(provider, OwnerRefund));
@@ -172,6 +173,7 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.True((await SignAsync(provider, signer, Command(original))).Exito);
             var published = await ReadEmissionAsync(provider, id);
             var before = await ReadAsync(provider, id);
+            clock.Advance(TimeSpan.FromSeconds(1));
             var evidence = new SimulatedReceipt(historical.Referencia, id, Guid.NewGuid(), 13.40m, "PEN", clock.GetUtcNow());
             Assert.Equal("CONCILIACION_EXCEPCIONAL", (await ReceiveAsync(provider, Seal(provider, evidence))).Codigo);
             Assert.True((await ProposeRefundAsync(provider, AdminRefund, id, evidence.Transaccion)).Exito);
@@ -200,7 +202,8 @@ public sealed partial class CitizenRequestsSqlTests
             var before = await ReadAsync(provider, id);
             var evidence = new SimulatedReceipt(historical.Referencia, id, Guid.NewGuid(), 13.40m, "PEN", clock.GetUtcNow());
             Assert.Equal("CONCILIACION_EXCEPCIONAL", (await ReceiveAsync(provider, Seal(provider, evidence))).Codigo);
-            Assert.True((await ProposeRefundAsync(provider, AdminRefund, id, evidence.Transaccion)).Exito);
+            Assert.True((await ProposeRefundAsync(provider, AdminRefund, id, evidence.Transaccion,
+                motivo: MotivoDevolucionSat.CobroDuplicadoAcreditado)).Exito);
             var @case = await RefundCaseAsync(provider, id);
             Assert.True((await ManageRefundAsync(provider, @case, "Autorizar")).Exito);
             Assert.True((await ExecuteRefundAsync(provider, await OwnerRefundOrderAsync(provider, @case.Id), Guid.NewGuid())).Exito);
@@ -261,12 +264,13 @@ public sealed partial class CitizenRequestsSqlTests
             var historical = new SimulatedReceipt(previous.Referencia, id, Guid.NewGuid(), 13.40m, "PEN", clock.GetUtcNow());
             Assert.Equal("CONCILIACION_EXCEPCIONAL", (await ReceiveAsync(provider, Seal(provider, historical))).Codigo);
             clock.Advance(TimeSpan.FromMinutes(15));
-            Assert.True((await ProposeRefundAsync(provider, AdminRefund, id, historical.Transaccion)).Exito);
+            await PersistirEvaluacionExcepcionalHistoricaAsync(provider, id, historical.Transaccion);
             var pending = await RefundCaseAsync(provider, id);
             Assert.False((await ManageRefundAsync(provider, pending, "Autorizar")).Exito);
             Assert.Equal("CONCILIACION_EXCEPCIONAL", (await OperarAsync(provider, Operacion(current, AccionSatV2.Conciliar))).Codigo);
             var currentFact = Assert.Single(await RefundAsync(provider, r => r.TardiosAsync(AdminRefund, Ct)));
-            var evaluation = await ProposeRefundAsync(provider, AdminRefund, id, currentFact.Cobro);
+            var evaluation = await ProposeRefundAsync(provider, AdminRefund, id, currentFact.Cobro,
+                motivo: MotivoDevolucionSat.CobroDuplicadoAcreditado);
             Assert.True(evaluation.Exito, evaluation.Codigo);
             var cases = await RefundAsync(provider, r => r.PropiasAsync(OwnerRefund, id, Ct));
             var currentCase = Assert.Single(cases, x => x.Id == evaluation.Id);
@@ -352,6 +356,8 @@ public sealed partial class CitizenRequestsSqlTests
         identity.Users.Add(new ApplicationUser { Id = OwnerRefund, Dni = DemoDni, UserName = DemoDni });
         identity.UserRoles.Add(new IdentityUserRole<string> { UserId = AdminRefund, RoleId = PortalPolicies.CajeroSat });
         identity.UserClaims.Add(new IdentityUserClaim<string> { UserId = AdminRefund, ClaimType = PortalPolicies.TipoPermiso, ClaimValue = PortalPolicies.EjecutarDevolucionSat });
+        identity.UserClaims.Add(new IdentityUserClaim<string> { UserId = AdminRefund, ClaimType = PortalPolicies.TipoPermiso,
+            ClaimValue = PortalPolicies.ResolverImposibilidadEmision });
         await identity.SaveChangesAsync();
         Assert.True(await UseAttentionAsync(provider, x => x.CambiarDisponibilidadAsync(WorkerRefund, true, Ct)));
     }
@@ -368,14 +374,50 @@ public sealed partial class CitizenRequestsSqlTests
     private static async Task<OrdenDevolucion> OwnerRefundOrderAsync(ServiceProvider provider, Guid id) =>
         Assert.IsType<OrdenDevolucion>(await RefundAsync(provider, r => r.OrdenPropiaAsync(OwnerRefund, id, Ct)));
 
-    private static async Task<ResultadoDevolucion> ProposeRefundAsync(ServiceProvider provider, string actor, Guid id, Guid? late = null)
+    private static async Task<ResultadoDevolucion> ProposeRefundAsync(ServiceProvider provider, string actor, Guid id, Guid? late = null,
+        bool historica = true, MotivoDevolucionSat? motivo = null)
     {
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
         var revision = late is null ? await db.AtencionesPagadas.Where(x => x.ExpedienteId == id)
             .Select(x => (Guid?)x.Revision).SingleOrDefaultAsync(Ct) : null;
-        return await RefundAsync(provider, r => r.EvaluarAsync(actor, id, late, "Imposibilidad ficticia", "referencia privada inicial",
-            Guid.NewGuid(), Guid.NewGuid(), Ct, revision));
+        ResultadoDevolucion evaluacion;
+        if (late is null && revision is { } revisionActual)
+        {
+            var imposibilidad = scope.ServiceProvider.GetRequiredService<ImposibilidadEmision>();
+            var propuesta = await imposibilidad.ProponerAsync(actor, id, revisionActual, MotivoDevolucionSat.ImposibilidadDefinitivaEmision,
+                "referencia privada inicial", Guid.NewGuid(), Ct);
+            if (propuesta != OriginalResult.Success) return new(propuesta.ToString());
+            var propuestaId = await db.EvaluacionesImposibilidadEmision.Where(x => x.ExpedienteId == id &&
+                x.Estado == EstadoImposibilidadEmision.Pendiente).Select(x => x.Id).SingleAsync(Ct);
+            var decision = await imposibilidad.ResolverAsync(AdminRefund, propuestaId, true, "Decisión ficticia", Guid.NewGuid(), Ct);
+            if (decision != OriginalResult.Success) return new(decision.ToString());
+            var caso = await db.DevolucionesSatV2.Where(x => x.ExpedienteId == id && !x.Excepcional).Select(x => x.Id).SingleAsync(Ct);
+            evaluacion = new("EVALUADA", caso, id);
+        }
+        else
+            evaluacion = await RefundAsync(provider, r => r.EvaluarAsync(actor, id, late, "Imposibilidad ficticia", "referencia privada inicial",
+                Guid.NewGuid(), Guid.NewGuid(), Ct, motivo ?? MotivoDevolucionSat.CobroTardioSolicitudCerrada));
+        if (historica && evaluacion.Exito)
+            await db.DevolucionesSatV2.Where(x => x.Id == evaluacion.Id)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.MotivoControlado, (MotivoDevolucionSat?)null), Ct);
+        return evaluacion;
+    }
+
+    private static async Task PersistirEvaluacionExcepcionalHistoricaAsync(ServiceProvider provider, Guid id, Guid cobro)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+        var evidencia = await db.Database.SqlQuery<Guid>($"""
+            SELECT OrdenId AS [Value] FROM dbo.HechosSolicitudes
+            WHERE ExpedienteId = {id} AND Referencia = {cobro} AND Tipo = 'PagoConfirmado' AND Resultado = 'CONCILIACION_EXCEPCIONAL'
+            """).SingleAsync(Ct);
+        db.DevolucionesSatV2.Add(new()
+        {
+            ExpedienteId = id, OrdenId = evidencia, CobroRef = cobro, Excepcional = true, Importe = 13.40m, Moneda = "PEN",
+            Motivo = "Evaluación histórica ficticia", Evidencia = "referencia histórica ficticia"
+        });
+        await db.SaveChangesAsync(Ct);
     }
 
     private static Task<ResultadoDevolucion> ManageRefundAsync(ServiceProvider provider, CasoDevolucion @case, string action, string? evidence = null,

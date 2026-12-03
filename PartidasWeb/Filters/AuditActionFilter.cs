@@ -71,7 +71,8 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
         var action = http.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
         var auditedAction = action?.ControllerName is "Cuenta" or "RegistroCivil" or "MesaPartes" or "PagosSat" or "Atencion" or "Certificacion" or "Devoluciones" or "Notificaciones" or "Personal" or "Administracion";
         var sessionRejected = http.Items.TryGetValue(OutcomeKey, out var decision) &&
-            decision is ValueTuple<ResultadoAuditoria, string> { Item2: "SESION_CIUDADANA_INACTIVA" or "SESION_CIUDADANA_REVOCADA" };
+            decision is ValueTuple<ResultadoAuditoria, string> { Item2: "SESION_CIUDADANA_INACTIVA" or "SESION_CIUDADANA_REVOCADA"
+                or "SESION_MUNICIPAL_INACTIVA" or "SESION_MUNICIPAL_REVOCADA" };
         if ((!auditedAction && !sessionRejected) ||
             !http.Items.TryAdd(AuditedKey, true))
         {
@@ -81,7 +82,9 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
 
         var correlation = Guid.NewGuid();
         http.Items[CorrelationKey] = correlation;
-        var operation = auditedAction ? $"{action!.ControllerName}.{action.ActionName}" : "Cuenta.SesionCiudadana";
+        var operation = auditedAction ? $"{action!.ControllerName}.{action.ActionName}" :
+            decision is ValueTuple<ResultadoAuditoria, string> { Item2: "SESION_MUNICIPAL_INACTIVA" or "SESION_MUNICIPAL_REVOCADA" }
+                ? "Cuenta.SesionMunicipal" : "Cuenta.SesionCiudadana";
         var resource = auditedAction ? action!.ControllerName : "Cuenta";
         var failed = false;
         try
