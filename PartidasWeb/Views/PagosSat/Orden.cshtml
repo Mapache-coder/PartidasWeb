@@ -1,0 +1,31 @@
+@model PartidasWeb.Controllers.PaginaOrdenSat
+@using System.Globalization
+@{
+    ViewData["Title"] = "Orden SAT simulada";
+}
+<h1>Orden SAT simulada</h1>
+@if (Model.Orden is { } orden)
+{
+    <p>Simulación sin valor monetario.</p>
+    <dl>
+        <dt>Referencia</dt><dd>@orden.Referencia</dd>
+        <dt>Importe</dt><dd>S/ @orden.Importe.ToString("0.00", CultureInfo.InvariantCulture) @orden.Moneda · una copia</dd>
+        <dt>Vence (UTC)</dt><dd>@orden.VenceUtc.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+        <dt>Estado</dt><dd>@orden.Estado</dd>
+        @if (orden.Comprobante is { } comprobante)
+        {
+            <dt>Referencia de cobro</dt><dd>@comprobante</dd>
+            <dt>Cobro (UTC)</dt><dd>@orden.FechaCobroUtc?.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+        }
+    </dl>
+    <img class="img-fluid d-block mb-3" alt="Código de barras Code 128 de la orden" asp-append-version="false"
+         src="@Url.Action("Codigo", new { referencia = orden.Referencia })" />
+    <button class="btn btn-outline-primary d-print-none" type="button" onclick="window.print()">Imprimir</button>
+}
+@if (Model.Orden is null || Model.Orden.Estado == EstadoOrdenSatV2.Anulada)
+{
+    <form asp-action="Emitir" asp-route-id="@Model.ExpedienteId" method="post" class="mt-3 d-print-none">
+        <input type="hidden" name="clave" value="@Model.Clave" />
+        <button type="submit" class="btn btn-primary">@(Model.Orden is null ? "Generar orden" : "Emitir nueva orden")</button>
+    </form>
+}

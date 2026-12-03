@@ -9,7 +9,8 @@ M03 ya conserva el cupo, protege la asociación de una orden y fija el plazo a p
 - Crear o recuperar una orden SAT simulada por solicitud elegible, para una copia y S/ 13.40 PEN. Darle una referencia única y representarla con un código Code 128 válido. El ciudadano propietario puede ver e imprimir la orden y consultar el resultado.
 - Habilitar una caja simulada para el Cajero SAT con concesión explícita. Validar orden, expediente, cupo, importe y moneda en servidor. Registrar un único pago confirmado, con referencia única y fecha UTC, incluso ante concurrencia o reintentos.
 - Entregar a M03 el hecho verificado mediante CT-09/12/13/14 y conservar el plazo de 48 horas consecutivas desde el pago confirmado. Conservar orden, cupo y evidencia bajo incertidumbre. Retener la evidencia tardía para conciliación excepcional, sin reactivación automática.
-- Auditar operaciones y resultados. Quedan fuera el dinero real, las pasarelas bancarias, la asignación, la firma y las devoluciones operativas. Vigencia de la orden, reemisión y anulación requieren decisiones explícitas.
+- Vencer la orden con la reserva original. Solo reemitir tras anulación definitiva sin pago y dentro de esa misma reserva. Conservar la evidencia de cobros tardíos para el futuro módulo de devoluciones.
+- Auditar operaciones y resultados. Quedan fuera el dinero real, las pasarelas bancarias, la asignación, la firma y las devoluciones operativas.
 
 ## Capabilities
 

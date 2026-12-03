@@ -13,6 +13,13 @@ public sealed class AuditoriaDbContext(DbContextOptions<AuditoriaDbContext> opti
     public DbSet<SolicitudCiudadana> SolicitudesCiudadanas => Set<SolicitudCiudadana>();
     public DbSet<CupoSolicitud> CuposSolicitudes => Set<CupoSolicitud>();
     internal DbSet<HechoSolicitud> HechosSolicitudes => Set<HechoSolicitud>();
+    public DbSet<OrdenSatV2> OrdenesSatV2 => Set<OrdenSatV2>();
+    public DbSet<CobroSatV2> CobrosSatV2 => Set<CobroSatV2>();
+    internal DbSet<EventoSatV2> EventosSatV2 => Set<EventoSatV2>();
+    public DbSet<AtencionPagada> AtencionesPagadas => Set<AtencionPagada>();
+    public DbSet<EmisionSimulada> EmisionesSimuladas => Set<EmisionSimulada>();
+    public DbSet<DisponibilidadAtencion> DisponibilidadAtencion => Set<DisponibilidadAtencion>();
+    public DbSet<HistorialAtencion> HistorialAtencion => Set<HistorialAtencion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

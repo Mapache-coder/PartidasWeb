@@ -12,7 +12,8 @@ public sealed record CotizacionSolicitud(Guid ExpedienteId, decimal Importe, str
     Guid Correlacion, Guid Revision, string Concepto);
 
 public sealed record HechoVerificadoSolicitud(Guid ExpedienteId, TipoHechoSolicitud Tipo, Guid Referencia, Guid? OrdenId,
-    DateTimeOffset OcurridoUtc, Guid Revision, Guid Correlacion, decimal? Importe = null, string? Moneda = null);
+    DateTimeOffset OcurridoUtc, Guid Revision, Guid Correlacion, decimal? Importe = null, string? Moneda = null,
+    bool EvidenciaHistoricaSat = false);
 
 public sealed record ResultadoSolicitud(string Codigo, Guid? ExpedienteId = null, EstadoExpediente? Estado = null)
 {
@@ -127,8 +128,18 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         return resultado;
     }
 
-    private async Task<ResultadoSolicitud> AplicarEnTransaccionAsync(HechoVerificadoSolicitud hecho, CancellationToken ct)
+    internal Task<ResultadoSolicitud> AplicarVinculadoAsync(HechoVerificadoSolicitud hecho, CancellationToken ct)
     {
+        if (db.Database.IsRelational() && db.Database.CurrentTransaction is null)
+            throw new InvalidOperationException("El hecho financiero requiere la transacción de la solicitud.");
+        return AplicarEnTransaccionAsync(hecho, ct, compartida: true);
+    }
+
+    private async Task<ResultadoSolicitud> AplicarEnTransaccionAsync(HechoVerificadoSolicitud hecho, CancellationToken ct, bool compartida = false)
+    {
+        if (hecho.EvidenciaHistoricaSat && (!compartida || hecho.Tipo != TipoHechoSolicitud.PagoConfirmado))
+            return new("HECHO_INVALIDO");
+
         if (hecho.Referencia == Guid.Empty || hecho.OrdenId == Guid.Empty || hecho.Correlacion == Guid.Empty ||
             (hecho.OrdenId is null && hecho.Tipo is not (TipoHechoSolicitud.AusenciaDefinitiva or TipoHechoSolicitud.PagoIncierto)) ||
             !Enum.IsDefined(hecho.Tipo) || hecho.OcurridoUtc > clock.GetUtcNow())
@@ -139,8 +150,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         if (solicitante is null)
             return new("RECURSO_NO_DISPONIBLE");
 
-        await using var transaction = await LockAsync(solicitante, ct);
-        if (transaction is not null)
+        await using var transaction = compartida ? null : await LockAsync(solicitante, ct);
+        if (db.Database.CurrentTransaction is not null)
         {
             if (hecho.OrdenId is { } orden)
                 await AdquirirBloqueoAsync($"M03:Orden:{orden:N}", ct);
@@ -157,7 +168,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
 
         if (hecho.OcurridoUtc < solicitud.Expediente.FechaCreacionUtc)
             return new("HECHO_INVALIDO");
-        if (hecho.Tipo != TipoHechoSolicitud.OrdenAsociada && hecho.OrdenId != solicitud.OrdenId)
+        if (hecho.Tipo != TipoHechoSolicitud.OrdenAsociada && !hecho.EvidenciaHistoricaSat && hecho.OrdenId != solicitud.OrdenId)
             return new("ORDEN_NO_VINCULADA");
         if (hecho.Tipo is TipoHechoSolicitud.OrdenAsociada or TipoHechoSolicitud.PagoConfirmado)
         {
@@ -169,13 +180,14 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
 
         // An authentic payment after closure/expiry is evidence even with a superseded revision.
         var estado = solicitud.Expediente.Estado;
-        var confirmacionExcepcional = hecho.Tipo == TipoHechoSolicitud.PagoConfirmado && (estado == EstadoExpediente.CerradaSinPago ||
+        var confirmacionExcepcional = hecho.Tipo == TipoHechoSolicitud.PagoConfirmado && (hecho.EvidenciaHistoricaSat || estado == EstadoExpediente.CerradaSinPago ||
             estado == EstadoExpediente.PendientePago && (clock.GetUtcNow() >= solicitud.ReservaHastaUtc || solicitud.ConciliacionExcepcional));
         if (!confirmacionExcepcional && hecho.Revision != solicitud.Revision)
             return new("CONFLICTO_CONCURRENCIA");
 
         var codigo = "APLICADO";
         var pendiente = estado == EstadoExpediente.PendientePago && solicitud.Cupo is not null;
+        var ahora = clock.GetUtcNow();
         switch (hecho.Tipo)
         {
             case TipoHechoSolicitud.OrdenAsociada when pendiente && solicitud.OrdenId is null &&
@@ -186,6 +198,11 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                 break;
             case TipoHechoSolicitud.PagoIncierto when pendiente:
                 solicitud.PagoIncierto = true;
+                break;
+            case TipoHechoSolicitud.OrdenAnulada when compartida && pendiente && !solicitud.ConciliacionExcepcional &&
+                ahora < solicitud.ReservaHastaUtc:
+                solicitud.OrdenId = null;
+                solicitud.PagoIncierto = false;
                 break;
             case TipoHechoSolicitud.AusenciaDefinitiva when pendiente && !solicitud.ConciliacionExcepcional &&
                 hecho.OcurridoUtc >= solicitud.ReservaHastaUtc:
@@ -202,7 +219,11 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                 solicitud.PlazoHastaUtc = solicitud.PagoConfirmadoUtc + Plazo;
                 solicitud.Expediente.Estado = EstadoExpediente.Pagada;
                 break;
-            case TipoHechoSolicitud.Publicacion when estado == EstadoExpediente.Pagada && solicitud.Cupo is not null:
+            case TipoHechoSolicitud.Publicacion when compartida && estado == EstadoExpediente.Preparacion &&
+                solicitud.Cupo is not null && !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional &&
+                db.EmisionesSimuladas.Local.Any(x => x.ExpedienteId == solicitud.ExpedienteId && x.Id == hecho.Referencia &&
+                    x.Estado == EstadoEmisionSimulada.Publicada && x.PublicadaUtc == hecho.OcurridoUtc &&
+                    x.ArchivoRef != null && x.HashFinal != null && x.Bytes > 0):
                 Finalizar(solicitud, EstadoExpediente.Entregado);
                 break;
             case TipoHechoSolicitud.DevolucionCompletada when estado == EstadoExpediente.Pagada && solicitud.Cupo is not null:
@@ -242,7 +263,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             FechaUtc = clock.GetUtcNow()
         }]);
 
-    private async Task<IDbContextTransaction?> LockAsync(string solicitante, CancellationToken ct)
+    internal async Task<IDbContextTransaction?> LockAsync(string solicitante, CancellationToken ct)
     {
         if (!db.Database.IsRelational())
             return null;
@@ -250,8 +271,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
         try
         {
-            var resource = "M03:Solicitante:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(solicitante.ToUpperInvariant())));
-            await AdquirirBloqueoAsync(resource, ct);
+            await BloquearSolicitanteAsync(solicitante, ct);
             return transaction;
         }
         catch
@@ -259,6 +279,12 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             await transaction.DisposeAsync();
             throw;
         }
+    }
+
+    internal Task BloquearSolicitanteAsync(string solicitante, CancellationToken ct)
+    {
+        var resource = "M03:Solicitante:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(solicitante.ToUpperInvariant())));
+        return AdquirirBloqueoAsync(resource, ct);
     }
 
     private Task AdquirirBloqueoAsync(string recurso, CancellationToken ct) =>

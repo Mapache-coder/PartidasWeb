@@ -54,9 +54,10 @@ M03 SHALL limitar a tres los cupos activos totales por ciudadano mediante restri
 
 #### Scenario: Hechos de liberación de otros módulos
 
-- **WHEN** el contrato interno recibe un hecho ficticio válido de publicación durable o devolución completada
+- **WHEN** el contrato interno recibe el hecho autorizado de publicación durable de M05 o el hecho autorizado de devolución completada
 - **THEN** libera el cupo una sola vez con la transición autorizada
 - **AND** una mera autorización o anulación de devolución sin cobro conserva el cupo
+- **AND** la generación del PDF, la aprobación simulada y la primera descarga son hechos distintos de la publicación y no liberan el cupo
 
 ### Requirement: Restringir el seguimiento de solicitudes a su propietario
 
@@ -74,7 +75,7 @@ El seguimiento ciudadano SHALL aplicar sesión completa y control de propiedad e
 
 ### Requirement: Validar transiciones y definir el contrato de pago confirmado
 
-M03 SHALL aceptar solo hechos autorizados con revisión vigente. El contrato con M04 SHALL correlacionar expediente, orden, importe, moneda y confirmación verificable. SHALL fijar 48 horas consecutivas desde la confirmación válida una sola vez, sin ejecutar pagos (PD-03, RF-04/23/32, RN-06/08/24 a RN-26).
+M03 SHALL aceptar solo hechos autorizados con revisión vigente. M04 SHALL acreditar el hecho de pago simulado. El contrato SHALL correlacionar expediente, orden, importe, moneda y confirmación verificable. SHALL fijar 48 horas consecutivas desde la confirmación válida una sola vez, sin ejecutar pagos (PD-03, RF-04/23/32, RN-06/08/24 a RN-26).
 
 #### Scenario: Estado arbitrario o revisión obsoleta
 
@@ -87,10 +88,15 @@ M03 SHALL aceptar solo hechos autorizados con revisión vigente. El contrato con
 - **THEN** solo se admite sobre una reserva vigente sin orden, sin pago incierto ni conciliación excepcional y, para la asociación, con revisión vigente comprobada bajo el mismo bloqueo SQL
 - **AND** un intento rechazado conserva orden, evidencia y cupo, y el reintento idéntico de la asociación devuelve su resultado original sin sustituir una orden pagada
 
+#### Scenario: Desvincular una orden definitivamente anulada
+
+- **WHEN** M04 acredita bajo la transacción compartida que la orden vinculada no fue pagada y se anula definitivamente con la reserva vigente
+- **THEN** M03 permite asociar una nueva orden sin modificar el vencimiento de la reserva y M04 conserva el historial de la anterior
+
 #### Scenario: Confirmación válida y repetición
 
 - **WHEN** M04 acredita una confirmación dentro del flujo ordinario de una reserva vigente para una orden asociada, con importe y moneda válidos y expediente en SOL-PENDIENTE-PAGO
-- **THEN** el contrato prevé pasar a SOL-PAGADA y fijar el vencimiento a 48 horas consecutivas desde el instante UTC confirmado
+- **THEN** M03 pasa a SOL-PAGADA y fijar el vencimiento a 48 horas consecutivas desde el instante UTC confirmado
 - **AND** una confirmación repetida, una subsanación o un vencimiento posterior conservan los instantes originales
 
 #### Scenario: Confirmación no acreditada o tardía
@@ -104,6 +110,11 @@ M03 SHALL aceptar solo hechos autorizados con revisión vigente. El contrato con
 - **WHEN** el cierre de una reserva compite en SQL con una confirmación de pago
 - **THEN** se reevalúan el estado y la evidencia dentro de la transacción sin confirmar simultáneamente el pago ordinario y el cierre sin pago
 - **AND** el cierre ya confirmado deriva la confirmación posterior a conciliación excepcional y conserva su evidencia
+
+#### Scenario: Conservación de evidencia de orden histórica
+
+- **WHEN** M04 acredita bajo la transacción compartida un cobro tardío de una orden histórica
+- **THEN** M03 conserva el hecho por referencia y marca la conciliación excepcional sin sustituir la orden vigente ni cambiar estado, cupo o plazo
 
 ### Requirement: Auditar operaciones de solicitudes ciudadanas
 

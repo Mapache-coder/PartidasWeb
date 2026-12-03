@@ -51,7 +51,7 @@ El sistema SHALL impedir duplicados exactos por tipo, número normalizado y año
 
 ### Requirement: Mantener transiciones y concurrencia
 
-El sistema SHALL aceptar únicamente transiciones de estado definidas y SHALL evitar que revisiones concurrentes sobrescriban cambios confirmados.
+El sistema SHALL aceptar únicamente transiciones de estado definidas y SHALL evitar que revisiones concurrentes sobrescriban cambios confirmados. SHALL persistir cola e historial y garantizar una asignación activa por solicitud y etapa (RF-21, RN-28/29).
 
 #### Scenario: Transición inválida
 
@@ -62,6 +62,17 @@ El sistema SHALL aceptar únicamente transiciones de estado definidas y SHALL ev
 
 - **WHEN** dos operadores guardan cambios sobre la misma versión de un acta
 - **THEN** el segundo guardado recibe un conflicto y debe recargar la versión vigente antes de continuar
+
+#### Scenario: Persistir despacho sin asignación duplicada
+
+- **WHEN** dos operaciones disputan la misma tarea pendiente
+- **THEN** la confirmación conserva la unicidad, deja trazabilidad y permite recuperar la cola tras reinicio
+
+#### Scenario: Confirmar publicación durable y liberar cupo
+
+- **WHEN** una única emisión simulada íntegra y recuperable está lista para publicar
+- **THEN** se confirma registro y efecto de cupo dentro de la misma transacción, sin modificar el plazo original
+- **AND** los intentos incompletos siguen privados y pueden reconciliarse sin duplicar la emisión
 
 ### Requirement: Registrar auditoría de operaciones
 
@@ -99,7 +110,7 @@ El sistema SHALL registrar autenticaciones, cambios de estado, accesos a actas, 
 
 ### Requirement: Persistir pagos idempotentes
 
-El sistema SHALL conservar órdenes y estados de pago asociados al expediente y SHALL evitar efectos duplicados cuando se reutilice una clave de idempotencia.
+El sistema SHALL conservar órdenes y estados de pago asociados al expediente y SHALL evitar efectos duplicados al reutilizar una clave de idempotencia. SHALL garantizar por SQL una sola orden sin anular y un solo cobro por expediente, conservando las referencias únicas, el importe histórico y la evidencia de intentos y órdenes anuladas (RF-04/32, RN-24/25/26).
 
 #### Scenario: Reintentar creación de pago
 
@@ -110,6 +121,12 @@ El sistema SHALL conservar órdenes y estados de pago asociados al expediente y 
 
 - **WHEN** SAT no responde o devuelve un estado no reconocido
 - **THEN** el expediente no avanza a revisión y el pago queda pendiente de consulta controlada
+
+#### Scenario: Confirmación concurrente de caja
+
+- **WHEN** dos operaciones autorizadas compiten por registrar el pago de un expediente
+- **THEN** solo una se confirma de forma consistente con su orden y con el hecho de trámite correspondiente
+- **AND** un fallo parcial no deja el expediente con plazo sin el pago ordinario confirmado ni el pago ordinario sin su efecto de trámite
 
 ### Requirement: Conservar originales digitales privados y versionados
 

@@ -1,0 +1,55 @@
+@model PartidasWeb.Controllers.DetalleAtencion
+@{ ViewData["Title"] = "Revisión de expediente"; var tarea = Model.Tarea; }
+<h1>Revisión de @tarea.Numero</h1>
+<dl class="row">
+    <dt class="col-sm-4">Hito de 24 h (UTC)</dt><dd class="col-sm-8">@tarea.Hito24.UtcDateTime.ToString("g")</dd>
+    <dt class="col-sm-4">Hito de 36 h (UTC)</dt><dd class="col-sm-8">@tarea.Hito36.UtcDateTime.ToString("g")</dd>
+    <dt class="col-sm-4">Vencimiento (UTC)</dt><dd class="col-sm-8">@tarea.Vence.UtcDateTime.ToString("g")</dd>
+</dl>
+<form asp-action="Cargar" asp-route-id="@tarea.Id" method="post" enctype="multipart/form-data" class="mb-4">
+    <input type="hidden" name="revision" value="@tarea.Revision" />
+    <label class="form-label" for="pdf">Cargar versión PDF</label>
+    <input class="form-control mb-2" id="pdf" type="file" name="pdf" accept=".pdf,application/pdf" required />
+    <button class="btn btn-primary">Cargar PDF</button>
+</form>
+<h2>Versiones</h2>
+@if (Model.Versiones.Count == 0)
+{
+    <p>No hay un original digital registrado.</p>
+}
+@foreach (var original in Model.Versiones)
+{
+    <article class="border rounded p-3 mb-3">
+        <p><a asp-action="Pdf" asp-route-id="@tarea.Id" asp-route-version="@original.Id">Descargar versión @original.Version</a> · @original.Estado</p>
+        @if (original.Vigente && original.Apto == true)
+        {
+            <form asp-action="Preparar" asp-route-id="@tarea.Id" method="post">
+                <input type="hidden" name="revision" value="@tarea.Revision" />
+                <button class="btn btn-primary">Preparar para firma</button>
+            </form>
+        }
+        @if (original.Estado == EstadoOriginal.Cargado)
+        {
+            <form asp-action="Revisar" asp-route-id="@tarea.Id" method="post">
+                <input type="hidden" name="revision" value="@tarea.Revision" />
+                <input type="hidden" name="OriginalId" value="@original.Id" />
+                <input type="hidden" name="RevisionOriginal" value="@original.Revision" />
+                <fieldset>
+                    <legend class="h6">Aptitud del original</legend>
+                    <label class="form-check"><input class="form-check-input" type="checkbox" name="Legible" value="true" /> PDF legible</label>
+                    <label class="form-check"><input class="form-check-input" type="checkbox" name="Completo" value="true" /> Documento completo</label>
+                    <label class="form-check"><input class="form-check-input" type="checkbox" name="Corresponde" value="true" /> Corresponde al acta</label>
+                </fieldset>
+                <label class="form-label d-block">Motivo para observación o no aptitud
+                    <input class="form-control" name="Motivo" maxlength="500" />
+                </label>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-primary" name="Decision" value="VerificarApto">Validar y preparar</button>
+                    <button class="btn btn-outline-secondary" name="Decision" value="VerificarNoApto">Registrar no apto</button>
+                    <button class="btn btn-outline-secondary" name="Decision" value="Observar">Observar</button>
+                </div>
+            </form>
+        }
+    </article>
+}
+<a asp-action="Bandeja">Volver a la bandeja</a>

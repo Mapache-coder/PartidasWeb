@@ -22,7 +22,17 @@ else
                     <td>@Fecha(item.FechaActualizacionUtc)</td>
                     <td>@Fecha(item.ReservaHastaUtc)</td>
                     <td>@Fecha(item.PlazoHastaUtc)</td>
-                    <td>@(item.Importe is { } importe ? $"{importe:0.00} {item.Moneda}" : "—")</td>
+                    <td>
+                        @(item.Importe is { } importe ? $"{importe:0.00} {item.Moneda}" : "—")
+                        @if (item.Importe.HasValue)
+                        {
+                            <a class="d-block" asp-controller="PagosSat" asp-action="Orden" asp-route-id="@item.ExpedienteId">Orden SAT</a>
+                        }
+                        @if (item.Estado == EstadoExpediente.Entregado)
+                        {
+                            <a class="d-block" asp-action="Descargar" asp-route-id="@item.ExpedienteId">Descargar emisión simulada</a>
+                        }
+                    </td>
                 </tr>
             }
             </tbody>
@@ -48,6 +58,8 @@ else
         EstadoExpediente.PendientePago => "Pendiente de pago",
         EstadoExpediente.CerradaSinPago => "Cerrada sin pago",
         EstadoExpediente.EnRevision => "En revisión",
+        EstadoExpediente.ColaTrabajador => "En cola de atención",
+        EstadoExpediente.Preparacion => "Preparada para firma",
         _ => estado.ToString()
     };
 }

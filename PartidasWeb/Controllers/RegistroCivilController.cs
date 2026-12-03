@@ -134,7 +134,17 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
-    public IActionResult Descargar(Guid id) => NotFound();
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Descargar(Guid id, CancellationToken ct)
+    {
+        if (await account.GetUserAsync() is not { } user ||
+            HttpContext.RequestServices.GetService<CertificacionSimulada>() is not { } service ||
+            await service.DescargarAsync(user.Id, id, ct) is not { } documento)
+            return NotFound();
+        PortalAuditMiddleware.SetExpediente(HttpContext, id);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        return File(documento, "application/pdf", "emision-simulada.pdf");
+    }
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.CatalogoLectura)]

@@ -21,7 +21,8 @@ public sealed class PrivateRegistryFiles
             throw new InvalidOperationException("El almacenamiento registral debe estar fuera de wwwroot.");
     }
 
-    public async Task<(string Hash, long Bytes)> WriteAsync(Guid reference, Stream source, CancellationToken cancellationToken)
+    public async Task<(string Hash, long Bytes)> WriteAsync(Guid reference, Stream source, CancellationToken cancellationToken,
+        int? atencionLimit = null, bool durable = false)
     {
         VerifyDirectoryChain();
         Directory.CreateDirectory(root);
@@ -41,7 +42,7 @@ public sealed class PrivateRegistryFiles
             int read;
             while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
             {
-                if (target.Length + read > UploadLimit)
+                if (target.Length + read > (atencionLimit ?? UploadLimit))
                     throw new InvalidRegistryFileException();
                 await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
             }
@@ -51,7 +52,12 @@ public sealed class PrivateRegistryFiles
             await target.ReadExactlyAsync(tail, cancellationToken);
             if (!System.Text.Encoding.ASCII.GetString(tail).TrimEnd().EndsWith("%%EOF", StringComparison.Ordinal))
                 throw new InvalidRegistryFileException();
-            await target.FlushAsync(cancellationToken);
+            if (atencionLimit.HasValue)
+                await ValidateCrossReferenceAsync(target, tail, cancellationToken);
+            if (durable)
+                target.Flush(flushToDisk: true);
+            else
+                await target.FlushAsync(cancellationToken);
             target.Position = 0;
             return (Convert.ToHexString(await SHA256.HashDataAsync(target, cancellationToken)), target.Length);
         }
@@ -63,7 +69,27 @@ public sealed class PrivateRegistryFiles
         }
     }
 
-    public async Task<Stream> OpenVerifiedAsync(Guid reference, string hash, long bytes, CancellationToken cancellationToken)
+    private static async Task ValidateCrossReferenceAsync(Stream pdf, byte[] tail, CancellationToken ct)
+    {
+        var text = System.Text.Encoding.ASCII.GetString(tail);
+        var marker = text.LastIndexOf("startxref", StringComparison.Ordinal);
+        if (marker < 0)
+            throw new InvalidRegistryFileException();
+        var offset = text[(marker + "startxref".Length)..].TrimStart().Split((char[]?)null, 2)[0];
+        if (!long.TryParse(offset, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var position)
+            || position < 8 || position >= pdf.Length - 8)
+            throw new InvalidRegistryFileException();
+        pdf.Position = position;
+        var entry = new byte[(int)Math.Min(pdf.Length - position, 2048)];
+        await pdf.ReadExactlyAsync(entry, ct);
+        var header = System.Text.Encoding.ASCII.GetString(entry);
+        if (!System.Text.RegularExpressions.Regex.IsMatch(header, @"\A(?:xref\s|\d+\s+\d+\s+obj\s*<<[\s\S]*?/Type\s*/XRef\b)",
+                System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.NonBacktracking))
+            throw new InvalidRegistryFileException();
+    }
+
+    public async Task<Stream> OpenVerifiedAsync(Guid reference, string hash, long bytes, CancellationToken cancellationToken,
+        bool verifyPdfStructure = false)
     {
         VerifyDirectoryChain();
         var path = FilePath(reference);
@@ -74,6 +100,20 @@ public sealed class PrivateRegistryFiles
             if (stream.Length != bytes ||
                 !string.Equals(Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken)), hash, StringComparison.Ordinal))
                 throw new InvalidRegistryFileException();
+            if (verifyPdfStructure)
+            {
+                var header = new byte[5];
+                stream.Position = 0;
+                if (await stream.ReadAtLeastAsync(header, header.Length, false, cancellationToken) != header.Length ||
+                    !header.AsSpan().SequenceEqual("%PDF-"u8))
+                    throw new InvalidRegistryFileException();
+                var tail = new byte[(int)Math.Min(stream.Length, 1024)];
+                stream.Seek(-tail.Length, SeekOrigin.End);
+                await stream.ReadExactlyAsync(tail, cancellationToken);
+                if (!System.Text.Encoding.ASCII.GetString(tail).TrimEnd().EndsWith("%%EOF", StringComparison.Ordinal))
+                    throw new InvalidRegistryFileException();
+                await ValidateCrossReferenceAsync(stream, tail, cancellationToken);
+            }
             stream.Position = 0;
             return stream;
         }

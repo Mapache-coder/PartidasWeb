@@ -7,6 +7,10 @@
     var citizen = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Ciudadano)).Succeeded;
     var catalog = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.CatalogoLectura)).Succeeded;
     var reports = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Reportes)).Succeeded;
+    var cajaSat = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.CajaSatPago)).Succeeded;
+    var atencion = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.AtenderExpediente)).Succeeded;
+    var supervision = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ReasignarExpediente)).Succeeded;
+    var certificacion = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.FirmarEmisionSimulada)).Succeeded;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -52,13 +56,30 @@
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Reportes">Reportes</a></li>
                         }
+                        @if (cajaSat)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="PagosSat" asp-action="Caja">Caja SAT simulada</a></li>
+                        }
+                        @if (atencion)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Atencion" asp-action="Bandeja">Atención pagada</a></li>
+                        }
+                        @if (supervision)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Atencion" asp-action="Supervision">Supervisión</a></li>
+                        }
+                        @if (certificacion)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Certificacion" asp-action="Bandeja">Firma simulada</a></li>
+                        }
                     </ul>
                     <div class="d-flex align-items-center gap-2">
                         @if (!consultaPublica && User.Identity?.IsAuthenticated == true)
                         {
                             var role = User.IsInRole("Administrador") ? "Administrador" :
                                 User.IsInRole("Registrador") ? "Registrador" :
-                                User.IsInRole("OperadorMesaPartes") ? "Operador de Mesa de Partes" : "Ciudadano";
+                                User.IsInRole("OperadorMesaPartes") ? "Operador de Mesa de Partes" :
+                                User.IsInRole("CajeroSat") ? "Cajero SAT" : "Ciudadano";
                             <span class="navbar-text small">@role</span>
                             <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
                                 <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesión</button>

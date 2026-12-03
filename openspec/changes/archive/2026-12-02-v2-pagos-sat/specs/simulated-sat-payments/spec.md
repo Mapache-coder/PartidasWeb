@@ -8,7 +8,7 @@ Emitir órdenes simuladas imprimibles y acreditar pagos una sola vez en caja, co
 
 ### Requirement: Emitir y mostrar una orden SAT simulada
 
-M04 SHALL emitir o recuperar una orden por solicitud elegible con una copia, tarifa histórica de 13.40 PEN y referencia única representada mediante Code 128 válido. SHALL exigir sesión ciudadana completa y propiedad al mostrar, imprimir o consultar la orden (RF-04/32, RN-03/05/24).
+M04 SHALL emitir o recuperar una sola orden sin anular por solicitud elegible, con vigencia hasta el vencimiento original, una copia, 13.40 PEN y referencia única representada mediante Code 128 válido. SHALL exigir sesión ciudadana completa y propiedad para mostrar, imprimir o consultar la orden (RF-04/32, RN-03/05/24).
 
 #### Scenario: Orden válida e impresión
 
@@ -26,6 +26,17 @@ M04 SHALL emitir o recuperar una orden por solicitud elegible con una copia, tar
 - **WHEN** se repite la emisión o dos peticiones compiten por crear orden para el mismo expediente
 - **THEN** se conserva una sola orden asociada y los reintentos equivalentes recuperan el resultado original
 
+#### Scenario: Reemisión con la misma reserva
+
+- **WHEN** se solicita otra orden después de anular definitivamente la anterior con ausencia de pago y la reserva aún está vigente
+- **THEN** se emite una nueva referencia conservando el vencimiento original y el historial de la anterior
+- **AND** una reserva vencida, una orden pagada o una incertidumbre sin conciliar bloquean la reemisión
+
+#### Scenario: Anulación con evidencia suficiente
+
+- **WHEN** la caja autorizada solicita la anulación
+- **THEN** solo cambia el estado si el simulador acredita ausencia definitiva de cobro
+
 ### Requirement: Registrar pago simulado en caja autorizada
 
 M04 SHALL exigir sesión institucional y concesión de pago de Cajero SAT, antifalsificación en escrituras MVC y comprobación en servidor de orden, expediente, importe y moneda. SHALL persistir un solo pago confirmado por orden y expediente con referencia única y fecha UTC (RF-04/13/32, RN-24/25).
@@ -35,6 +46,11 @@ M04 SHALL exigir sesión institucional y concesión de pago de Cajero SAT, antif
 - **WHEN** el cajero con concesión presenta una orden elegible y M04 valida los datos y el resultado simulado
 - **THEN** M04 conserva el pago una sola vez y correlaciona el hecho verificado que recibe M03
 - **AND** M03 inicia una sola vez las 48 horas consecutivas desde el instante confirmado en UTC
+
+#### Scenario: Escanear o ingresar una referencia
+
+- **WHEN** el cajero autorizado escanea el Code 128 o introduce manualmente la misma referencia
+- **THEN** la caja obtiene la misma orden del servidor
 
 #### Scenario: Acceso directo o datos incompatibles
 
@@ -65,6 +81,14 @@ M04 SHALL conservar la referencia, intento y resultado incierto, consultar la mi
 
 - **WHEN** llega evidencia auténtica tardía, incluso después del cierre
 - **THEN** se conserva la evidencia correlacionada para conciliación excepcional sin reabrir el expediente ni habilitar atención automáticamente
+- **AND** cuando se acredita un cobro tardío queda registrada su evidencia para el futuro módulo de devoluciones
+
+#### Scenario: Evidencia auténtica para una orden histórica
+
+- **WHEN** caja con concesión presenta un comprobante protegido por el SAT simulado tras el vencimiento, anulación o cierre
+- **THEN** se contrastan origen, orden histórica, expediente, referencia, importe, moneda e instante UTC y se conserva la evidencia una sola vez
+- **AND** una repetición equivalente recupera el resultado, una referencia incompatible se rechaza y la orden actual, el estado, el cupo y el plazo permanecen intactos
+- **AND** no se registra otro cobro y la solicitud queda identificada para conciliación excepcional
 
 ### Requirement: Auditar la operación financiera simulada
 

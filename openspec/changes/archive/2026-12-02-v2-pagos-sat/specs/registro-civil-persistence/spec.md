@@ -4,7 +4,7 @@
 
 ### Requirement: Persistir pagos idempotentes
 
-El sistema SHALL conservar órdenes y estados de pago asociados al expediente y SHALL evitar efectos duplicados cuando se reutilice una clave de idempotencia. SHALL garantizar mediante restricciones SQL una orden y un pago confirmado por expediente, y conservar las referencias únicas, el importe histórico y la evidencia de los intentos (RF-04/32, RN-24/25/26).
+El sistema SHALL conservar órdenes y estados de pago asociados al expediente y SHALL evitar efectos duplicados al reutilizar una clave de idempotencia. SHALL garantizar por SQL una sola orden sin anular y un solo cobro por expediente, conservando las referencias únicas, el importe histórico y la evidencia de intentos y órdenes anuladas (RF-04/32, RN-24/25/26).
 
 #### Scenario: Reintentar creación de pago
 

@@ -290,6 +290,7 @@ public sealed class CuentaController(
         var roles = await userManager.GetRolesAsync(user);
         return roles.Contains(ApplicationRoles.OperadorMesaPartes, StringComparer.Ordinal)
             || roles.Contains(ApplicationRoles.Registrador, StringComparer.Ordinal)
-            || roles.Contains(ApplicationRoles.Administrador, StringComparer.Ordinal);
+            || roles.Contains(ApplicationRoles.Administrador, StringComparer.Ordinal)
+            || roles.Contains(ApplicationRoles.CajeroSat, StringComparer.Ordinal);
     }
 }

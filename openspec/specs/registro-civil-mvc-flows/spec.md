@@ -32,7 +32,7 @@ La aplicación SHALL presentar una navegación común en español, adaptable y a
 
 ### Requirement: Gestionar flujo ciudadano
 
-La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud SHALL respetar la separación del catálogo (RF-12, RN-16/19/34) y aplicar las guardas de citizen-requests (RF-03/33).
+La aplicación SHALL conservar los accesos ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud SHALL respetar la separación del catálogo (RF-12, RN-16/19/34) y aplicar las guardas de citizen-requests (RF-03/33). La orden SAT y la descarga privada exigen sesión completa y propiedad (RF-04/07/32).
 
 #### Scenario: Seleccionar perfil ciudadano
 
@@ -57,11 +57,21 @@ La aplicación SHALL conservar los puntos de entrada ciudadanos de autenticació
 #### Scenario: Descargar documento entregado
 
 - **WHEN** el ciudadano autorizado solicita una emisión propia disponible y el servicio de entrega está habilitado
-- **THEN** el acceso al documento se concede solo después de validar propiedad, disponibilidad e integridad según la capacidad de entrega aplicable
+- **THEN** el acceso al documento se concede solo después de validar propiedad, disponibilidad e integridad según la capacidad simulated-certification-delivery
+
+#### Scenario: Ver e imprimir orden SAT propia
+
+- **WHEN** el ciudadano con sesión completa consulta la orden de su expediente
+- **THEN** puede verla e imprimirla como simulación con la misma referencia
+
+#### Scenario: Acceder a la caja SAT simulada
+
+- **WHEN** un usuario accede a la caja o intenta confirmar un pago mediante una acción MVC directa
+- **THEN** el servidor comprueba sesión institucional, concesión explícita de Cajero SAT y antifalsificación en escrituras
 
 ### Requirement: Gestionar flujo del operador
 
-La aplicación SHALL limitar la bandeja, revisión, duplicidad, observación y decisiones del trabajador a sus recursos y etapas autorizadas (RF-12, RN-16). La revisión OCR corresponde a la capacidad diferida RF-16.
+La aplicación SHALL limitar la bandeja, revisión, duplicidad, observación y decisiones del trabajador a expedientes pagados con asignación vigente para ese trabajador y sus etapas autorizadas (RF-12, RN-16). La revisión OCR corresponde a la capacidad diferida RF-16.
 
 #### Scenario: Seleccionar perfil institucional
 
@@ -82,6 +92,11 @@ La aplicación SHALL limitar la bandeja, revisión, duplicidad, observación y d
 
 - **WHEN** el trabajador autorizado, asignado al expediente y en la etapa vigente, detecta una inconsistencia corregible
 - **THEN** puede registrar la observación mediante el flujo de subsanación habilitado, con plazo, cambio de estado y aviso según la capacidad aplicable
+
+#### Scenario: Recuperar PDF de un expediente asignado
+
+- **WHEN** el trabajador solicita un PDF privado mediante una acción MVC directa
+- **THEN** el servidor comprueba permiso, asignación vigente y versión vinculada al expediente antes de recuperar el archivo
 
 ### Requirement: Enforzar autorización y errores de interfaz
 
@@ -185,6 +200,11 @@ La consulta pública SHALL depender de un registro confiable de emisión y usar 
 - **WHEN** una búsqueda pública de existencia ya disponible presenta coincidencias permitidas
 - **THEN** solo devuelve los campos mínimos autorizados, sin reproducir titulares, DNI, PDF ni enlaces privados
 
+#### Scenario: QR de emisión simulada publicada
+
+- **WHEN** el QR identifica una emisión simulada durable registrada
+- **THEN** la respuesta pública muestra solo estado y modo de demostración sin datos personales, archivos ni afirmación de firma criptográfica
+
 ### Requirement: Consultar públicamente existencia de actas indexadas
 
 El portal SHALL consultar gratuitamente la existencia indexada por tipo, número y año completos. La respuesta pública SHALL limitarse a existencia visible y orientación, separada de la consulta de emisión. El límite inicial SHALL ser configurable con 30 consultas por minuto por IP como valor predeterminado (RF-02, RN-01/19/21, PER-01, CP-02).
@@ -203,3 +223,17 @@ El portal SHALL consultar gratuitamente la existencia indexada por tipo, número
 
 - **WHEN** los criterios son inválidos, incompletos o exceden los límites aplicables
 - **THEN** el servidor rechaza la consulta sin suministrar datos registrales privados ni un listado que facilite enumeración
+
+### Requirement: Gestionar bandeja del firmante autorizado
+
+La aplicación SHALL mostrar solo preparaciones pendientes asignadas a un firmante institucional con concesión explícita y SHALL proteger el comando de firma con las guardas de simulated-certification-delivery (PD-07, RF-06/12).
+
+#### Scenario: Bandeja y firma del firmante asignado
+
+- **WHEN** un firmante autorizado consulta su bandeja y pulsa «Firmar documento» en una preparación asignada distinta de la propia
+- **THEN** la aplicación valida acceso y antifalsificación y solicita la revalidación vigente de M05
+
+#### Scenario: Acceso directo sin guardas
+
+- **WHEN** una acción MVC se invoca sin concesión, sin asignación o desde la cuenta preparadora
+- **THEN** se deniega la vista o mutación sin revelar el documento privado

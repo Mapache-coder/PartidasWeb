@@ -1,0 +1,32 @@
+@model IReadOnlyList<FirmaPendiente>
+@{
+    ViewData["Title"] = "Firma simulada";
+}
+<h1>Firma simulada</h1>
+@if (TempData["CertificacionLista"] is string mensaje)
+{
+    <p class="alert alert-success" role="status">@mensaje</p>
+}
+<form asp-action="Actualizar" method="post" class="mb-3">
+    <button class="btn btn-outline-primary">Actualizar bandeja</button>
+</form>
+@if (Model.Count == 0)
+{
+    <p>No hay documentos pendientes asignados.</p>
+}
+@foreach (var item in Model)
+{
+    <article class="border rounded p-3 mb-2">
+        <strong>@item.Numero</strong>
+        <p>@(item.Estado == EstadoEmisionSimulada.Pendiente ? "Pendiente de aprobación" : "Publicación pendiente")</p>
+        <a class="btn btn-outline-secondary" asp-action="Original" asp-route-expedienteId="@item.ExpedienteId"
+           asp-route-revisionPreparacion="@item.RevisionPreparacion" asp-route-revisionOriginal="@item.RevisionOriginal">Revisar PDF privado</a>
+        <form class="d-inline" asp-action="Firmar" method="post">
+            <input type="hidden" name="ExpedienteId" value="@item.ExpedienteId" />
+            <input type="hidden" name="RevisionPreparacion" value="@item.RevisionPreparacion" />
+            <input type="hidden" name="RevisionOriginal" value="@item.RevisionOriginal" />
+            <input type="hidden" name="Clave" value="@Guid.NewGuid()" />
+            <button class="btn btn-primary">Firmar documento</button>
+        </form>
+    </article>
+}

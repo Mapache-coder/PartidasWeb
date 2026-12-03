@@ -23,6 +23,18 @@ builder.Services.AddDbContext<IdentityDbContext>(options =>
 
 builder.Services.AddScoped<MvcWorkflowServices>();
 builder.Services.AddScoped<SolicitudesCiudadanas>();
+builder.Services.AddScoped<PagosSatV2>();
+builder.Services.AddSingleton<RecibosSatSimulados>();
+builder.Services.AddHostedService<VencimientoSatV2>();
+var atencionDigital = builder.Configuration.GetSection(AtencionDigitalOptions.Section).Get<AtencionDigitalOptions>() ?? new();
+ArgumentOutOfRangeException.ThrowIfLessThan(atencionDigital.MaxPdfBytes, 5);
+ArgumentOutOfRangeException.ThrowIfGreaterThan(atencionDigital.MaxPdfBytes, 25 * 1024 * 1024);
+builder.Services.AddSingleton(atencionDigital);
+builder.Services.AddScoped<AtencionPagadaService>();
+builder.Services.AddHostedService<DespachoAtencionPagada>();
+builder.Services.AddSingleton(builder.Configuration.GetSection(CertificacionOptions.Section).Get<CertificacionOptions>() ?? new());
+builder.Services.AddSingleton<PdfEmisionSimulada>();
+builder.Services.AddScoped<CertificacionSimulada>();
 builder.Services.AddRegistryCatalog(builder.Configuration);
 builder.Services.AddV2Identity(builder.Configuration.GetSection(IdentityMailOptions.SectionName));
 

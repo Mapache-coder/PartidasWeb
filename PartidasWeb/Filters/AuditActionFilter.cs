@@ -65,7 +65,7 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
     public async Task InvokeAsync(HttpContext http)
     {
         var action = http.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
-        var auditedAction = action?.ControllerName is "Cuenta" or "RegistroCivil" or "MesaPartes";
+        var auditedAction = action?.ControllerName is "Cuenta" or "RegistroCivil" or "MesaPartes" or "PagosSat" or "Atencion" or "Certificacion";
         var sessionRejected = http.Items.TryGetValue(OutcomeKey, out var decision) &&
             decision is ValueTuple<ResultadoAuditoria, string> { Item2: "SESION_CIUDADANA_INACTIVA" or "SESION_CIUDADANA_REVOCADA" };
         if ((!auditedAction && !sessionRejected) ||
@@ -132,9 +132,11 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
         };
     }
 
-    private static string? GetAuditActor(ClaimsPrincipal principal)
+    private static string? GetAuditActor(ClaimsPrincipal principal) =>
+        PseudonimoActor(principal.Identity?.IsAuthenticated == true ? principal.FindFirstValue(ClaimTypes.NameIdentifier) : null);
+
+    internal static string? PseudonimoActor(string? id)
     {
-        var id = principal.Identity?.IsAuthenticated == true ? principal.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         if (string.IsNullOrEmpty(id))
             return null;
 

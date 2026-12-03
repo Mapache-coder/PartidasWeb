@@ -17,6 +17,11 @@ M03 SHALL aceptar solo hechos autorizados con revisión vigente. M04 SHALL acred
 - **THEN** solo se admite sobre una reserva vigente sin orden, sin pago incierto ni conciliación excepcional y, para la asociación, con revisión vigente comprobada bajo el mismo bloqueo SQL
 - **AND** un intento rechazado conserva orden, evidencia y cupo, y el reintento idéntico de la asociación devuelve su resultado original sin sustituir una orden pagada
 
+#### Scenario: Desvincular una orden definitivamente anulada
+
+- **WHEN** M04 acredita bajo la transacción compartida que la orden vinculada no fue pagada y se anula definitivamente con la reserva vigente
+- **THEN** M03 permite asociar una nueva orden sin modificar el vencimiento de la reserva y M04 conserva el historial de la anterior
+
 #### Scenario: Confirmación válida y repetición
 
 - **WHEN** M04 acredita una confirmación dentro del flujo ordinario de una reserva vigente para una orden asociada, con importe y moneda válidos y expediente en SOL-PENDIENTE-PAGO
@@ -34,3 +39,8 @@ M03 SHALL aceptar solo hechos autorizados con revisión vigente. M04 SHALL acred
 - **WHEN** el cierre de una reserva compite en SQL con una confirmación de pago
 - **THEN** se reevalúan el estado y la evidencia dentro de la transacción sin confirmar simultáneamente el pago ordinario y el cierre sin pago
 - **AND** el cierre ya confirmado deriva la confirmación posterior a conciliación excepcional y conserva su evidencia
+
+#### Scenario: Conservación de evidencia de orden histórica
+
+- **WHEN** M04 acredita bajo la transacción compartida un cobro tardío de una orden histórica
+- **THEN** M03 conserva el hecho por referencia y marca la conciliación excepcional sin sustituir la orden vigente ni cambiar estado, cupo o plazo

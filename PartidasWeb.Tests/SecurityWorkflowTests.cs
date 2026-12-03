@@ -254,6 +254,114 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
     }
 
     [Fact]
+    public async Task SimulatedSatOrdersAndCashierUseLivePermissionsAndServerAmounts()
+    {
+        using var owner = await portal.SignInAsync("80000004", LoginProfile.Ciudadano);
+        using var other = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
+        using var cashier = await portal.SignInAsync("caja-sat", LoginProfile.PersonalMunicipal);
+        using var noGrant = await portal.SignInAsync("caja-sin-concesion", LoginProfile.PersonalMunicipal);
+        using var administrator = await portal.SignInAsync("administrador", LoginProfile.PersonalMunicipal);
+        var page = await owner.GetStringAsync("/RegistroCivil/Solicitar");
+        using var request = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", new()
+        {
+            ["__RequestVerificationToken"] = Portal.Token(page), ["Confirmada"] = "true",
+            ["Clave"] = Guid.NewGuid().ToString(), ["ActaId"] = portal.Record.ToString()
+        });
+        Assert.Equal(HttpStatusCode.Redirect, request.StatusCode);
+        var id = request.Headers.Location!.OriginalString.Split('/').Last();
+        var orderRoute = "/PagosSat/Orden/" + id;
+        var issue = await owner.GetStringAsync(orderRoute);
+        var issueFields = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Portal.Token(issue), ["clave"] = Portal.Field(issue, "clave")
+        };
+        using var created = await Portal.PostAsync(owner, "/PagosSat/Emitir/" + id, issueFields);
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        var print = created.Headers.Location!.OriginalString;
+        var printable = await owner.GetStringAsync(print);
+        Assert.Contains("13.40", printable);
+        Assert.DoesNotContain("80000100", printable);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(print)).StatusCode);
+        var reference = print.Split('=').Last();
+        var codeRoute = "/PagosSat/Codigo?referencia=" + reference;
+        using var svg = await owner.GetAsync(codeRoute);
+        Assert.Equal("image/svg+xml", svg.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(codeRoute)).StatusCode);
+        using var retry = await Portal.PostAsync(owner, "/PagosSat/Emitir/" + id, issueFields);
+        Assert.Equal(print, retry.Headers.Location!.OriginalString);
+
+        var caja = "/PagosSat/Caja?referencia=" + reference;
+        Assert.Equal(HttpStatusCode.Redirect, (await noGrant.GetAsync(caja)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await administrator.GetAsync(caja)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await owner.GetAsync(caja)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await cashier.GetAsync(caja + "%0D%0A")).StatusCode);
+        var form = await cashier.GetStringAsync(caja);
+        var badReceipt = new Dictionary<string, string> { ["comprobante"] = "invalido" };
+        Assert.Equal(HttpStatusCode.BadRequest, (await Portal.PostAsync(cashier, "/PagosSat/RecibirEvidencia", badReceipt)).StatusCode);
+        badReceipt["__RequestVerificationToken"] = Portal.Token(form);
+        Assert.Equal(HttpStatusCode.Redirect, (await Portal.PostAsync(noGrant, "/PagosSat/RecibirEvidencia", badReceipt)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Portal.PostAsync(cashier, "/PagosSat/RecibirEvidencia", badReceipt)).StatusCode);
+        var fields = new Dictionary<string, string>
+        {
+            ["referencia"] = reference, ["expedienteId"] = id, ["importe"] = "13.40", ["moneda"] = "PEN",
+            ["clave"] = Portal.Field(form, "clave"), ["accion"] = "Cobrar"
+        };
+        using var noToken = await Portal.PostAsync(cashier, "/PagosSat/Registrar", fields);
+        Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+        fields["__RequestVerificationToken"] = Portal.Token(form);
+        fields["moneda"] = "USD";
+        using var invalid = await Portal.PostAsync(cashier, "/PagosSat/Registrar", fields);
+        Assert.Equal(HttpStatusCode.Conflict, invalid.StatusCode);
+        fields["moneda"] = "PEN";
+        using var paid = await Portal.PostAsync(cashier, "/PagosSat/Registrar", fields);
+        Assert.Equal(HttpStatusCode.Redirect, paid.StatusCode);
+        Assert.Contains("Pagada", await owner.GetStringAsync(print));
+        await portal.RevokeSatAsync();
+        portal.FailNextAuditFor("PagosSat.Registrar");
+        using var revoked = await Portal.PostAsync(cashier, "/PagosSat/Registrar", fields);
+        Assert.Equal(HttpStatusCode.Redirect, revoked.StatusCode);
+        await portal.WaitForDiagnosticAsync("Fallo de auditoría de PagosSat.Registrar");
+        var audits = await portal.AuditAsync();
+        Assert.Contains(audits, a => a.Operacion == "PagosSat.Registrar" && a.CodigoError == "PAGO_CONFIRMADO" &&
+            a.ExpedienteId == Guid.Parse(id) && a.CorrelationId != Guid.Empty);
+        Assert.Contains(audits, a => a.Operacion == "PagosSat.Registrar" && a.CodigoError == "TARIFA_NO_COINCIDE" &&
+            a.Resultado == ResultadoAuditoria.Rechazo);
+        Assert.Contains(audits, a => a.Operacion == "PagosSat.RecibirEvidencia" &&
+            a.CodigoError == "EVIDENCIA_INVALIDA" && a.Resultado == ResultadoAuditoria.Rechazo && a.ExpedienteId == null);
+        Assert.DoesNotContain(audits.Where(x => x.Operacion.StartsWith("PagosSat.", StringComparison.Ordinal)),
+            x => x.Recurso.Contains(reference, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task CertificationRoutesRequireCompleteSessionExplicitGrantAndAntiforgery()
+    {
+        using var incomplete = portal.Client();
+        using var challenge = await portal.StartLoginAsync(incomplete, "80000001", LoginProfile.Ciudadano);
+        Assert.Equal(HttpStatusCode.OK, challenge.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await incomplete.GetAsync($"/RegistroCivil/Descargar/{portal.Request}")).StatusCode);
+
+        using var citizen = await portal.SignInAsync("80000001", LoginProfile.Ciudadano);
+        using var registrar = await portal.SignInAsync("firmante", LoginProfile.PersonalMunicipal);
+        using var signer = await portal.SignInAsync("firmante-autorizado", LoginProfile.PersonalMunicipal);
+        const string inbox = "/Certificacion/Bandeja";
+        const string sign = "/Certificacion/Firmar";
+        Assert.Equal(HttpStatusCode.Redirect, (await citizen.GetAsync(inbox)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await registrar.GetAsync(inbox)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Portal.PostAsync(registrar, sign, new())).StatusCode);
+        var form = await signer.GetStringAsync(inbox);
+        var fields = new Dictionary<string, string>
+        {
+            ["ExpedienteId"] = portal.Request.ToString(), ["RevisionPreparacion"] = Guid.NewGuid().ToString(),
+            ["RevisionOriginal"] = Guid.NewGuid().ToString(), ["Clave"] = Guid.NewGuid().ToString()
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await Portal.PostAsync(signer, sign, fields)).StatusCode);
+        fields["__RequestVerificationToken"] = Portal.Token(form);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await Portal.PostAsync(signer, sign, fields)).StatusCode);
+        Assert.Contains(await portal.AuditAsync(), x => x.Operacion == "Certificacion.Firmar" &&
+            x.Resultado == ResultadoAuditoria.Error && x.CodigoError == "ALMACEN_NO_DISPONIBLE" && x.CorrelationId != Guid.Empty);
+    }
+
+    [Fact]
     public async Task PublicResponseIsNeutralAndAuditRecordsActualOutcomes()
     {
         using var visitor = portal.Client();
@@ -1121,6 +1229,13 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PortalAuthorizationResultHandler>();
             builder.Services.AddScoped<MvcWorkflowServices>();
             builder.Services.AddScoped<SolicitudesCiudadanas>();
+            builder.Services.AddSingleton(new AtencionDigitalOptions());
+            builder.Services.AddScoped<AtencionPagadaService>();
+            builder.Services.AddScoped<CertificacionSimulada>();
+            builder.Services.AddSingleton<PdfEmisionSimulada>();
+            builder.Services.AddSingleton(new CertificacionOptions());
+            builder.Services.AddScoped<PagosSatV2>();
+            builder.Services.AddSingleton<RecibosSatSimulados>();
             builder.Configuration["RegistryCatalog:PrivateRoot"] = RegistryFolder;
             builder.Services.AddRegistryCatalog(builder.Configuration);
             builder.Services.AddControllersWithViews(options =>
@@ -1148,7 +1263,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         {
             await using var scope = app.Services.CreateAsyncScope();
             var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            foreach (var role in new[] { ApplicationRoles.Ciudadano, ApplicationRoles.OperadorMesaPartes, ApplicationRoles.Registrador, ApplicationRoles.Administrador })
+            foreach (var role in new[] { ApplicationRoles.Ciudadano, ApplicationRoles.OperadorMesaPartes, ApplicationRoles.Registrador, ApplicationRoles.Administrador, ApplicationRoles.CajeroSat })
                 Assert.True((await roles.CreateAsync(new IdentityRole(role))).Succeeded);
 
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -1165,7 +1280,11 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                 claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoLectura));
             Assert.True((await users.AddClaimAsync(evaluator, new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoAptitud))).Succeeded);
             await CreateUserAsync(users, "firmante", ApplicationRoles.Registrador);
+            await CreateUserAsync(users, "firmante-autorizado", ApplicationRoles.Registrador,
+                claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.FirmarEmisionSimulada));
             await CreateUserAsync(users, "administrador", ApplicationRoles.Administrador);
+            await CreateUserAsync(users, "caja-sat", ApplicationRoles.CajeroSat, claim: new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CajaSatPago));
+            await CreateUserAsync(users, "caja-sin-concesion", ApplicationRoles.CajeroSat);
 
             var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
             db.Expedientes.AddRange(Expediente(Request, "ASIGNADO"), Expediente(Expired, "EXPIRADO"), Expediente(Unassigned, "SIN-VINCULO"),
@@ -1367,6 +1486,14 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = (await users.FindByNameAsync("mantenimiento"))!;
             Assert.True((await users.RemoveClaimAsync(user, new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoEscritura))).Succeeded);
+        }
+
+        internal async Task RevokeSatAsync()
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var cashier = (await users.FindByNameAsync("caja-sat"))!;
+            Assert.True((await users.RemoveClaimAsync(cashier, new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CajaSatPago))).Succeeded);
         }
 
         private static async Task<ApplicationUser> CreateUserAsync(UserManager<ApplicationUser> users,

@@ -18,13 +18,13 @@ public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFile
             .Select(x => new OriginalListItem(x.Id, x.Version, x.Estado, x.Apto, x.Vigente, x.Revision)).ToListAsync(cancellation);
 
     public async Task<OriginalResult> UploadAsync(Guid acta, Stream content, string origin, string actor,
-        CancellationToken cancellation)
+        CancellationToken cancellation, int? atencionLimit = null)
     {
         if (!await ExistsAsync(acta, cancellation))
             return OriginalResult.Missing;
         var reference = Guid.NewGuid();
         (string Hash, long Bytes) stored;
-        try { stored = await files.WriteAsync(reference, content, cancellation); }
+        try { stored = await files.WriteAsync(reference, content, cancellation, atencionLimit); }
         catch (InvalidRegistryFileException) { return OriginalResult.Invalid; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return OriginalResult.Unavailable; }
 
@@ -91,7 +91,8 @@ public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFile
             }
         }
 
-        await using var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync(cancellation) : null;
+        await using var transaction = db.Database.IsRelational() && db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellation) : null;
         try
         {
             if (!observe)

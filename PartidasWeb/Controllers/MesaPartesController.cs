@@ -21,10 +21,13 @@ public sealed class MesaPartesController(MvcWorkflowServices workflows, PortalAc
     [HttpGet]
     [AllowAnonymous]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public IActionResult Validar()
+    public async Task<IActionResult> Validar(string? codigo, CancellationToken ct)
     {
-        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Pendiente, "SIN_EMISION_VERIFICABLE");
-        return View();
+        var verificable = HttpContext.RequestServices.GetService<CertificacionSimulada>() is { } service &&
+            await service.VerificarPublicaAsync(codigo, ct);
+        PortalAuditMiddleware.SetOutcome(HttpContext, verificable ? ResultadoAuditoria.Exito : ResultadoAuditoria.Pendiente,
+            verificable ? "EMISION_SIMULADA_VERIFICABLE" : "SIN_EMISION_VERIFICABLE");
+        return View(verificable);
     }
 
     [HttpGet]

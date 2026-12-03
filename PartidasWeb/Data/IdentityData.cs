@@ -10,6 +10,7 @@ public static class ApplicationRoles
     public const string OperadorMesaPartes = "OperadorMesaPartes";
     public const string Registrador = "Registrador";
     public const string Administrador = "Administrador";
+    public const string CajeroSat = "CajeroSat";
 }
 
 public sealed class ApplicationUser : IdentityUser

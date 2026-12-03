@@ -1,0 +1,28 @@
+@model PartidasWeb.Controllers.BandejaAtencion
+@{ ViewData["Title"] = "Atención de expedientes"; }
+<h1>Atención de expedientes</h1>
+<p>Disponibilidad: @(Model.Disponible ? "Disponible" : "No disponible")</p>
+<form asp-action="Disponibilidad" method="post" class="mb-4">
+    <button class="btn btn-outline-primary" name="disponible" value="@(!Model.Disponible ? "true" : "false")">
+        @(Model.Disponible ? "Dejar de recibir expedientes" : "Recibir expedientes")
+    </button>
+</form>
+@if (Model.Tareas.Count == 0)
+{
+    <p>No hay expedientes asignados.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Expediente</th><th>Vencimiento (UTC)</th></tr></thead>
+        <tbody>
+        @foreach (var tarea in Model.Tareas)
+        {
+            <tr>
+                <td><a asp-action="Detalle" asp-route-id="@tarea.Id">@tarea.Numero</a></td>
+                <td>@tarea.Vence.UtcDateTime.ToString("g")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

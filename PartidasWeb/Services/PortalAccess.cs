@@ -16,6 +16,10 @@ public static class PortalPolicies
     public const string CatalogoEscritura = "CatalogoRegistralEscritura";
     public const string CatalogoAptitud = "CatalogoRegistralAptitud";
     public const string Reportes = "ReportesRegistroCivil";
+    public const string CajaSatPago = "CajaSatPago";
+    public const string AtenderExpediente = "AtenderExpediente";
+    public const string ReasignarExpediente = "ReasignarExpediente";
+    public const string FirmarEmisionSimulada = "FirmarEmisionSimulada";
     public const string TipoPermiso = "Permiso";
 
     public static IServiceCollection AddPortalAccess(this IServiceCollection services)
@@ -26,7 +30,8 @@ public static class PortalPolicies
         services.AddScoped<IAssignedExpedientes, UnavailableAssignments>();
         return services.AddAuthorization(options =>
         {
-            foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, Reportes })
+            foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, Reportes, CajaSatPago,
+                AtenderExpediente, ReasignarExpediente, FirmarEmisionSimulada })
                 options.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new PortalPermission(name)));
         });
     }
@@ -48,6 +53,22 @@ public static class PortalPolicies
                 return;
 
             var roles = await account.GetRolesAsync(user);
+            if (requirement.Name is AtenderExpediente or ReasignarExpediente or FirmarEmisionSimulada)
+            {
+                var role = requirement.Name switch { AtenderExpediente => Trabajador,
+                    ReasignarExpediente => Administrador, _ => Firmante };
+                if (roles.Contains(role, StringComparer.Ordinal) &&
+                    (await account.GetClaimsAsync(user)).Any(claim => claim.Type == TipoPermiso && claim.Value == requirement.Name))
+                    context.Succeed(requirement);
+                return;
+            }
+            if (requirement.Name == CajaSatPago)
+            {
+                if (roles.Contains(ApplicationRoles.CajeroSat, StringComparer.Ordinal) &&
+                    (await account.GetClaimsAsync(user)).Any(claim => claim.Type == TipoPermiso && claim.Value == CajaSatPago))
+                    context.Succeed(requirement);
+                return;
+            }
             if (requirement.Name == Reportes)
             {
                 if (roles.Contains(Trabajador, StringComparer.Ordinal) || roles.Contains(Administrador, StringComparer.Ordinal))

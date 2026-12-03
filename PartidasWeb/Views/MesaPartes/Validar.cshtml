@@ -1,3 +1,4 @@
+@model bool
 @{
     ViewData["Title"] = "Consultar emisión";
     ViewData["ConsultaPublica"] = true;
@@ -8,4 +9,12 @@
     <input id="codigo-verificacion" name="codigo" class="form-control mb-3" />
     <button class="btn btn-outline-primary" type="submit">Consultar</button>
 </form>
-<div class="alert alert-info" role="status">No hay una emisión verificable para esta consulta.</div>
+@if (Model)
+{
+    <div class="alert alert-info" role="status">Emisión publicada · Modo SIMULADO.</div>
+    <p>La consulta confirma el registro de la emisión. La integridad SHA-256 corresponde a los bytes almacenados y no acredita una firma criptográfica.</p>
+}
+else
+{
+    <div class="alert alert-info" role="status">No hay una emisión verificable para esta consulta.</div>
+}

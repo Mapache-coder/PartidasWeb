@@ -1,0 +1,59 @@
+@model PartidasWeb.Controllers.PaginaCajaSat
+@using System.Globalization
+@{
+    ViewData["Title"] = "Caja SAT simulada";
+}
+<h1>Caja SAT simulada</h1>
+@if (TempData["ResultadoEvidenciaSat"] is string resultadoEvidencia)
+{
+    <p role="status">@resultadoEvidencia</p>
+}
+<form asp-action="Caja" method="get" class="mb-4">
+    <label class="form-label" for="referencia">Escanea el código de barras o ingresa la referencia</label>
+    <div class="input-group">
+        <input class="form-control" id="referencia" name="referencia" inputmode="numeric" maxlength="24" autocomplete="off" required />
+        <button class="btn btn-primary" type="submit">Consultar orden</button>
+    </div>
+</form>
+<details class="mb-4">
+    <summary>Registrar evidencia tardía del simulador</summary>
+    <form asp-action="RecibirEvidencia" method="post" class="mt-2">
+        <label class="form-label" for="comprobante">Comprobante protegido del SAT simulado</label>
+        <textarea class="form-control mb-2" id="comprobante" name="comprobante" maxlength="4096" required></textarea>
+        <button class="btn btn-outline-primary" type="submit">Registrar evidencia</button>
+    </form>
+</details>
+@if (Model.Orden is { } orden)
+{
+    <dl>
+        <dt>Referencia</dt><dd>@orden.Referencia</dd>
+        <dt>Importe</dt><dd>S/ @orden.Importe.ToString("0.00", CultureInfo.InvariantCulture) @orden.Moneda</dd>
+        <dt>Estado</dt><dd>@orden.Estado</dd>
+        <dt>Vence (UTC)</dt><dd>@orden.VenceUtc.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+        @if (orden.Comprobante is { } comprobante)
+        {
+            <dt>Referencia de cobro</dt><dd>@comprobante</dd>
+        }
+    </dl>
+    @if (orden.Estado is EstadoOrdenSatV2.Pendiente or EstadoOrdenSatV2.Incierta)
+    {
+        <form asp-action="Registrar" method="post" class="d-flex gap-2 flex-wrap">
+            <input type="hidden" name="referencia" value="@orden.Referencia" />
+            <input type="hidden" name="expedienteId" value="@orden.ExpedienteId" />
+            <input type="hidden" name="importe" value="@orden.Importe.ToString("0.00", CultureInfo.InvariantCulture)" />
+            <input type="hidden" name="moneda" value="@orden.Moneda" />
+            <input type="hidden" name="clave" value="@Model.Clave" />
+            @if (orden.Estado == EstadoOrdenSatV2.Pendiente)
+            {
+                <button class="btn btn-primary" name="accion" value="Cobrar" type="submit">Confirmar pago simulado</button>
+                <button class="btn btn-outline-secondary" name="accion" value="Anular" type="submit">Anular sin cobro</button>
+                <button class="btn btn-outline-secondary" name="accion" value="SimularSinCobroIncierto" type="submit">Simular respuesta incierta sin cobro</button>
+                <button class="btn btn-outline-secondary" name="accion" value="SimularCobroIncierto" type="submit">Simular respuesta incierta con cobro</button>
+            }
+            else
+            {
+                <button class="btn btn-primary" name="accion" value="Conciliar" type="submit">Conciliar la misma orden</button>
+            }
+        </form>
+    }
+}

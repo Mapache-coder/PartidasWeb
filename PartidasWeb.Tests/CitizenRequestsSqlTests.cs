@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -11,7 +12,7 @@ using Xunit;
 
 namespace PartidasWeb.Tests;
 
-public sealed class CitizenRequestsSqlTests
+public sealed partial class CitizenRequestsSqlTests
 {
     private const string CatalogMigration = "20261202174517_RegistryCatalogV2";
     private const string RequestsMigration = "20261202182716_CitizenRequestsV2";
@@ -221,9 +222,17 @@ public sealed class CitizenRequestsSqlTests
                 Assert.Equal(payment.OcurridoUtc.AddHours(48), confirmed.PlazoHastaUtc);
                 Assert.Contains(id, await SlotsAsync(provider, owner));
                 var terminal = await FactAsync(provider, clock, id, order, last);
-                Assert.Equal(final, (await ApplyAsync(provider, terminal)).Estado);
-                Assert.Equal(final, (await ApplyAsync(provider, terminal)).Estado);
-                Assert.DoesNotContain(id, await SlotsAsync(provider, owner));
+                if (last == TipoHechoSolicitud.Publicacion)
+                {
+                    Assert.Equal("TRANSICION_NO_PERMITIDA", (await ApplyAsync(provider, terminal)).Codigo);
+                    Assert.Contains(id, await SlotsAsync(provider, owner));
+                }
+                else
+                {
+                    Assert.Equal(final, (await ApplyAsync(provider, terminal)).Estado);
+                    Assert.Equal(final, (await ApplyAsync(provider, terminal)).Estado);
+                    Assert.DoesNotContain(id, await SlotsAsync(provider, owner));
+                }
                 Assert.Null(await quoteService.CotizarAsync(id, correlacion, Ct));
                 Assert.Equal(confirmed.PlazoHastaUtc, (await ReadAsync(provider, id)).PlazoHastaUtc);
             }
@@ -276,7 +285,8 @@ public sealed class CitizenRequestsSqlTests
         return await Task.WhenAll(contenders);
     }
 
-    private static async Task WithDatabaseAsync(Func<ServiceProvider, TestClock, Guid[], Task> test)
+    private static async Task WithDatabaseAsync(Func<ServiceProvider, TestClock, Guid[], Task> test,
+        bool sat = false, bool atencion = false, bool certificacion = false)
     {
         const string server = @"(localdb)\MSSQLLocalDB";
         var name = $"PartidasWeb_SolicitudesTest_{Guid.NewGuid():N}";
@@ -292,15 +302,29 @@ public sealed class CitizenRequestsSqlTests
         await using var create = master.CreateCommand();
         create.CommandText = $"CREATE DATABASE [{name}]";
         await create.ExecuteNonQueryAsync();
+        var privateRoot = Path.Combine(Path.GetTempPath(), $"PartidasWeb-AtencionTest-{Guid.NewGuid():N}");
         try
         {
             connection.InitialCatalog = name;
             var clock = new TestClock();
             var services = new ServiceCollection().AddLogging().AddSingleton<TimeProvider>(clock)
                 .AddSingleton<PortalAuditWriter>().AddScoped<SolicitudesCiudadanas>()
+                .AddScoped<PagosSatV2>()
+                .AddSingleton<RecibosSatSimulados>()
+                .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
                 .AddDbContext<AuditoriaDbContext>(x => x.UseSqlServer(connection.ConnectionString))
                 .AddDbContext<IdentityDbContext>(x => x.UseSqlServer(connection.ConnectionString,
                     sql => sql.MigrationsHistoryTable("__IdentityMigrationsHistory", "dbo")));
+            if (atencion || certificacion)
+            {
+                var storage = new RegistryCatalogOptions { PrivateRoot = privateRoot };
+                var files = new PrivateRegistryFiles(new AtencionTestEnvironment(), storage);
+                services.AddSingleton(storage).AddSingleton(files).AddSingleton(new AtencionDigitalOptions { MaxPdfBytes = 1024 })
+                    .AddScoped<RegistryOriginals>().AddScoped<AtencionPagadaService>();
+            }
+            if (certificacion)
+                services.AddSingleton(new CertificacionOptions { UrlPublicaBase = "https://cert.example.test/demo/" })
+                    .AddSingleton<PdfEmisionSimulada>().AddScoped<CertificacionSimulada>();
             await using var provider = services.BuildServiceProvider();
             var ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
             await using (var scope = provider.CreateAsyncScope())
@@ -330,6 +354,41 @@ public sealed class CitizenRequestsSqlTests
                 Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
                 Assert.Equal("80000001", (await db.Expedientes.AsNoTracking().SingleAsync()).CiudadanoId);
                 Assert.Empty(await db.SolicitudesCiudadanas.ToListAsync());
+                if (sat || atencion || certificacion)
+                {
+                    var legacyPayment = new PagoSat
+                    {
+                        ExpedienteId = legacy, IdempotencyKey = "LEGADO", OrdenSatRef = "ORDEN-LEGADA",
+                        Importe = 13.40m, Estado = EstadoPagoSat.Confirmada
+                    };
+                    db.PagosSat.Add(legacyPayment);
+                    await db.SaveChangesAsync();
+                    const string satMigration = "20261202222835_SimulatedSatPaymentsV2";
+                    await migrator.MigrateAsync(satMigration);
+                    Assert.Equal(history.Append(RequestsMigration).Append(satMigration), await db.Database.GetAppliedMigrationsAsync());
+                    Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                    Assert.Equal(5, await db.ActasRegistrales.CountAsync());
+                    Assert.Equal("80000001", (await db.Expedientes.AsNoTracking().SingleAsync()).CiudadanoId);
+                    var preserved = await db.PagosSat.AsNoTracking().SingleAsync(x => x.PagoSatId == legacyPayment.PagoSatId);
+                    Assert.Equal(("ORDEN-LEGADA", EstadoPagoSat.Confirmada), (preserved.OrdenSatRef, preserved.Estado));
+                    if (atencion || certificacion)
+                    {
+                        const string migration = "20261203005228_PaidRequestProcessingV2";
+                        await migrator.MigrateAsync(migration);
+                        Assert.Equal(history.Append(RequestsMigration).Append(satMigration).Append(migration),
+                            await db.Database.GetAppliedMigrationsAsync());
+                        Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                        Assert.Equal(5, await db.ActasRegistrales.CountAsync());
+                        if (certificacion)
+                        {
+                            var cert = db.Database.GetMigrations().Single(x => x.EndsWith("_SimulatedCertificationDeliveryV2", StringComparison.Ordinal));
+                            await migrator.MigrateAsync(cert);
+                            Assert.Equal(history.Append(RequestsMigration).Append(satMigration).Append(migration).Append(cert),
+                                await db.Database.GetAppliedMigrationsAsync());
+                            Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                        }
+                    }
+                }
             }
             await test(provider, clock, ids);
         }
@@ -338,6 +397,12 @@ public sealed class CitizenRequestsSqlTests
             await using var drop = master.CreateCommand();
             drop.CommandText = $"DROP DATABASE [{name}]";
             await drop.ExecuteNonQueryAsync();
+            if (Directory.Exists(privateRoot))
+            {
+                foreach (var file in Directory.EnumerateFiles(privateRoot))
+                    File.Delete(file);
+                Directory.Delete(privateRoot);
+            }
         }
     }
 
