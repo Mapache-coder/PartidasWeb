@@ -1,0 +1,44 @@
+@model BusquedaRegistral
+@{
+    ViewData["Title"] = "Búsqueda autenticada de actas";
+}
+<h1>Búsqueda autenticada de actas</h1>
+<form method="post" asp-action="BuscarAutenticada" class="card card-body mb-3">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <label asp-for="Tipo">Tipo de partida</label>
+    <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select mb-2"><option value="">Selecciona</option></select>
+    <fieldset class="row mb-2">
+        <legend class="h5">Por DNI y año del hecho</legend>
+        <div class="col-sm-6"><label asp-for="Dni">DNI</label><input asp-for="Dni" inputmode="numeric" maxlength="8" autocomplete="off" class="form-control" /></div>
+        <div class="col-sm-6"><label asp-for="AnioHecho">Año del hecho</label><input asp-for="AnioHecho" class="form-control" /></div>
+    </fieldset>
+    <fieldset class="row mb-3">
+        <legend class="h5">O por número y año registral</legend>
+        <div class="col-sm-6"><label asp-for="Numero">Número de acta</label><input asp-for="Numero" maxlength="40" class="form-control" /></div>
+        <div class="col-sm-6"><label asp-for="AnioRegistral">Año registral</label><input asp-for="AnioRegistral" class="form-control" /></div>
+    </fieldset>
+    <button class="btn btn-primary align-self-start">Buscar actas</button>
+</form>
+@if (Model.Resultados is { } resultados)
+{
+    if (resultados.Count == 0)
+    {
+        <p>No hay coincidencias disponibles para solicitar.</p>
+    }
+    else
+    {
+        <ul class="list-group">
+        @foreach (var acta in resultados)
+        {
+            <li class="list-group-item">
+                <strong>@acta.Numero / @acta.AnioRegistral</strong>
+                <div>@acta.Principal @if (acta.Segundo is { } segundo) { <span>y @segundo</span> }</div>
+                <form method="post" asp-action="SeleccionarActa">
+                    <input type="hidden" name="id" value="@acta.Id" />
+                    <button class="btn btn-outline-primary btn-sm mt-1">Seleccionar acta</button>
+                </form>
+            </li>
+        }
+        </ul>
+    }
+}

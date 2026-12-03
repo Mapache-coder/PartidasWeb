@@ -11,16 +11,27 @@
 {
     <p>No hay expedientes asignados.</p>
 }
+@if (Model.Preparadas.Count > 0)
+{
+    <h2 class="h5">Expedientes preparados para firma</h2>
+    <ul>
+    @foreach (var tarea in Model.Preparadas)
+    {
+        <li><a asp-action="Detalle" asp-route-id="@tarea.Id">@tarea.Numero</a></li>
+    }
+    </ul>
+}
 else
 {
     <table class="table">
-        <thead><tr><th>Expediente</th><th>Vencimiento (UTC)</th></tr></thead>
+        <thead><tr><th>Expediente</th><th>Estado</th><th>Vencimiento (Perú)</th></tr></thead>
         <tbody>
         @foreach (var tarea in Model.Tareas)
         {
             <tr>
                 <td><a asp-action="Detalle" asp-route-id="@tarea.Id">@tarea.Numero</a></td>
-                <td>@tarea.Vence.UtcDateTime.ToString("g")</td>
+                <td>@tarea.EstadoTramite</td>
+                <td>@PartidasWeb.Services.HorarioPeruano.Local(tarea.Vence).ToString("g")</td>
             </tr>
         }
         </tbody>

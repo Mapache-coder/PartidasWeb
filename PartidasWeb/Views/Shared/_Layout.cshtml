@@ -6,7 +6,6 @@
     var worker = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Trabajador)).Succeeded;
     var citizen = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Ciudadano)).Succeeded;
     var catalog = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.CatalogoLectura)).Succeeded;
-    var reports = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.Reportes)).Succeeded;
     var cajaSat = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.CajaSatPago)).Succeeded;
     var atencion = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.AtenderExpediente)).Succeeded;
     var supervision = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ReasignarExpediente)).Succeeded;
@@ -59,9 +58,9 @@
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Index">Catálogo registral</a></li>
                         }
-                        @if (reports)
+                        @if (worker)
                         {
-                            <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Reportes">Reportes</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="ReportesAsignados">Reportes asignados</a></li>
                         }
                         @if (cajaSat)
                         {

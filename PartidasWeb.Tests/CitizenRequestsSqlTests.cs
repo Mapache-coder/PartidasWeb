@@ -312,7 +312,7 @@ public sealed partial class CitizenRequestsSqlTests
                     sql => sql.MigrationsHistoryTable("__IdentityMigrationsHistory", "dbo")));
             if (atencion || certificacion)
             {
-                var storage = new RegistryCatalogOptions { PrivateRoot = privateRoot };
+                var storage = new RegistryCatalogOptions { PrivateRoot = privateRoot, FictionalCitizenSearch = administracion };
                 var files = new PrivateRegistryFiles(new AtencionTestEnvironment(), storage);
                 services.AddSingleton(storage).AddSingleton(files).AddSingleton(new AtencionDigitalOptions { MaxPdfBytes = 1024 })
                     .AddScoped<RegistryOriginals>().AddScoped<AtencionPagadaService>();
@@ -338,6 +338,7 @@ public sealed partial class CitizenRequestsSqlTests
                 services.AddV2Identity(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
                 services.AddSingleton<TimeProvider>(clock).AddScoped<PersonalMunicipal>().AddScoped<ConsultasAdministrativas>();
                 services.AddPortalAccess();
+                services.AddScoped<MvcWorkflowServices>().AddScoped<CatalogoRegistral>().AddScoped<ImportacionCatalogo>();
             }
             await using var provider = services.BuildServiceProvider();
             var ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
@@ -362,6 +363,10 @@ public sealed partial class CitizenRequestsSqlTests
                         VALUES ({id}, {tipo}, {index.ToString()}, 2026, 'Titular ficticio', {index != 4}, SYSUTCDATETIME())
                         """);
                 }
+                if (administracion)
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE dbo.ActasRegistrales SET TitularSecundario = 'Dato secundario heredado' WHERE ActaRegistralId = {ids[3]}
+                        """);
                 var history = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
                 await migrator.MigrateAsync(RequestsMigration);
                 Assert.Equal(history.Append(RequestsMigration), await db.Database.GetAppliedMigrationsAsync());
@@ -430,6 +435,8 @@ public sealed partial class CitizenRequestsSqlTests
                         }
                     }
                 }
+                await migrator.MigrateAsync();
+                Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
             }
             await test(provider, clock, ids);
         }

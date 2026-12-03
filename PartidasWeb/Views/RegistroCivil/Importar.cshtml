@@ -1,0 +1,44 @@
+@model PartidasWeb.Services.ResultadoImportacionCatalogo
+@{
+    ViewData["Title"] = "Importar catálogo";
+}
+<h1>Importar catálogo</h1>
+<p><a asp-action="Plantilla" asp-route-formato="xlsx">Descargar Excel</a> · <a asp-action="Plantilla" asp-route-formato="csv">Descargar CSV</a></p>
+<p>Usa la primera fila para las columnas de la plantilla. El CSV utiliza UTF-8 y comas. El libro Excel usa una sola hoja. Conserva número de acta y DNI como texto.</p>
+<dl>
+    <dt>Tipo, Numero, AnioRegistral</dt>
+    <dd>Nacimiento, Matrimonio o Defuncion, número de acta y año de inscripción.</dd>
+    <dt>AnioHecho</dt>
+    <dd>Año en que ocurrió el hecho. Deja vacío si se desconoce.</dd>
+    <dt>TitularPrincipal, DniPrincipal, TitularSecundario, DniSecundario</dt>
+    <dd>Nombres históricos y DNI opcionales de ocho dígitos. Completa ambos nombres para matrimonio.</dd>
+    <dt>Visible</dt>
+    <dd>Indica sí o no. Los PDF se cargan y revisan desde los originales del acta.</dd>
+</dl>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form asp-action="Importar" method="post" enctype="multipart/form-data" class="card card-body mb-3">
+    <label for="archivo">Archivo .xlsx o .csv</label>
+    <input id="archivo" name="archivo" type="file" accept=".xlsx,.csv" required class="form-control mb-2" />
+    <button class="btn btn-outline-primary align-self-start">Validar archivo</button>
+</form>
+@if (Model is { } reporte)
+{
+    <table class="table">
+        <thead><tr><th>Fila</th><th>Estado</th><th>Detalle</th></tr></thead>
+        <tbody>
+        @foreach (var fila in reporte.Filas)
+        {
+            <tr><td>@fila.Fila</td><td>@fila.Estado</td><td>@fila.Detalle</td></tr>
+        }
+        </tbody>
+    </table>
+    if (reporte.Confirmacion is { } confirmacion)
+    {
+        <form asp-action="Importar" method="post" enctype="multipart/form-data">
+            <input name="confirmacion" type="hidden" value="@confirmacion" />
+            <label for="lote-validado">Adjunta el mismo archivo validado</label>
+            <input id="lote-validado" name="archivo" type="file" accept=".xlsx,.csv" required class="form-control mb-2" />
+            <button class="btn btn-primary">Confirmar importación</button>
+        </form>
+    }
+}

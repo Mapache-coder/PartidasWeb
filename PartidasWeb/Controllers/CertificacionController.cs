@@ -32,8 +32,11 @@ public sealed class CertificacionController(CertificacionSimulada service, Porta
         if (stream is null)
             return NotFound();
         PortalAuditMiddleware.SetExpediente(HttpContext, expedienteId);
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "VISTA_PREVIA_PRIVADA");
         Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return File(stream, "application/pdf", "preparacion-registral.pdf");
+        Response.Headers["Content-Security-Policy"] = "frame-ancestors 'same-origin'";
+        Response.Headers.ContentDisposition = "inline; filename=preparacion-registral.pdf";
+        return File(stream, "application/pdf");
     }
 
     [HttpPost]

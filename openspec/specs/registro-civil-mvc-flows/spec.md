@@ -30,6 +30,24 @@ La aplicación SHALL presentar una navegación común en español, adaptable y a
 - **WHEN** la ventana tiene ancho reducido
 - **THEN** la navegación se agrupa en un menú accesible sin ocultar los accesos de autenticación
 
+#### Scenario: Acceso administrativo desde navegación o ruta directa
+
+- **WHEN** se abre un panel, informe, consulta de personal, supervisión, finanzas, comunicaciones o bitácora administrativa
+- **THEN** cada acción verifica sesión institucional y su capacidad explícita, tanto para navegación como para acceso directo
+- **AND** las consultas de trabajador conservan el ámbito autorizado y el panel no concede facultades de preparación, firma, cobro o ejecución de devolución
+
+#### Scenario: Revocación del acceso a reportes administrativos
+
+- **WHEN** se abre directamente `/MesaPartes/Reportes` o el panel tras revocar `ConsultarPanelAdministrativo` o deshabilitar la cuenta
+- **THEN** ambas rutas deniegan el acceso y la navegación oculta el enlace administrativo
+- **AND** cualquier reporte de trabajador queda en su ruta de asignaciones vigentes y solo agrega expedientes asignados
+
+#### Scenario: Ciclo de vida municipal desde administración
+
+- **WHEN** se crean, editan, deshabilitan o reactivan cuentas municipales o se solicitan enlaces de acceso
+- **THEN** el servidor exige capacidad vigente, motivo y antifalsificación y los cambios de rol o permiso se comprueban en la siguiente operación protegida
+- **AND** la activación y recuperación requieren un enlace de un solo uso y el portal público no puede crear cuentas municipales
+
 ### Requirement: Gestionar flujo ciudadano
 
 La aplicación SHALL conservar los accesos ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud SHALL respetar la separación del catálogo (RF-12, RN-16/19/34) y aplicar las guardas de citizen-requests (RF-03/33). La orden SAT y la descarga privada exigen sesión completa y propiedad (RF-04/07/32).
@@ -229,6 +247,11 @@ El portal SHALL consultar gratuitamente la existencia indexada por tipo, número
 - **WHEN** los criterios son inválidos, incompletos o exceden los límites aplicables
 - **THEN** el servidor rechaza la consulta sin suministrar datos registrales privados ni un listado que facilite enumeración
 
+#### Scenario: Búsqueda autenticada aislada de la pública
+
+- **WHEN** se intenta usar DNI o acceder a datos de titulares por la consulta pública, aun con una sesión iniciada
+- **THEN** la consulta pública devuelve solo su respuesta mínima para criterios válidos y rechaza criterios ajenos sin exponer información adicional
+
 ### Requirement: Gestionar bandeja del firmante autorizado
 
 La aplicación SHALL mostrar solo preparaciones pendientes asignadas a un firmante institucional con concesión explícita y SHALL proteger el comando de firma con las guardas de simulated-certification-delivery (PD-07, RF-06/12).
@@ -242,3 +265,23 @@ La aplicación SHALL mostrar solo preparaciones pendientes asignadas a un firman
 
 - **WHEN** una acción MVC se invoca sin concesión, sin asignación o desde la cuenta preparadora
 - **THEN** se deniega la vista o mutación sin revelar el documento privado
+
+### Requirement: Consultar catálogos con sesión ciudadana completa
+
+El flujo autenticado SHALL admitir búsqueda por tipo, DNI y año del hecho o por tipo, número y año registral. SHALL comprobar autorización conforme a la política ficticia antes de mostrar titulares, limitar la búsqueda por DNI a 10 consultas por minuto y 100 por hora por cuenta como valores configurables y proteger contra abuso por origen (RF-02/12/13/33).
+
+#### Scenario: Buscar por cualquiera de los contrayentes
+
+- **WHEN** un ciudadano autorizado busca un DNI válido y el año del hecho
+- **THEN** puede encontrar coincidencias por cualquiera de los contrayentes y distinguir múltiples actas mediante sus datos autorizados
+
+#### Scenario: Localizar un acta sin DNI por su clave
+
+- **WHEN** un ciudadano autorizado consulta por tipo, número y año registral
+- **THEN** se comprueba la clave normalizada y se proyectan solamente los datos permitidos, incluso para un acta histórica sin DNI
+
+#### Scenario: Sesión insuficiente, autorización revocada o límite superado
+
+- **WHEN** la sesión está incompleta, el acceso al titular está denegado o la consulta excede su límite
+- **THEN** el servidor restringe la respuesta sin revelar nombres, DNI, referencias privadas ni resultados utilizables para enumeración
+- **AND** la bitácora conserva actor, correlación y resultado sin guardar los criterios sensibles

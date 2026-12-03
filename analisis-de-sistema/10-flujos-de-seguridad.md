@@ -131,10 +131,10 @@ flowchart TD
 | Recuperación | Enlace de 30 minutos | Uso único, invalidación tras cambio. |
 | Confirmación de correo | 24 horas | Propuesta nueva; reenvío limitado y validación del correo actual. |
 | Contraseña | Mínimo 12 caracteres | Permitir frases largas y gestores de contraseñas; definir límite y política de contraseñas comprometidas. |
-| Sesión | 30 minutos de inactividad para personal, 60 para ciudadano | Propuesta nueva; definir duración absoluta y revocación. |
+| Sesión | 30 minutos de inactividad para personal, 60 para ciudadano | Límites aprobados. Las consultas automáticas no renuevan la sesión. |
 | Proveedor | Mailpit local; correo autorizado en Azure | Evaluar ACS Email o SMTP autorizado; no exponer bandeja de captura en internet. |
 
-OTP, recuperación, contraseña mínima y perfiles de correo están aprobados. Las 24 horas de confirmación, inactividad, límites acumulados y factor institucional adicional siguen pendientes. Verificar Identity antes de afirmar cumplimiento.
+OTP, recuperación, contraseña mínima, perfiles de correo, confirmación de 24 horas y límites de inactividad están aprobados. Los límites acumulados adicionales y un factor institucional adicional se evalúan por separado.
 
 ## 8. Protección transversal y ciclo de cuenta
 

@@ -8,7 +8,8 @@ namespace PartidasWeb.Services;
 public enum OriginalResult { Success, Missing, Invalid, Conflict, Unavailable }
 public enum OriginalDecision { VerificarApto, VerificarNoApto, Observar }
 
-public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFiles files, TimeProvider clock)
+public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFiles files, TimeProvider clock,
+    SolicitudesCiudadanas? solicitudes = null)
 {
     public Task<bool> ExistsAsync(Guid acta, CancellationToken cancellation) =>
         db.ActasRegistrales.AnyAsync(x => x.ActaRegistralId == acta, cancellation);
@@ -68,6 +69,8 @@ public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFile
     {
         if (!Enum.IsDefined(decision) || decision != OriginalDecision.VerificarApto && string.IsNullOrWhiteSpace(reason))
             return OriginalResult.Invalid;
+        await using var despacho = db.Database.CurrentTransaction is null && solicitudes is not null
+            ? await solicitudes.LockAsync(AtencionPagadaService.DispatchLock, cancellation) : null;
         var row = await db.OriginalesDigitales.SingleOrDefaultAsync(
             x => x.ActaRegistralId == acta && x.Id == id, cancellation);
         if (row is null)
@@ -77,6 +80,11 @@ public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFile
         if (row.Revision != expected || (observe
             ? row.Estado is not (EstadoOriginal.Cargado or EstadoOriginal.Verificado)
             : row.Estado != EstadoOriginal.Cargado))
+            return OriginalResult.Conflict;
+
+        if (!observe && await db.EmisionesSimuladas.AnyAsync(x => x.Atencion.Solicitud.ActaRegistralId == acta &&
+            x.OriginalId != id && (x.Estado == EstadoEmisionSimulada.Reservada || x.Estado == EstadoEmisionSimulada.ArchivoVerificado),
+            cancellation))
             return OriginalResult.Conflict;
 
         if (!observe)
@@ -119,6 +127,8 @@ public sealed class RegistryOriginals(AuditoriaDbContext db, PrivateRegistryFile
             await db.SaveChangesAsync(cancellation);
             if (transaction is not null)
                 await transaction.CommitAsync(cancellation);
+            if (despacho is not null)
+                await despacho.CommitAsync(cancellation);
             return OriginalResult.Success;
         }
         catch (Exception error) when (IsConflict(error))

@@ -30,7 +30,8 @@ internal sealed class VencimientoSatV2(IServiceScopeFactory scopes, TimeProvider
         var db = read.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
         var now = clock.GetUtcNow();
         var ordenes = await db.OrdenesSatV2.AsNoTracking()
-            .Where(x => x.Estado == EstadoOrdenSatV2.Pendiente && x.VenceUtc <= now && !x.Solicitud.PagoIncierto &&
+            .Where(x => x.Estado == EstadoOrdenSatV2.Pendiente && (x.VenceUtc <= now ||
+                db.ActasRegistrales.Any(a => a.ActaRegistralId == x.Solicitud.ActaRegistralId && a.Suspendida)) && !x.Solicitud.PagoIncierto &&
                 !x.Solicitud.ConciliacionExcepcional && x.Solicitud.OrdenId == x.Id && x.Solicitud.Cupo != null)
             .OrderBy(x => x.VenceUtc).ThenBy(x => x.Id)
             .Select(x => new { x.Referencia, x.ExpedienteId, x.Importe, x.Moneda }).Take(50).ToListAsync(ct);
@@ -46,7 +47,8 @@ internal sealed class VencimientoSatV2(IServiceScopeFactory scopes, TimeProvider
 
         var sinOrden = await db.SolicitudesCiudadanas.AsNoTracking()
             .Where(x => x.OrdenId == null && x.Cupo != null && !x.PagoIncierto && !x.ConciliacionExcepcional &&
-                x.ReservaHastaUtc <= now && x.Expediente.Estado == EstadoExpediente.PendientePago &&
+                (x.ReservaHastaUtc <= now || db.ActasRegistrales.Any(a => a.ActaRegistralId == x.ActaRegistralId && a.Suspendida)) &&
+                x.Expediente.Estado == EstadoExpediente.PendientePago &&
                 !db.PagosSat.Any(p => p.ExpedienteId == x.ExpedienteId) &&
                 !db.OrdenesSatV2.Any(o => o.ExpedienteId == x.ExpedienteId && (o.Vigente || o.Cobro != null)))
             .OrderBy(x => x.ReservaHastaUtc).ThenBy(x => x.ExpedienteId)

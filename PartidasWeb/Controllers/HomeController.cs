@@ -22,7 +22,7 @@ namespace PartidasWeb.Controllers
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
             var isWorker = (await _authorization.AuthorizeAsync(User, PortalPolicies.Trabajador)).Succeeded;
-            var canReadReports = (await _authorization.AuthorizeAsync(User, PortalPolicies.Administrador)).Succeeded;
+            var canReadReports = (await _authorization.AuthorizeAsync(User, PortalPolicies.ConsultarPanelAdministrativo)).Succeeded;
             return View(await _workflows.GetDashboardAsync(isWorker, canReadReports, cancellationToken));
         }
 

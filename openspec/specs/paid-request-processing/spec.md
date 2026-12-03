@@ -53,6 +53,12 @@ El despacho SHALL priorizar por proximidad al vencimiento y elegir a un trabajad
 - **WHEN** un administrador con permiso explícito propone un trabajador elegible e indica motivo y revisión vigente
 - **THEN** la reasignación se confirma una sola vez y conserva en auditoría el actor, el motivo y el resultado
 
+#### Scenario: Avisar al administrador cuando no hay personal elegible
+
+- **WHEN** el despacho detecta un expediente pagado en atención manual sin trabajador elegible
+- **THEN** mantiene la cola persistente y registra un aviso institucional idempotente para el administrador supervisor autorizado mediante M06
+- **AND** la recuperación o asignación posterior conserva el plazo y la prioridad originales
+
 ### Requirement: Proteger documentos y preparar versiones trazables
 
 La aplicación SHALL limitar la recuperación, carga y revisión de PDF privados al operador autorizado con asignación vigente. SHALL preservar originales y versiones y vincular el documento preparado a una versión exacta, hash y referencia recuperable para la futura firma (RF-12/20/22, RN-20/22).
@@ -108,3 +114,16 @@ M03 SHALL preservar la fecha límite de 48 horas consecutivas y los hitos de 24 
 - **WHEN** M06 consulta un hito de una solicitud pagada para generar una alerta o escalamiento
 - **THEN** usa la confirmación y el plazo originales de M03, revalida que el expediente siga abierto y deduplica el aviso según `workflow-notifications`
 - **AND** ninguna comunicación altera el plazo ni cancela la atención
+
+#### Scenario: Registrar y resolver una subsanación interna
+
+- **WHEN** el responsable asignado con permiso vigente registra o resuelve una observación interna sobre un trámite pagado
+- **THEN** el servidor exige motivo y revisión vigente, conserva historial, documentos y auditoría y permite continuar solo con la preparación elegible
+- **AND** los intentos ajenos, obsoletos o concurrentes no sobrescriben cambios confirmados ni reinician plazo, cupo o hitos de notificación
+
+#### Scenario: Sustituir un PDF previamente preparado
+
+- **WHEN** una subsanación afecta el PDF preparado para firma
+- **THEN** bajo el bloqueo compartido se comprueba la publicación durable y se resuelve cualquier intento pendiente antes de sustituir la versión
+- **AND** los intentos sin publicación se invalidan conservando su evidencia y el nuevo PDF requiere una revisión de aptitud de la versión vigente y una aprobación de un firmante distinto del preparador
+- **AND** una versión observada, sustituida o sin revisión de aptitud no es certificable y los documentos ya publicados se conservan intactos

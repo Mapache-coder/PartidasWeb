@@ -25,5 +25,8 @@ La aplicación ya registra expedientes, asignaciones, pagos, devoluciones, aviso
 
 ## Impact
 
+- Revalidar el permiso de reportes administrativos en cada acceso. Mantener el informe de trabajador limitado a sus asignaciones.
+- Recuperar firmas pendientes cuando su firmante pierda habilitación o permiso. Reutilizar despacho, avisos institucionales y recuperación de publicación sin modificar emisiones entregadas.
+
 - M08 consulta a los módulos propietarios. Reutilizar Identity y las políticas vigentes, `MesaPartes/Reportes`, `Atencion/Supervision`, `Atencion/Reasignar` y el historial existente de auditoría (RF-08/09/12/13/23/29, PER-37 a PER-43, CT-11/23/24/25).
 - Mantener .NET 9, EF Core 9, MVC modular, una base física y ambos DbContext e historiales. Quedan fuera el rediseño visual, las mejoras manuales, `v2-mejoras-pagos-virtuales`, la edición financiera, cambios de tarifa y las exportaciones diferidas de RF-10.

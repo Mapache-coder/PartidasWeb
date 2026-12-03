@@ -29,7 +29,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
             .Where(x => x.SolicitudCiudadana == null && x.CiudadanoId == ciudadanoId && (!id.HasValue || x.ExpedienteId == id))
             .OrderByDescending(x => x.FechaActualizacionUtc)
             .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.NumeroExpediente, x.TipoActa, x.Estado,
-                x.FechaActualizacionUtc, null, null, null, null, false))
+                x.FechaActualizacionUtc, null, null, null, null, false, null, null, false, false, null, null))
             .ToListAsync(cancellationToken);
 
     public Task<bool> CanSubsanarAsync(Guid id, string owner, CancellationToken cancellationToken) =>
@@ -90,14 +90,12 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
                 x.TitularPrincipal, x.Expediente == null ? null : x.Expediente.Estado))
             .ToListAsync(cancellationToken);
 
-    public async Task<ReportsViewModel> GetReportsAsync(IReadOnlyCollection<Guid>? assignedIds, CancellationToken cancellationToken = default)
+    public async Task<ReportsViewModel> GetReportsAsync(IReadOnlyCollection<Guid> assignedIds, CancellationToken cancellationToken = default)
     {
-        if (assignedIds is { Count: 0 })
+        if (assignedIds.Count == 0)
             return new ReportsViewModel();
 
-        var query = db.Expedientes.AsNoTracking();
-        if (assignedIds is not null)
-            query = query.Where(x => assignedIds.Contains(x.ExpedienteId));
+        var query = db.Expedientes.AsNoTracking().Where(x => assignedIds.Contains(x.ExpedienteId));
 
         return await query.GroupBy(_ => 1).Select(g => new ReportsViewModel
         {
@@ -118,6 +116,9 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
                 TipoActa = x.TipoActa,
                 NumeroActa = x.NumeroActa,
                 Anio = x.Anio,
+                AnioHecho = x.AnioHecho,
+                Suspendida = x.Suspendida,
+                MotivoSuspension = canEdit ? x.MotivoSuspension : null,
                 TitularPrincipal = x.TitularPrincipal,
                 TitularSecundario = x.TitularSecundario,
                 DniTitularPrincipal = x.DniTitularPrincipal,
@@ -129,30 +130,37 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
                 RowVersion = Convert.ToBase64String(x.RowVersion)
             }).SingleOrDefaultAsync(cancellationToken);
 
-    public async Task<ActaRegistral> CreateActaAsync(ActaEditViewModel model, CancellationToken cancellationToken = default)
+    public async Task<ActaRegistral> CreateActaAsync(ActaEditViewModel model, CancellationToken cancellationToken = default,
+        OperationContext? operation = null, string? origen = null)
     {
         await EnsureAvailableKeyAsync(model, null, cancellationToken);
         var acta = new ActaRegistral();
         ApplyActa(model, acta);
+        ParticipantesRegistrales.Registrar(acta);
         db.ActasRegistrales.Add(acta);
-        await SaveActaAsync(acta, cancellationToken);
+        var audit = operation is null ? null : CatalogoRegistral.Auditar(db, acta.ActaRegistralId, operation, origen ?? "ACTA_INCORPORADA", null);
+        await SaveActaAsync(acta, audit, cancellationToken);
         return acta;
     }
 
-    public async Task<bool> UpdateActaAsync(ActaEditViewModel model, byte[] expectedVersion, CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateActaAsync(ActaEditViewModel model, byte[] expectedVersion, CancellationToken cancellationToken = default,
+        OperationContext? operation = null)
     {
         if (!model.ActaRegistralId.HasValue)
             return false;
-        var acta = await db.ActasRegistrales.SingleOrDefaultAsync(x => x.ActaRegistralId == model.ActaRegistralId.Value, cancellationToken);
+        var acta = await db.ActasRegistrales.Include(x => x.Participantes)
+            .SingleOrDefaultAsync(x => x.ActaRegistralId == model.ActaRegistralId.Value, cancellationToken);
         if (acta is null || !acta.RowVersion.SequenceEqual(expectedVersion))
             return false;
 
         await EnsureAvailableKeyAsync(model, acta.ActaRegistralId, cancellationToken);
         db.Entry(acta).Property(x => x.RowVersion).OriginalValue = expectedVersion;
         ApplyActa(model, acta);
+        ParticipantesRegistrales.Registrar(acta);
+        var audit = operation is null ? null : CatalogoRegistral.Auditar(db, acta.ActaRegistralId, operation, "ACTA_CORREGIDA", model.Motivo);
         try
         {
-            await SaveActaAsync(acta, cancellationToken);
+            await SaveActaAsync(acta, audit, cancellationToken);
             return true;
         }
         catch (DbUpdateConcurrencyException)
@@ -173,6 +181,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         acta.TipoActa = model.TipoActa;
         acta.NumeroActa = model.NumeroActa.Trim();
         acta.Anio = model.Anio;
+        acta.AnioHecho = model.AnioHecho;
         acta.TitularPrincipal = model.TitularPrincipal.Trim();
         acta.TitularSecundario = string.IsNullOrWhiteSpace(model.TitularSecundario) ? null : model.TitularSecundario.Trim();
         acta.DniTitularPrincipal = RegistryKey.NormalizeOptional(model.DniTitularPrincipal);
@@ -180,7 +189,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         acta.VisibleEnConsulta = model.VisibleEnConsulta;
     }
 
-    private async Task SaveActaAsync(ActaRegistral acta, CancellationToken cancellationToken)
+    private async Task SaveActaAsync(ActaRegistral acta, AuditoriaLog? audit, CancellationToken cancellationToken)
     {
         try
         {
@@ -188,6 +197,18 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         }
         catch (DbUpdateException exception)
         {
+            foreach (var participante in acta.Participantes.ToArray())
+            {
+                var entry = db.Entry(participante);
+                if (entry.State != EntityState.Added)
+                    continue;
+                var persona = participante.Persona is null ? null : db.Entry(participante.Persona);
+                entry.State = EntityState.Detached;
+                if (persona?.State == EntityState.Added)
+                    persona.State = EntityState.Detached;
+            }
+            if (audit is not null)
+                db.Entry(audit).State = EntityState.Detached;
             db.Entry(acta).State = EntityState.Detached;
 
             if (IsRegistryKeyViolation(exception))

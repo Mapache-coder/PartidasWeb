@@ -16,7 +16,6 @@ public static class PortalPolicies
     public const string CatalogoLectura = "CatalogoRegistralLectura";
     public const string CatalogoEscritura = "CatalogoRegistralEscritura";
     public const string CatalogoAptitud = "CatalogoRegistralAptitud";
-    public const string Reportes = "ReportesRegistroCivil";
     public const string CajaSatPago = "CajaSatPago";
     public const string AtenderExpediente = "AtenderExpediente";
     public const string ReasignarExpediente = "ReasignarExpediente";
@@ -40,7 +39,7 @@ public static class PortalPolicies
         services.AddScoped<IAssignedExpedientes, UnavailableAssignments>();
         return services.AddAuthorization(options =>
         {
-            foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, Reportes, CajaSatPago,
+            foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, CajaSatPago,
                 AtenderExpediente, ReasignarExpediente, FirmarEmisionSimulada, AutorizarDevolucionSat, EjecutarDevolucionSat, SupervisarPlazos,
                 GestionarPersonal, DelegarPermisos, ConsultarPanelAdministrativo, ConsultarFinanzas, ConsultarIncidencias, ConsultarAuditoria })
                 options.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new PortalPermission(name)));
@@ -80,13 +79,6 @@ public static class PortalPolicies
                     context.Succeed(requirement);
                 return;
             }
-            if (requirement.Name == Reportes)
-            {
-                if (roles.Contains(Trabajador, StringComparer.Ordinal) || roles.Contains(Administrador, StringComparer.Ordinal))
-                    context.Succeed(requirement);
-                return;
-            }
-
             if (requirement.Name is not (CatalogoLectura or CatalogoEscritura or CatalogoAptitud))
             {
                 if (roles.Contains(requirement.Name, StringComparer.Ordinal))

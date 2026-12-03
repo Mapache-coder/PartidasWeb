@@ -22,11 +22,17 @@ internal static class RegistryKey
         }
 
         // SQL normalizes both operands with the same collation, including non-ASCII letters.
-        var normalized = db.Database.SqlQueryRaw<string>(
-            $"SELECT {RegistryCatalogV2.NormalizedActNumberSql} AS [Value] FROM (VALUES ({{0}})) AS input([NumeroActa])",
-            numero);
+        var normalized = NormalizedNumberQuery(db, numero);
         return query.Where(x => normalized.Contains(EF.Property<string>(x, "NumeroActaNormalizado")));
     }
+
+    private static IQueryable<string> NormalizedNumberQuery(AuditoriaDbContext db, string numero) =>
+        db.Database.SqlQueryRaw<string>(
+            $"SELECT {RegistryCatalogV2.NormalizedActNumberSql} AS [Value] FROM (VALUES ({{0}})) AS input([NumeroActa])",
+            numero);
+
+    internal static Task<string> NormalizedNumberAsync(AuditoriaDbContext db, string numero, CancellationToken ct) =>
+        db.Database.IsRelational() ? NormalizedNumberQuery(db, numero).SingleAsync(ct) : Task.FromResult(Normalize(numero));
 
     internal static Task<bool> HasPotentialMatchAsync(AuditoriaDbContext db, ActaRegistral acta, CancellationToken cancellationToken)
     {

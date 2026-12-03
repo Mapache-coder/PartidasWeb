@@ -87,7 +87,7 @@ Este catálogo desarrolla `requerimientos.md`, `01-actores.md` y `02-historias-d
 
 | ID | Función | Prioridad | Actores | Requisito | Criterio de aceptación |
 | --- | --- | --- | --- | --- | --- |
-| RF-30 | Tema y navegación | Media | ACT-01, ACT-02, ACT-03, ACT-04, ACT-08, ACT-09, ACT-10 | Ofrecer vistas moradas minimalistas, responsivas, con tema claro y oscuro y navegación según permisos. | Recorridos legibles en ambos temas; cambio de tema no altera datos ni permisos. |
+| RF-30 | Tema y navegación | Media | ACT-01, ACT-02, ACT-03, ACT-04, ACT-08, ACT-09, ACT-10 | Ofrecer vistas responsivas con tema claro verde petróleo y blanco, tema oscuro morado y navegación según permisos. | Recorridos legibles en ambos temas; cambio de tema no altera datos ni permisos. |
 
 ## 3. Trazabilidad con requisitos generales e historias
 
@@ -138,9 +138,11 @@ Las referencias CU, AC, RC, SEG, ERR y AUD del catálogo anterior serán reconci
 - No permitir solicitudes ni pagos de registros no indexados; una ausencia de coincidencia no prueba inexistencia física.
 - Mantener estados independientes de solicitud, pago, documento y devolución. Sus transiciones se detallarán en el documento correspondiente.
 - Usar exclusivamente datos ficticios, SAT y RENIEC simulados, documentos de prueba y devoluciones sin valor monetario.
-- Conservar digitalización para pendientes y correcciones. El lote aprobado contiene 1.000 actas ficticias, 750 digitalizadas y 250 físicas indexadas. La aptitud se comprueba aparte.
+- Conservar la fixture inicial de 134 actas ficticias, con 93 digitalizadas aptas, 7 no aptas y 34 físicas. El objetivo de ampliación es 1.000 actas con 75 % digitalizadas. La aptitud se comprueba aparte.
 - Controlar cupos, confirmaciones, asignaciones y devoluciones en servidor con operaciones atómicas o mecanismos equivalentes.
 - No exigir Redis, OCR, integración municipal real ni PDF/A sin validación técnica.
+
+La planificación aprobada amplía RF-02, RF-03, RF-13, RF-17, RF-20, RF-30 y RF-33 con búsqueda autenticada por DNI y año, administración de metadatos, importación y privacidad. Los detalles de catálogo, atención, pagos, certificación, seguridad, interfaz y despliegue se consultan en el [backlog aprobado](../preparacion-openspec/backlog-pruebas-manuales.md) y su [roadmap](../preparacion-openspec/roadmap-v2.md).
 
 ## 5. Escenarios mínimos de prueba
 

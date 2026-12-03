@@ -2,7 +2,7 @@
 
 **PartidasWeb — Plataforma web de trámites de Registro Civil**
 
-Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho. Permite consultar la existencia de actas de nacimiento, matrimonio y defunción, solicitar copias certificadas, gestionar pagos virtuales y entregar copias de prueba mediante aprobación simulada.
+Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho. Permite consultar la existencia de actas de nacimiento, matrimonio y defunción, solicitar copias certificadas, gestionar pagos simulados y entregar copias de prueba mediante aprobación simulada.
 
 > Estado: redefinición funcional y arquitectónica en la rama `desarrollo-v2`. Las características descritas como alcance objetivo no implican que estén implementadas o verificadas. La demostración utilizará exclusivamente datos ficticios y operaciones financieras simuladas; no emitirá partidas oficiales.
 
@@ -89,11 +89,11 @@ flowchart TD
 | Administración de BD | SQL Server Management Studio (SSMS). |
 | Identidad | ASP.NET Core Identity. |
 | Presentación | Razor Views, Bootstrap 5, HTML, CSS y JavaScript. |
-| Diseño visual | Minimalista, morado como color principal, modo claro y oscuro, diseño adaptable. |
+| Diseño visual previsto | Claro verde petróleo y blanco, oscuro morado y diseño adaptable. |
 | Documentos | Almacenamiento privado local y Azure Blob Storage mediante adaptador. |
 | Firma | DNI electrónico, lector y software compatible; integración institucional futura si se requiere. |
 | Correo | Servicio abstraído por interfaz; proveedor local de pruebas y proveedor autorizado para demostración, por seleccionar. |
-| IA | Microsoft Foundry; modelo y disponibilidad pendientes de comprobar. Respuestas predefinidas como respaldo. |
+| Asistente previsto | Preguntas frecuentes institucionales. Microsoft Foundry es un candidato para una integración futura. |
 | Nube | Azure App Service, Azure SQL y Blob Storage, sujetos a disponibilidad y crédito estudiantil. |
 | Desarrollo | Visual Studio, Visual Studio Code, Git, GitHub y OpenSpec (SDD). |
 
@@ -156,10 +156,4 @@ La demostración se planifica para un día en Azure for Students. La disponibili
 
 ## Próximos pasos
 
-1. Reconciliar los documentos de `analisis-de-sistema/` y definir reglas, estados y permisos.
-2. Actualizar `arquitectura/` y el modelo de datos independiente de actas y solicitudes.
-3. Revisar código, migraciones, pruebas y especificaciones existentes de OpenSpec.
-4. Implementar cambios incrementales, empezando por identidad y correo.
-5. Validar los flujos completos y desplegar la demostración.
-
-Quedan pendientes los detalles residuales del algoritmo, la conciliación tardía, la caducidad del código de devolución, la vigencia de confirmación, el modelo físico y los proveedores de correo e IA. Los requisitos detallados se establecerán en los documentos correspondientes.
+Los primeros diez incrementos están archivados. El siguiente cambio propuesto aborda el catálogo registral. El estado de cada incremento, las mejoras pendientes y las decisiones que requieren ratificación figuran en el [roadmap](preparacion-openspec/roadmap-v2.md) y el [backlog](preparacion-openspec/backlog-pruebas-manuales.md).

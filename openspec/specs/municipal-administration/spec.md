@@ -1,10 +1,9 @@
-# Administración municipal
+# municipal-administration Specification
 
 ## Purpose
-
 Supervisar la operación del portal y administrar personal municipal con permisos explícitos, datos persistidos y consultas controladas.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Administrar cuentas municipales sin escalamiento indebido
 
@@ -53,6 +52,19 @@ El panel SHALL usar agregados de datos persistidos con fuente, periodo y definic
 - **WHEN** se consulta una asignación o se solicita reasignación desde el panel
 - **THEN** la consulta comprueba el ámbito de acceso y solo una reasignación autorizada con motivo y revisión vigente puede cambiar al responsable
 - **AND** la reasignación conserva el plazo original y su auditoría
+
+#### Scenario: Relevar al firmante de una preparación vigente
+
+- **WHEN** el despacho detecta una firma pendiente cuyo firmante fue deshabilitado o perdió la capacidad vigente
+- **THEN** un firmante elegible distinto del preparador puede asumir la misma emisión, con auditoría del relevo y su motivo
+- **AND** si no existe sustituto, la preparación permanece pendiente y cada supervisor administrativo autorizado recibe como máximo un aviso por preparación
+- **AND** se conservan preparación, integridad, historial, pago, cupo y plazo original
+
+#### Scenario: Recuperar una firma pendiente de publicación
+
+- **WHEN** se releva al firmante con una aprobación reservada o un archivo final verificado pendiente de publicación
+- **THEN** el sustituto reanuda el intento original con su misma clave, revalida la aptitud, versión e integridad y recupera el archivo pendiente mediante el flujo vigente
+- **AND** el control transaccional serializa despacho, recuperación y publicación, conserva la aprobación original y evita duplicar la emisión o alterar documentos ya publicados
 
 ### Requirement: Consultar finanzas e incidencias sin facultades operativas
 

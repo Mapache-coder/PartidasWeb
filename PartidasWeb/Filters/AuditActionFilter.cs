@@ -44,6 +44,8 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
     private static readonly object CorrelationKey = new();
     private static readonly object MailKey = new();
     private static readonly object ExpedienteKey = new();
+    private static readonly object ActaKey = new();
+    private static readonly object CambioCatalogoKey = new();
 
     public static void SetOutcome(HttpContext http, ResultadoAuditoria result, string code) =>
         http.Items.TryAdd(OutcomeKey, (result, code));
@@ -52,6 +54,8 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
         http.Items.TryGetValue(CorrelationKey, out var value) && value is Guid id ? id : Guid.Empty;
 
     internal static void SetExpediente(HttpContext http, Guid id) => http.Items[ExpedienteKey] = id;
+    internal static void SetActa(HttpContext http, Guid id) => http.Items[ActaKey] = id;
+    internal static void CatalogoAuditado(HttpContext http) => http.Items[CambioCatalogoKey] = true;
 
     public static void SetMailOutcome(HttpContext http, ResultadoAuditoria result, string code) =>
         http.Items.TryAdd(MailKey, (result, code));
@@ -101,7 +105,7 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
                     ExpedienteId = result == ResultadoAuditoria.Exito && http.Items[ExpedienteKey] is Guid id ? id : null,
                     ActorId = actor,
                     Operacion = operation,
-                    Recurso = resource,
+                    Recurso = result == ResultadoAuditoria.Exito && http.Items[ActaKey] is Guid acta ? $"ActaRegistral:{acta:N}" : resource,
                     Resultado = result,
                     CodigoError = code,
                     FechaUtc = DateTimeOffset.UtcNow
@@ -110,7 +114,8 @@ public sealed class PortalAuditMiddleware(RequestDelegate next, PortalAuditWrite
             if (http.Items.TryGetValue(MailKey, out var mailValue) &&
                 mailValue is ValueTuple<ResultadoAuditoria, string> mail)
                 entries.Add(PortalAuditWriter.MailEntry(correlation, action!.ActionName, mail, actor));
-            await writer.SaveAsync(entries);
+            if (result != ResultadoAuditoria.Exito || !http.Items.ContainsKey(CambioCatalogoKey))
+                await writer.SaveAsync(entries);
         }
     }
 

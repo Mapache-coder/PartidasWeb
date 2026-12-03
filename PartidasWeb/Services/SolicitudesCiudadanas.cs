@@ -20,15 +20,22 @@ public sealed record ResultadoSolicitud(string Codigo, Guid? ExpedienteId = null
     public bool Exito => Codigo is "CREADA" or "REINTENTO" or "APLICADO" or "CONCILIACION_EXCEPCIONAL";
 }
 
-public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider clock, PortalAuditWriter audit, AvisosOperativos? avisos = null)
+public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider clock, PortalAuditWriter audit, AvisosOperativos? avisos = null,
+    RegistryCatalogOptions? catalogo = null)
 {
     public const decimal Tarifa = 13.40m;
     public const string Moneda = "PEN";
     private static readonly TimeSpan Reserva = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan Plazo = TimeSpan.FromHours(48);
+    internal const int MaxCupos = 3;
+
+    public DateTimeOffset AhoraUtc => clock.GetUtcNow();
+
+    public async Task<int> CuposDisponiblesAsync(string propietario, CancellationToken ct) =>
+        MaxCupos - await db.CuposSolicitudes.AsNoTracking().CountAsync(x => x.SolicitanteId == propietario, ct);
 
     public Task<ResumenActaSolicitable?> PrepararAsync(TipoActa tipo, string numero, short anio, CancellationToken ct) =>
-        RegistryKey.Find(db, tipo, numero, anio).Where(x => x.VisibleEnConsulta)
+        RegistryKey.Find(db, tipo, numero, anio).Where(x => x.VisibleEnConsulta && !x.Suspendida)
             .Select(x => new ResumenActaSolicitable(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio))
             .SingleOrDefaultAsync(ct);
 
@@ -39,7 +46,20 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.Expediente.NumeroExpediente, x.Expediente.TipoActa,
                 x.Expediente.Estado, x.Expediente.FechaActualizacionUtc,
                 x.Expediente.Estado == EstadoExpediente.PendientePago ? x.ReservaHastaUtc : null,
-                x.PlazoHastaUtc, x.Importe, x.Moneda, x.PagoIncierto || x.ConciliacionExcepcional))
+                x.PlazoHastaUtc, x.Importe, x.Moneda, x.PagoIncierto || x.ConciliacionExcepcional,
+                catalogo != null && catalogo.FictionalCitizenSearch
+                    ? db.ActasRegistrales.Where(a => a.ActaRegistralId == x.ActaRegistralId && a.VisibleEnConsulta && !a.Suspendida)
+                        .Select(a => a.TipoActa == TipoActa.Matrimonio && a.TitularSecundario != null
+                            ? a.TitularPrincipal + " y " + a.TitularSecundario : a.TitularPrincipal).FirstOrDefault()
+                    : null, x.Revision, x.Cupo != null,
+                db.DevolucionesSatV2.Any(d => d.ExpedienteId == x.ExpedienteId &&
+                    (d.Estado == EstadoDevolucionSat.Evaluacion || d.Estado == EstadoDevolucionSat.Autorizada ||
+                    d.Estado == EstadoDevolucionSat.EnEjecucion)),
+                db.HechosSolicitudes.Where(h => h.ExpedienteId == x.ExpedienteId && h.Estado == EstadoExpediente.CerradaSinPago &&
+                    (h.Tipo == TipoHechoSolicitud.AusenciaDefinitiva || h.Tipo == TipoHechoSolicitud.CancelacionCiudadana))
+                    .Max(h => (DateTimeOffset?)h.OcurridoUtc),
+                db.EmisionesSimuladas.Where(e => e.ExpedienteId == x.ExpedienteId && e.Estado == EstadoEmisionSimulada.Publicada)
+                    .Select(e => e.PublicadaUtc).FirstOrDefault()))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<HitoSolicitudViewModel>> HistorialAsync(string solicitante, Guid id, CancellationToken ct)
@@ -71,7 +91,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                 ? new("REINTENTO", anterior.ExpedienteId)
                 : new("CLAVE_EN_USO");
 
-        var acta = await db.ActasRegistrales.AsNoTracking().Where(x => x.ActaRegistralId == actaId && x.VisibleEnConsulta)
+        await BloquearActaAsync(actaId, ct);
+        var acta = await db.ActasRegistrales.AsNoTracking().Where(x => x.ActaRegistralId == actaId && x.VisibleEnConsulta && !x.Suspendida)
             .Select(x => new { x.TipoActa }).SingleOrDefaultAsync(ct);
         if (acta is null)
             return new("ACTA_NO_ELEGIBLE");
@@ -80,7 +101,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             .Select(x => new { x.ActaRegistralId, x.Posicion }).ToListAsync(ct);
         if (cupos.Any(x => x.ActaRegistralId == actaId))
             return new("SOLICITUD_ACTIVA_DUPLICADA");
-        var posicion = Enumerable.Range(1, 3).Except(cupos.Select(x => x.Posicion)).FirstOrDefault();
+        var posicion = Enumerable.Range(1, MaxCupos).Except(cupos.Select(x => x.Posicion)).FirstOrDefault();
         if (posicion == 0)
             return new("CUPO_AGOTADO");
 
@@ -108,7 +129,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
     public Task<CotizacionSolicitud?> CotizarAsync(Guid expediente, Guid correlacion, CancellationToken ct) =>
         db.SolicitudesCiudadanas.AsNoTracking()
             .Where(x => x.ExpedienteId == expediente && x.Cupo != null && x.Expediente.Estado == EstadoExpediente.PendientePago
-                && x.OrdenId == null && !x.PagoIncierto && !x.ConciliacionExcepcional && x.ReservaHastaUtc > clock.GetUtcNow())
+                && x.OrdenId == null && !x.PagoIncierto && !x.ConciliacionExcepcional && x.ReservaHastaUtc > clock.GetUtcNow() &&
+                !db.ActasRegistrales.Any(a => a.ActaRegistralId == x.ActaRegistralId && a.Suspendida))
             .Select(x => new CotizacionSolicitud(expediente, x.Importe, x.Moneda, x.ClaveIdempotencia, correlacion, x.Revision, "COPIA_PARTIDA"))
             .SingleOrDefaultAsync(ct);
 
@@ -143,7 +165,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             return new("HECHO_INVALIDO");
 
         if (hecho.Referencia == Guid.Empty || hecho.OrdenId == Guid.Empty || hecho.Correlacion == Guid.Empty ||
-            (hecho.OrdenId is null && hecho.Tipo is not (TipoHechoSolicitud.AusenciaDefinitiva or TipoHechoSolicitud.PagoIncierto)) ||
+            (hecho.OrdenId is null && hecho.Tipo is not (TipoHechoSolicitud.AusenciaDefinitiva or TipoHechoSolicitud.PagoIncierto or
+                TipoHechoSolicitud.CancelacionCiudadana)) ||
             !Enum.IsDefined(hecho.Tipo) || hecho.OcurridoUtc > clock.GetUtcNow())
             return new("HECHO_INVALIDO");
 
@@ -191,9 +214,11 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         var codigo = "APLICADO";
         var pendiente = estado == EstadoExpediente.PendientePago && solicitud.Cupo is not null;
         var ahora = clock.GetUtcNow();
+        var suspendida = hecho.Tipo is (TipoHechoSolicitud.OrdenAsociada or TipoHechoSolicitud.AusenciaDefinitiva or
+            TipoHechoSolicitud.PagoConfirmado or TipoHechoSolicitud.Publicacion) && await ActaSuspendidaAsync(solicitud.ActaRegistralId, ct);
         switch (hecho.Tipo)
         {
-            case TipoHechoSolicitud.OrdenAsociada when pendiente && solicitud.OrdenId is null &&
+            case TipoHechoSolicitud.OrdenAsociada when pendiente && !suspendida && solicitud.OrdenId is null &&
                 !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional && clock.GetUtcNow() < solicitud.ReservaHastaUtc:
                 if (await db.SolicitudesCiudadanas.AnyAsync(x => x.OrdenId == hecho.OrdenId, ct))
                     return new("ORDEN_EN_USO");
@@ -208,7 +233,9 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                 solicitud.PagoIncierto = false;
                 break;
             case TipoHechoSolicitud.AusenciaDefinitiva when pendiente && !solicitud.ConciliacionExcepcional &&
-                hecho.OcurridoUtc >= solicitud.ReservaHastaUtc:
+                (hecho.OcurridoUtc >= solicitud.ReservaHastaUtc || compartida && suspendida):
+            case TipoHechoSolicitud.CancelacionCiudadana when compartida && pendiente && solicitud.PagoConfirmadoUtc == null &&
+                !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional:
                 solicitud.PagoIncierto = false;
                 Finalizar(solicitud, EstadoExpediente.CerradaSinPago);
                 break;
@@ -222,9 +249,12 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                 solicitud.PlazoHastaUtc = solicitud.PagoConfirmadoUtc + Plazo;
                 solicitud.Expediente.Estado = EstadoExpediente.Pagada;
                 avisos?.Registrar(hecho.ExpedienteId, hecho.Referencia, TipoAvisoTramite.PagoConfirmado, solicitante, hecho.Correlacion);
+                if (suspendida)
+                    CatalogoRegistral.Auditar(db, solicitud.ActaRegistralId, new(hecho.Correlacion, null),
+                        "REVISION_REGISTRAL_PENDIENTE", null, hecho.ExpedienteId);
                 break;
             case TipoHechoSolicitud.Publicacion when compartida && estado == EstadoExpediente.Preparacion &&
-                solicitud.Cupo is not null && !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional &&
+                solicitud.Cupo is not null && !suspendida && !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional &&
                 db.EmisionesSimuladas.Local.Any(x => x.ExpedienteId == solicitud.ExpedienteId && x.Id == hecho.Referencia &&
                     x.Estado == EstadoEmisionSimulada.Publicada && x.PublicadaUtc == hecho.OcurridoUtc &&
                     x.ArchivoRef != null && x.HashFinal != null && x.Bytes > 0):
@@ -312,6 +342,12 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         var resource = "M03:Solicitante:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(solicitante.ToUpperInvariant())));
         return AdquirirBloqueoAsync(resource, ct);
     }
+
+    internal Task BloquearActaAsync(Guid acta, CancellationToken ct) =>
+        db.Database.IsRelational() ? AdquirirBloqueoAsync($"M01:Acta:{acta:N}", ct) : Task.CompletedTask;
+
+    internal Task<bool> ActaSuspendidaAsync(Guid acta, CancellationToken ct) =>
+        db.ActasRegistrales.AnyAsync(x => x.ActaRegistralId == acta && x.Suspendida, ct);
 
     private Task AdquirirBloqueoAsync(string recurso, CancellationToken ct) =>
         db.Database.ExecuteSqlInterpolatedAsync($"""

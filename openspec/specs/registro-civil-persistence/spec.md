@@ -108,6 +108,18 @@ El sistema SHALL registrar autenticaciones, cambios de estado, accesos a actas, 
 - **WHEN** falla la escritura de auditoría durante una denegación o tras resolver una operación
 - **THEN** el fallo queda observable con correlación y datos mínimos, la decisión de acceso se mantiene y el registro de fallo no convierte un rechazo ni una escritura no confirmada en éxito
 
+#### Scenario: Consultar y preservar la bitácora
+
+- **WHEN** un usuario autorizado consulta por fecha, actor, acción, entidad o resultado, o se intenta modificar o eliminar un evento desde la aplicación
+- **THEN** las consultas autorizadas usan filtros y paginación en servidor, orden estable y campos seguros, y la modificación o eliminación se impide
+- **AND** se auditan las consultas y denegaciones, sin exponer credenciales, OTP, tokens, códigos privados ni datos personales innecesarios
+
+#### Scenario: Auditoría obligatoria de cambios municipales
+
+- **WHEN** se modifica una cuenta municipal, su habilitación, roles o capacidades
+- **THEN** el cambio y su auditoría se confirman en una transacción compartida de la base única, y una falla al escribir la bitácora impide completar el cambio
+- **AND** el registro conserva una referencia segura a la cuenta y al actor sin incluir datos innecesarios
+
 ### Requirement: Persistir pagos idempotentes
 
 El sistema SHALL conservar órdenes y estados de pago asociados al expediente y SHALL evitar efectos duplicados al reutilizar una clave de idempotencia. SHALL garantizar por SQL una sola orden sin anular y un solo cobro por expediente, conservando las referencias únicas, el importe histórico y la evidencia de intentos y órdenes anuladas (RF-04/32, RN-24/25/26).

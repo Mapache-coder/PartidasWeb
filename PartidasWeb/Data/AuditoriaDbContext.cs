@@ -7,6 +7,7 @@ public sealed class AuditoriaDbContext(DbContextOptions<AuditoriaDbContext> opti
 {
     public DbSet<Expediente> Expedientes => Set<Expediente>();
     public DbSet<ActaRegistral> ActasRegistrales => Set<ActaRegistral>();
+    public DbSet<ParticipanteRegistral> ParticipantesRegistrales => Set<ParticipanteRegistral>();
     public DbSet<OriginalDigital> OriginalesDigitales => Set<OriginalDigital>();
     public DbSet<PagoSat> PagosSat => Set<PagoSat>();
     public DbSet<AuditoriaLog> AuditoriaLogs => Set<AuditoriaLog>();

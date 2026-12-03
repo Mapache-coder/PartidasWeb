@@ -1,0 +1,86 @@
+# Administración del catálogo registral
+
+## ADDED Requirements
+
+### Requirement: Conservar participantes y datos históricos por acta
+
+El catálogo SHALL conservar nombres históricos, DNI opcionales y el año del hecho cuando esté acreditado. SHALL representar ambos contrayentes del matrimonio cuando consten y conservar identificadores, relaciones e historial del acta (RF-02/17/33).
+
+#### Scenario: Matrimonio con dos contrayentes
+
+- **WHEN** el acta de matrimonio identifica a dos contrayentes
+- **THEN** conserva ambos nombres históricos y cada DNI disponible, manteniendo sus datos asociados al acta
+
+#### Scenario: Registro heredado incompleto
+
+- **WHEN** un acta histórica carece de DNI, año del hecho o datos de un contrayente
+- **THEN** conserva los valores disponibles y sus relaciones, sin inventar identidades ni inferir el año del hecho a partir del año registral
+
+### Requirement: Administrar registros existentes con capacidad vigente
+
+El sistema SHALL exigir capacidad explícita para incorporar actas existentes y corregir, suspender o rehabilitar registros. SHALL comprobar versión y motivo y conservar expedientes, historial y documentos emitidos. Una suspensión SHALL bloquear nuevas solicitudes y habilitar solo el cierre impagado acreditado.
+
+#### Scenario: Corrección o cambio de elegibilidad
+
+- **WHEN** el personal autorizado confirma una incorporación, corrección, suspensión o rehabilitación con datos vigentes
+- **THEN** se aplica el cambio registral permitido y se registra actor, fecha, acción, resultado y motivo
+- **AND** se preservan las relaciones, hechos de trámite, originales y documentos ya emitidos
+
+#### Scenario: Cuenta sin capacidad o versión obsoleta
+
+- **WHEN** la concesión fue revocada o un cambio concurrente vuelve obsoleta la versión
+- **THEN** se rechaza la operación sin modificar el registro ni exponer sus datos privados
+
+#### Scenario: Suspensión con órdenes impagadas o inciertas
+
+- **WHEN** un acta se suspende mientras tiene órdenes o reservas en curso
+- **THEN** el servidor deniega cobros nuevos y permite cerrar impagadas solo después de acreditar ausencia definitiva de pago
+- **AND** las operaciones inciertas conservan su evidencia y cupo y siguen las reglas vigentes de conciliación y devolución
+
+#### Scenario: Suspensión con expedientes pagados
+
+- **WHEN** un expediente pagado se vincula a un acta suspendida
+- **THEN** queda en revisión registral y se bloquean preparación automática y nuevas emisiones hasta resolver la incidencia
+- **AND** el pago, el plazo original, el historial, las preparaciones y los documentos emitidos se preservan
+- **AND** la suspensión y un evento de revisión por cada expediente pagado con cupo ocupado se guardan en una sola transacción
+
+#### Scenario: Reintento o retroceso de una suspensión
+
+- **WHEN** dos operaciones intentan suspender la misma revisión o falla la escritura de auditoría
+- **THEN** solo la transición confirmada genera los eventos correspondientes, sin duplicarlos al reintentar
+- **AND** si se revierte la transacción, el acta y los eventos conservan su estado anterior
+
+### Requirement: Importar actas existentes con validación y confirmación
+
+La importación SHALL admitir Excel `.xlsx` y CSV UTF-8 con plantillas y columnas documentadas. SHALL disponer de límites configurables de 1.000 filas y 10 MB por archivo, validación previa, confirmación autorizada y reporte por fila. SHALL omitir duplicados y someter los PDF a revisión privada de aptitud.
+
+#### Scenario: Validar un lote antes de confirmar
+
+- **WHEN** el operador presenta un lote admitido para revisión
+- **THEN** la previsualización clasifica filas válidas, inválidas y duplicadas sin escribir nuevas actas
+
+#### Scenario: Confirmar solo claves nuevas
+
+- **WHEN** un operador con capacidad vigente confirma el lote validado
+- **THEN** la persistencia conserva la unicidad del catálogo incluso frente a altas concurrentes y el reporte identifica incorporaciones, omisiones y errores
+- **AND** un reintento no duplica actas y los PDF incorporados no se consideran aptos hasta superar la revisión autorizada
+
+#### Scenario: Fórmulas, macros o identidades inconsistentes
+
+- **WHEN** un archivo contiene fórmulas, macros, partes manipuladas o inconsistencias de identidad
+- **THEN** se rechazan estructuras o filas inseguras sin ejecutar su contenido y se reportan inconsistencias válidas para revisión sin fusionar personas
+
+#### Scenario: Coordenadas Excel incoherentes
+
+- **WHEN** un libro contiene índices de fila inválidos o repetidos, celdas duplicadas o referencias que no corresponden a la fila declarada
+- **THEN** se rechaza el libro antes de emitir una confirmación o escribir actas, incluidas las incoherencias en celdas vacías
+
+### Requirement: Auditar accesos y cambios del catálogo con datos mínimos
+
+El sistema SHALL auditar búsquedas autenticadas, mantenimiento, importaciones y descargas autorizadas. SHALL reutilizar los registros vinculados para identificar solicitante y fechas de solicitud, pago y emisión, y proteger los datos personales y las referencias privadas.
+
+#### Scenario: Trazabilidad del recorrido del acta
+
+- **WHEN** personal autorizado consulta la trazabilidad o un ciudadano autorizado descarga una emisión
+- **THEN** se pueden correlacionar el solicitante, los hitos existentes y la fecha de la descarga autorizada
+- **AND** los registros de las operaciones excluyen DNI, nombres, contenidos de archivos y secretos innecesarios

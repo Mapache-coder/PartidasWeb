@@ -1,11 +1,14 @@
 using System.Security.Cryptography;
+using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PartidasWeb.Data;
 using PartidasWeb.Models;
 using PartidasWeb.Services;
 using PdfSharp.Pdf.IO;
+using PdfSharp.Pdf;
 using Xunit;
 using ZXing;
 using ZXing.Common;
@@ -24,24 +27,109 @@ public sealed class CertificationPdfTests
         var url = new CertificacionOptions { UrlPublicaBase = "https://example.test/demo" }.UrlVerificacion(code)!;
         Assert.Equal($"https://example.test/demo/MesaPartes/Validar?codigo={code}", url.AbsoluteUri);
         Assert.Null(new CertificacionOptions { UrlPublicaBase = "http://example.test/demo" }.UrlVerificacion(code));
-        using var result = new PdfEmisionSimulada().Crear(source, url);
+        var aprobada = new DateTimeOffset(2026, 12, 3, 1, 30, 45, TimeSpan.Zero);
+        using var result = new PdfEmisionSimulada().Crear(source, url, new("María Núñez Sumaq", aprobada, code));
         Assert.Equal(originalHash, SHA256.HashData(bytes));
         using var pdf = PdfReader.Open(result, PdfDocumentOpenMode.Import);
         Assert.Equal(2, pdf.PageCount);
         Assert.Equal(PdfEmisionSimulada.Leyenda, pdf.Info.Title);
-        var cover = pdf.Pages[0];
-        var coverText = Encoding.ASCII.GetString(cover.Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
-        var legend = Encoding.Latin1.GetBytes(PdfEmisionSimulada.Leyenda.Replace('—', '\u0097'));
-        Assert.Contains($"<{Convert.ToHexString(legend)}> Tj", coverText);
-        Assert.Contains("/QR Do", coverText);
-        var originalText = Encoding.ASCII.GetString(pdf.Pages[1].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
+        var cover = pdf.Pages[1];
+        var texto = TextoConstancia(cover);
+        Assert.Contains(PdfEmisionSimulada.Leyenda, texto);
+        Assert.Contains("María Núñez Sumaq", texto);
+        Assert.Contains("Aprobación de la firma simulada", texto);
+        Assert.Contains("02/12/2026 20:30:45 UTC-05:00", texto);
+        Assert.Contains(code, texto);
+        Assert.Equal(pdf.Pages[0].MediaBox, cover.MediaBox);
+        var originalText = Encoding.ASCII.GetString(pdf.Pages[0].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
         Assert.Contains("ORIGINAL-PRUEBA", originalText);
+        Assert.Equal(url.AbsoluteUri, LeerQr(cover));
+    }
+
+    [Fact]
+    public void CertifiedMultipagePdfKeepsOrderSizesRotationAndContent()
+    {
+        using var corpus = new PdfDocument();
+        var tamaños = new[] { (612d, 792d, 0), (780d, 460d, 90), (470d, 710d, 180) };
+        for (var i = 0; i < tamaños.Length; i++)
+        {
+            using var bytes = new MemoryStream(RegistryUniquenessSqlTests.DemoPdf($"PAGINA-{i}"));
+            using var documento = PdfReader.Open(bytes, PdfDocumentOpenMode.Import);
+            var pagina = corpus.AddPage(documento.Pages[0]);
+            var (ancho, alto, rotacion) = tamaños[i];
+            pagina.Width = PdfSharp.Drawing.XUnit.FromPoint(ancho);
+            pagina.Height = PdfSharp.Drawing.XUnit.FromPoint(alto);
+            pagina.Rotate = rotacion;
+        }
+        using var input = new MemoryStream();
+        corpus.Save(input, false);
+        input.Position = 0;
+        using var original = PdfReader.Open(input, PdfDocumentOpenMode.Import);
+        input.Position = 0;
+        var destino = new Uri("https://cert.example.test/MesaPartes/Validar?codigo=ref-opaca");
+        using var resultado = new PdfEmisionSimulada().Crear(input, destino, new("Nombre institucional", DateTimeOffset.UnixEpoch, "ref-opaca"));
+        using var final = PdfReader.Open(resultado, PdfDocumentOpenMode.Import);
+        Assert.Equal(original.PageCount + 1, final.PageCount);
+        for (var i = 0; i < original.PageCount; i++)
+        {
+            Assert.Equal(original.Pages[i].MediaBox, final.Pages[i].MediaBox);
+            Assert.Equal(original.Pages[i].CropBox, final.Pages[i].CropBox);
+            Assert.Equal(original.Pages[i].Rotate, final.Pages[i].Rotate);
+            Assert.Equal(original.Pages[i].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue,
+                final.Pages[i].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
+        }
+        Assert.Equal(destino.AbsoluteUri, LeerQr(final.Pages[original.PageCount]));
+    }
+
+    internal static string LeerQr(PdfPage cover)
+    {
         var image = cover.Elements.GetDictionary("/Resources")!.Elements.GetDictionary("/XObject")!.Elements.GetDictionary("/QR")!;
         var gray = image.Stream!.UnfilteredValue;
         var bitmap = new RGBLuminanceSource(gray, image.Elements.GetInteger("/Width"), image.Elements.GetInteger("/Height"),
             RGBLuminanceSource.BitmapFormat.Gray8);
-        Assert.Equal(url.AbsoluteUri, new ZXing.QrCode.QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(bitmap))).Text);
+        return new ZXing.QrCode.QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(bitmap))).Text;
     }
+
+    internal static string TextoConstancia(PdfPage pagina)
+    {
+        // The fixture uses one Unicode typeface throughout the constancy.
+        var recursos = pagina.Elements.GetDictionary("/Resources")!.Elements.GetDictionary("/Font")!;
+        var fuentes = recursos.Elements.Keys.Select(k => recursos.Elements.GetDictionary(k)!);
+        var mapa = new Dictionary<int, string>();
+        foreach (var fuente in fuentes)
+        {
+            var cmap = Encoding.ASCII.GetString(fuente.Elements.GetDictionary("/ToUnicode")!.Stream!.UnfilteredValue);
+            foreach (Match grupo in Regex.Matches(cmap, @"beginbfchar(.*?)endbfchar", RegexOptions.Singleline))
+            foreach (Match par in Regex.Matches(grupo.Groups[1].Value, @"<([\dA-Fa-f]+)>\s*<([\dA-Fa-f]+)>"))
+                mapa[Hex(par.Groups[1].Value)] = Encoding.BigEndianUnicode.GetString(Convert.FromHexString(par.Groups[2].Value));
+            foreach (Match grupo in Regex.Matches(cmap, @"beginbfrange(.*?)endbfrange", RegexOptions.Singleline))
+            foreach (Match rango in Regex.Matches(grupo.Groups[1].Value, @"<([\dA-Fa-f]+)>\s*<([\dA-Fa-f]+)>\s*<([\dA-Fa-f]+)>"))
+            {
+                var inicio = Hex(rango.Groups[1].Value);
+                for (var glyph = inicio; glyph <= Hex(rango.Groups[2].Value); glyph++)
+                    mapa[glyph] = char.ConvertFromUtf32(Hex(rango.Groups[3].Value) + glyph - inicio);
+            }
+        }
+
+        var texto = new StringBuilder();
+        for (var i = 0; i < pagina.Contents.Elements.Count; i++)
+        {
+            var comandos = Encoding.ASCII.GetString(pagina.Contents.Elements.GetDictionary(i)!.Stream!.UnfilteredValue);
+            foreach (Match tirada in Regex.Matches(comandos, @"(<[\dA-Fa-f\s]+>|\[[^\]]+\])\s*T[Jj]"))
+            {
+                foreach (Match tramo in Regex.Matches(tirada.Groups[1].Value, @"<([\dA-Fa-f\s]+)>"))
+                {
+                    var codigos = Regex.Replace(tramo.Groups[1].Value, @"\s+", "");
+                    foreach (var glyph in codigos.Chunk(4))
+                        texto.Append(mapa.GetValueOrDefault(Hex(new string(glyph)), "?"));
+                }
+                texto.Append(' ');
+            }
+        }
+        return texto.ToString();
+    }
+
+    private static int Hex(string valor) => int.Parse(valor, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
 }
 
 public sealed partial class CitizenRequestsSqlTests
@@ -172,6 +260,97 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Contains(id, await SlotsAsync(provider, "revalidar"));
             Assert.False(await UseCertAsync(provider, service => service.VerificarPublicaAsync(fila.CodigoPublico, Ct)));
         }, certificacion: true);
+
+    [LocalDbFact]
+    public Task CertificationReassignsDisabledSignerAndNotifiesSupervisorOnceWhileWaiting() =>
+        WithDatabaseAsync(async (provider, clock, acts) =>
+        {
+            const string titular = "espera-relevo";
+            const string anterior = "firmante-original";
+            const string reemplazo = "firmante-sustituto";
+            await AddPersonAsync(provider, anterior, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+            await AddPersonAsync(provider, "supervisor", PortalPolicies.Administrador, PortalPolicies.SupervisarPlazos);
+            await AddOriginalAsync(provider, acts[0], OriginalDecision.VerificarApto);
+            var id = (await PayForAttentionAsync(provider, titular, acts[0])).ExpedienteId;
+            var inicial = await ReadEmissionAsync(provider, id);
+            var plazo = (await ReadAsync(provider, id)).PlazoHastaUtc;
+            await using var scope = provider.CreateAsyncScope();
+            var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            var user = await identity.Users.SingleAsync(x => x.Id == anterior);
+            user.MunicipalDeshabilitado = true;
+            await identity.SaveChangesAsync();
+            Assert.Empty(await UseCertAsync(provider, x => x.BandejaAsync(anterior, Ct)));
+            Assert.Equal("RECURSO_NO_DISPONIBLE", (await SignAsync(provider, anterior, Command(inicial))).Codigo);
+            await Task.WhenAll(DispatchCertificationAsync(provider), DispatchCertificationAsync(provider));
+
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            Assert.Single(await db.AvisosTramite.Where(x => x.ExpedienteId == id && x.Tipo == TipoAvisoTramite.FirmaSinRelevo &&
+                x.DestinatarioId == "supervisor" && x.Ambito == AmbitoAvisoTramite.Supervisor).ToListAsync());
+            Assert.Equal(anterior, (await ReadEmissionAsync(provider, id)).FirmanteId);
+            Assert.Contains(id, await SlotsAsync(provider, titular));
+
+            clock.Advance(TimeSpan.FromHours(1));
+            await AddPersonAsync(provider, reemplazo, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+            await Task.WhenAll(DispatchCertificationAsync(provider), DispatchCertificationAsync(provider));
+            var reasignada = await ReadEmissionAsync(provider, id);
+            Assert.Equal(reemplazo, reasignada.FirmanteId);
+            Assert.Equal(inicial.Id, reasignada.Id);
+            Assert.Equal(inicial.OriginalId, reasignada.OriginalId);
+            Assert.Equal(inicial.RevisionPreparacion, reasignada.RevisionPreparacion);
+            Assert.Equal(plazo, (await ReadAsync(provider, id)).PlazoHastaUtc);
+            Assert.Single(await db.AuditoriaLogs.Where(x => x.ExpedienteId == id && x.CodigoError == "FIRMANTE_RELEVADO").ToListAsync());
+        }, administracion: true);
+
+    [LocalDbFact]
+    public Task CertificationRecoversSameAttemptConcurrentlyAfterSignerPermissionRevoked() =>
+        WithDatabaseAsync(async (provider, _, acts) =>
+        {
+            const string titular = "recuperacion-relevo";
+            const string anterior = "firmante-original";
+            const string reemplazo = "firmante-sustituto";
+            await AddPersonAsync(provider, anterior, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+            await AddOriginalAsync(provider, acts[0], OriginalDecision.VerificarApto);
+            var id = (await PayForAttentionAsync(provider, titular, acts[0])).ExpedienteId;
+            var cmd = Command(await ReadEmissionAsync(provider, id));
+            var plazo = (await ReadAsync(provider, id)).PlazoHastaUtc;
+            await using var scope = provider.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.EmisionesSimuladas ADD CONSTRAINT CK_Test_RelevoPublicacion CHECK ([Estado] <> 'Publicada')");
+            await Assert.ThrowsAsync<DbUpdateException>(() => SignAsync(provider, anterior, cmd));
+            var pendiente = await ReadEmissionAsync(provider, id);
+            Assert.Equal(EstadoEmisionSimulada.ArchivoVerificado, pendiente.Estado);
+
+            var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            await identity.UserClaims.Where(x => x.UserId == anterior && x.ClaimValue == PortalPolicies.FirmarEmisionSimulada).ExecuteDeleteAsync();
+            await AddPersonAsync(provider, reemplazo, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.EmisionesSimuladas DROP CONSTRAINT CK_Test_RelevoPublicacion");
+            await Task.WhenAll(DispatchCertificationAsync(provider), DispatchCertificationAsync(provider));
+            Assert.Equal("RECURSO_NO_DISPONIBLE", (await SignAsync(provider, anterior, cmd)).Codigo);
+            Assert.Equal("RECUPERACION_REQUERIDA", (await SignAsync(provider, reemplazo, cmd with { Clave = Guid.NewGuid() })).Codigo);
+            Assert.Equal(cmd.Clave, Assert.Single(await UseCertAsync(provider, x => x.BandejaAsync(reemplazo, Ct))).ClaveAprobacion);
+            Assert.Contains(id, await SlotsAsync(provider, titular));
+            var resultados = await Task.WhenAll(SignAsync(provider, reemplazo, cmd), SignAsync(provider, reemplazo, cmd));
+            Assert.All(resultados, x => Assert.True(x.Exito, x.Codigo));
+
+            var publicada = await ReadEmissionAsync(provider, id);
+            Assert.Equal(pendiente.Id, publicada.Id);
+            Assert.Equal(pendiente.ClaveAprobacion, publicada.ClaveAprobacion);
+            Assert.Equal(pendiente.CorrelacionAprobacion, publicada.CorrelacionAprobacion);
+            Assert.Equal(pendiente.ArchivoRef, publicada.ArchivoRef);
+            Assert.Equal(pendiente.HashFinal, publicada.HashFinal);
+            Assert.Equal(plazo, (await ReadAsync(provider, id)).PlazoHastaUtc);
+            Assert.Empty(await SlotsAsync(provider, titular));
+            var eventos = await db.AuditoriaLogs.Where(x => x.ExpedienteId == id && x.Operacion == "M05.Certificacion").ToListAsync();
+            Assert.Single(eventos, x => x.CodigoError == "APROBACION_SIMULADA");
+            Assert.Single(eventos, x => x.CodigoError == "FIRMANTE_RELEVADO");
+            Assert.Single(eventos, x => x.CodigoError == "EMISION_PUBLICADA");
+        }, administracion: true);
+
+    private static async Task DispatchCertificationAsync(ServiceProvider provider)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<CertificacionSimulada>().AsignarPendientesAsync(Guid.NewGuid(), Ct);
+    }
 
     private static async Task<T> UseCertAsync<T>(ServiceProvider provider, Func<CertificacionSimulada, Task<T>> op)
     {

@@ -44,9 +44,11 @@ public sealed class ActaRegistralConfiguration : IEntityTypeConfiguration<ActaRe
 {
     public void Configure(EntityTypeBuilder<ActaRegistral> builder)
     {
-        builder.ToTable("ActasRegistrales");
+        builder.ToTable("ActasRegistrales", t =>
+            t.HasCheckConstraint("CK_Acta_AnioHecho", "[AnioHecho] IS NULL OR [AnioHecho] BETWEEN 1 AND [Anio]"));
         builder.HasKey(x => x.ActaRegistralId);
         builder.Property(x => x.NumeroActa).HasMaxLength(40).IsRequired();
+        builder.Property(x => x.MotivoSuspension).HasMaxLength(500);
         builder.Property(x => x.TitularPrincipal).HasMaxLength(200).IsRequired();
         builder.Property(x => x.TitularSecundario).HasMaxLength(200);
         builder.Property(x => x.DniTitularPrincipal).HasMaxLength(20);
@@ -67,11 +69,34 @@ public sealed class ActaRegistralConfiguration : IEntityTypeConfiguration<ActaRe
             .HasFilter(null)
             .HasDatabaseName("UX_ActasRegistrales_Tipo_Numero_Anio");
         builder.HasIndex(x => new { x.DniTitularPrincipal, x.DniTitularSecundario });
+        builder.HasIndex(x => new { x.TipoActa, x.AnioHecho });
         builder.HasOne(x => x.Expediente)
             .WithMany(x => x.Actas)
             .HasForeignKey(x => x.ExpedienteId)
             .OnDelete(DeleteBehavior.Restrict);
     }
+}
+
+public sealed class ParticipanteRegistralConfiguration : IEntityTypeConfiguration<ParticipanteRegistral>
+{
+    public void Configure(EntityTypeBuilder<ParticipanteRegistral> builder)
+    {
+        builder.ToTable("ParticipantesRegistrales", t =>
+            t.HasCheckConstraint("CK_Participante_Posicion", "[Posicion] IN (1, 2) AND [Revision] > 0"));
+        builder.HasKey(x => new { x.ActaRegistralId, x.Posicion, x.Revision });
+        builder.Property(x => x.NombreHistorico).HasMaxLength(200);
+        builder.Property(x => x.Dni).HasMaxLength(20);
+        RegistroCivilConfigurationHelpers.ConfigureEnum(builder.Property(x => x.Rol));
+        builder.HasIndex(x => new { x.Dni, x.ActaRegistralId });
+        builder.HasOne(x => x.Persona).WithMany().HasForeignKey(x => x.PersonaRegistralId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ActaRegistral>().WithMany(x => x.Participantes).HasForeignKey(x => x.ActaRegistralId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class PersonaRegistralConfiguration : IEntityTypeConfiguration<PersonaRegistral>
+{
+    public void Configure(EntityTypeBuilder<PersonaRegistral> builder) => builder.ToTable("PersonasRegistrales");
 }
 
 public sealed class OriginalDigitalConfiguration : IEntityTypeConfiguration<OriginalDigital>

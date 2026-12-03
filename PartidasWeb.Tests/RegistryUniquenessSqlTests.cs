@@ -146,7 +146,8 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
             await migrator.MigrateAsync(catalog);
             Assert.Equal([initial, catalog], await db.Database.GetAppliedMigrationsAsync());
             Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
-            var legacy = await db.ActasRegistrales.AsNoTracking().OrderBy(x => x.NumeroActa).ToListAsync();
+            var legacy = await db.ActasRegistrales.AsNoTracking().OrderBy(x => x.NumeroActa)
+                .Select(x => new { x.ActaRegistralId, x.ExpedienteId, x.DocumentoFuenteRef, x.VisibleEnConsulta }).ToListAsync();
             Assert.Equal(new[] { first, second }.Order(), legacy.Select(row => row.ActaRegistralId).Order());
             Assert.All(legacy, row =>
             {
@@ -159,6 +160,7 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
             await migrator.MigrateAsync(initial);
             Assert.Equal([initial], await db.Database.GetAppliedMigrationsAsync());
             await migrator.MigrateAsync(catalog);
+            await migrator.MigrateAsync();
 
             var root = Path.Combine(Path.GetTempPath(), $"PartidasWeb-RegistryFiles-{Guid.NewGuid():N}");
             var originalTestRoot = root + "-versiones";
@@ -203,9 +205,10 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
                     new Expediente { NumeroExpediente = "VINCULO-FUTURO-2", ActaRegistralId = acta.ActaRegistralId });
                 await db.SaveChangesAsync();
                 Assert.Equal(2, await db.Expedientes.CountAsync(x => x.ActaRegistralId == acta.ActaRegistralId));
+                var aplicadas = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
                 var down = await Assert.ThrowsAsync<SqlException>(() => migrator.MigrateAsync(initial));
                 Assert.Equal(51061, down.Number);
-                Assert.Equal([initial, catalog], await db.Database.GetAppliedMigrationsAsync());
+                Assert.Equal(aplicadas, await db.Database.GetAppliedMigrationsAsync());
                 Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
             }
             finally
@@ -322,6 +325,7 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
         Assert.Equal(7, initial.Count(row => row.Apt == false));
         Assert.Equal(34, initial.Count(row => row.Apt is null));
         Assert.Equal(1000, expanded.Count);
+        Assert.Equal(750, expanded.Count(row => row.Apt.HasValue));
         Assert.All(initial, row => Assert.Contains(row, expanded));
     }
 

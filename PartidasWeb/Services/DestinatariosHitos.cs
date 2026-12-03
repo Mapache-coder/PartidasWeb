@@ -19,8 +19,8 @@ public sealed class DestinatariosHitos(IdentityDbContext identity, TimeProvider 
     }
 
     internal static IQueryable<AtencionPagada> TrabajoVigente(AuditoriaDbContext db) => db.AtencionesPagadas.Where(x =>
-        x.Estado == EstadoAtencionPagada.Asignada && (x.Solicitud.Expediente.Estado == EstadoExpediente.EnRevision ||
-        x.Solicitud.Expediente.Estado == EstadoExpediente.Subsanacion));
+        x.TrabajadorId != null && ((x.Estado == EstadoAtencionPagada.Asignada &&
+        x.Solicitud.Expediente.Estado == EstadoExpediente.EnRevision) || x.Solicitud.Expediente.Estado == EstadoExpediente.Subsanacion));
 
     internal static IQueryable<EmisionSimulada> FirmaVigente(AuditoriaDbContext db) => db.EmisionesSimuladas.Where(x =>
         x.Atencion.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion && x.RevisionPreparacion == x.Atencion.Revision &&

@@ -8,5 +8,26 @@
 {
     <p class="alert alert-warning mt-3" role="status">@warning</p>
 }
+<p class="mt-3">Año del hecho @(Model.AnioHecho?.ToString() ?? "Sin registrar")</p>
+@if (Model.Suspendida)
+{
+    <p class="alert alert-warning">Acta suspendida para solicitudes y cobros nuevos. Los expedientes pagados se mantienen en revisión registral.</p>
+    @if (Model.MotivoSuspension is { } motivo) { <p>@motivo</p> }
+    @if (ViewData["RevisionRegistral"] is IReadOnlyList<Guid> pendientes && pendientes.Count > 0)
+    {
+        <h2 class="h5">Expedientes en revisión registral</h2>
+        <ul>@foreach (var id in pendientes) { <li>@id</li> }</ul>
+    }
+}
+@if (Model.CanEdit)
+{
+    <form asp-action="CambiarSuspension" asp-route-id="@Model.ActaRegistralId" method="post">
+        <input type="hidden" name="version" value="@Model.RowVersion" />
+        <input type="hidden" name="suspender" value="@(!Model.Suspendida ? "true" : "false")" />
+        <label for="motivo-suspension">Motivo</label>
+        <input id="motivo-suspension" name="motivo" maxlength="500" required class="form-control mb-2" />
+        <button class="btn btn-outline-primary">@(Model.Suspendida ? "Rehabilitar acta" : "Suspender acta")</button>
+    </form>
+}
 <a class="btn btn-link mt-3" asp-action="Originales" asp-route-id="@Model.ActaRegistralId">Originales privados</a>
 <a class="btn btn-link mt-3" asp-action="Index">Volver al listado</a>

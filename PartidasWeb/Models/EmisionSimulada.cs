@@ -16,6 +16,7 @@ public sealed class EmisionSimulada
     public Guid? ClaveAprobacion { get; set; }
     public Guid? CorrelacionAprobacion { get; set; }
     public DateTimeOffset? AprobadaUtc { get; set; }
+    public string? IdentidadFirmantePdf { get; set; }
     public Guid? ArchivoRef { get; set; }
     public string? HashFinal { get; set; }
     public long? Bytes { get; set; }

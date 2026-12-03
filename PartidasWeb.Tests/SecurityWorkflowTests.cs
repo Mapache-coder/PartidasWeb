@@ -95,6 +95,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         form["ActaRegistralId"] = portal.Record.ToString();
         form["NumeroActa"] = "900";
         form["TitularPrincipal"] = "Edición ficticia";
+        form["Motivo"] = "Corrección de datos ficticios";
         form["VisibleEnConsulta"] = "true";
         form["RowVersion"] = Convert.ToBase64String(new byte[8]);
         form["__RequestVerificationToken"] = Portal.Token(edit);
@@ -181,9 +182,45 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.NotFound, (await worker.GetAsync($"/MesaPartes/Revisar/{portal.Unassigned}")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await signer.GetAsync($"/MesaPartes/Revisar/{portal.Request}")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await administrator.GetAsync($"/MesaPartes/Revisar/{portal.Request}")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await administrator.GetAsync("/MesaPartes/Reportes")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await worker.GetAsync("/MesaPartes/Reportes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await administrator.GetAsync("/MesaPartes/Reportes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await worker.GetAsync("/MesaPartes/Reportes")).StatusCode);
         Assert.Equal(HttpStatusCode.Redirect, (await signer.GetAsync("/MesaPartes/Reportes")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await worker.GetAsync("/MesaPartes/ReportesAsignados")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await administrator.GetAsync("/MesaPartes/ReportesAsignados")).StatusCode);
+    }
+
+    [Fact]
+    public async Task AdministrativeReportsRevalidateCapabilityAndEnabledAccount()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        var permiso = new Claim(PortalPolicies.TipoPermiso, PortalPolicies.ConsultarPanelAdministrativo);
+        await isolated.UpdateAdministratorAsync(async (users, user) => Assert.True((await users.AddClaimAsync(user, permiso)).Succeeded));
+        using var admin = await isolated.SignInAsync("administrador", LoginProfile.PersonalMunicipal);
+
+        var allowed = await admin.GetAsync("/MesaPartes/Reportes");
+        Assert.Equal("/Administracion", allowed.Headers.Location?.OriginalString.TrimEnd('/'));
+        var inicio = await admin.GetStringAsync("/");
+        Assert.Contains("Panel administrativo", inicio);
+        Assert.Contains("Resumen del sistema", inicio);
+        await isolated.UpdateAdministratorAsync(async (users, user) => Assert.True((await users.RemoveClaimAsync(user, permiso)).Succeeded));
+        foreach (var route in new[] { "/MesaPartes/Reportes", "/Administracion", "/MesaPartes/ReportesAsignados" })
+        {
+            var denied = await admin.GetAsync(route);
+            Assert.Contains("/Cuenta/AccesoDenegado", denied.Headers.Location?.OriginalString ?? "");
+        }
+        inicio = await admin.GetStringAsync("/");
+        Assert.DoesNotContain("Panel administrativo", inicio);
+        Assert.DoesNotContain("Resumen del sistema", inicio);
+        Assert.DoesNotContain("href=\"/MesaPartes/Reportes\"", inicio);
+        await isolated.UpdateAdministratorAsync(async (users, user) =>
+        {
+            Assert.True((await users.AddClaimAsync(user, permiso)).Succeeded);
+            user.MunicipalDeshabilitado = true;
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        });
+        var disabled = await admin.GetAsync("/MesaPartes/Reportes");
+        Assert.Contains("/Cuenta/AccesoDenegado", disabled.Headers.Location?.OriginalString ?? "");
     }
 
     [Fact]
@@ -1486,6 +1523,13 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var user = (await users.FindByNameAsync("mantenimiento"))!;
             Assert.True((await users.RemoveClaimAsync(user, new Claim(PortalPolicies.TipoPermiso, PortalPolicies.CatalogoEscritura))).Succeeded);
+        }
+
+        internal async Task UpdateAdministratorAsync(Func<UserManager<ApplicationUser>, ApplicationUser, Task> update)
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            await update(users, (await users.FindByNameAsync("administrador"))!);
         }
 
         internal async Task RevokeSatAsync()

@@ -95,6 +95,12 @@ M04 SHALL conservar la referencia, intento y resultado incierto, consultar la mi
 - **THEN** usa el importe, moneda, orden y expediente del registro financiero de origen y conserva esa evidencia con su resultado de conciliación
 - **AND** la mera incertidumbre sin cobro acreditado permanece pendiente y no genera una devolución ni un nuevo cobro
 
+#### Scenario: Cancelación concurrente con pago o vencimiento
+
+- **WHEN** M03 solicita verificar una cancelación autorizada por el propietario, incluso en carrera con confirmación, vencimiento o asociación de orden
+- **THEN** M04 revalida estado y evidencia financiera bajo los mismos bloqueos SQL y emite un hecho de ausencia definitiva solo cuando la acredita
+- **AND** una confirmación previa o incierta conserva sus registros y el cupo correspondiente, y un cobro tardío acreditado queda en conciliación sin reabrir el cierre confirmado
+
 ### Requirement: Auditar la operación financiera simulada
 
 El sistema SHALL auditar emisión, consulta, preparación para impresión, intentos, confirmaciones, denegaciones y conciliación con actor interno, correlación, resultado y fecha UTC, bajo las garantías vigentes de auditoría (RF-13, RN-40, RNF-10).

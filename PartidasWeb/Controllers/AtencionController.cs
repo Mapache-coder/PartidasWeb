@@ -16,7 +16,8 @@ public sealed class AtencionController(AtencionPagadaService service, PortalAcco
     {
         if (await account.GetUserAsync() is not { } user)
             return NotFound();
-        return View(new BandejaAtencion(await service.DisponibleAsync(user.Id, ct), await service.BandejaAsync(user.Id, ct)));
+        return View(new BandejaAtencion(await service.DisponibleAsync(user.Id, ct), await service.BandejaAsync(user.Id, ct),
+            await service.BandejaAsync(user.Id, ct, preparadas: true)));
     }
 
     [HttpPost]
@@ -54,8 +55,11 @@ public sealed class AtencionController(AtencionPagadaService service, PortalAcco
         if (result != OriginalResult.Success)
             return Resolver(result, id);
         PortalAuditMiddleware.SetExpediente(HttpContext, id);
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "VISTA_PREVIA_PRIVADA");
         Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return File(content!, "application/pdf", "original-registral.pdf");
+        Response.Headers["Content-Security-Policy"] = "frame-ancestors 'same-origin'";
+        Response.Headers.ContentDisposition = "inline; filename=original-registral.pdf";
+        return File(content!, "application/pdf");
     }
 
     [HttpPost]
@@ -96,10 +100,23 @@ public sealed class AtencionController(AtencionPagadaService service, PortalAcco
             id, nameof(Bandeja));
     }
 
+    [HttpPost]
+    [Authorize(Policy = PortalPolicies.AtenderExpediente)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Subsanar(Guid id, Guid revision, string? motivo, CancellationToken ct)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest();
+        if (await account.GetUserAsync() is not { } user)
+            return NotFound();
+        return Resolver(await service.SubsanarAsync(user.Id, id, revision, motivo,
+            PortalAuditMiddleware.GetCorrelation(HttpContext), ct), id);
+    }
+
     [HttpGet]
     [Authorize(Policy = PortalPolicies.ReasignarExpediente)]
     public async Task<IActionResult> Supervision(CancellationToken ct) =>
-        View(new SupervisionAtencion(await service.SupervisarAsync(ct), await service.TrabajadoresDisponiblesAsync(ct)));
+        View(new SupervisionAtencion(await service.SupervisarAsync(ct, incluirPreparadas: true), await service.TrabajadoresDisponiblesAsync(ct)));
 
     [HttpPost]
     [Authorize(Policy = PortalPolicies.ReasignarExpediente)]
@@ -140,6 +157,6 @@ public sealed class AtencionController(AtencionPagadaService service, PortalAcco
     }
 }
 
-public sealed record BandejaAtencion(bool Disponible, IReadOnlyList<AtencionResumen> Tareas);
+public sealed record BandejaAtencion(bool Disponible, IReadOnlyList<AtencionResumen> Tareas, IReadOnlyList<AtencionResumen> Preparadas);
 public sealed record DetalleAtencion(AtencionResumen Tarea, IReadOnlyList<OriginalListItem> Versiones);
 public sealed record SupervisionAtencion(IReadOnlyList<AtencionResumen> Tareas, IReadOnlyList<string> Trabajadores);

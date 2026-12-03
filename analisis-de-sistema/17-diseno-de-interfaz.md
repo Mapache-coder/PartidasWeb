@@ -2,7 +2,7 @@
 
 **Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
 
-**Estado:** especificación de diseño objetivo. La dirección visual morada, minimalista, con tema claro y oscuro está aprobada; tokens, nombres de vistas y distribución concreta son propuestas de implementación. Referencias: RF-01 a RF-34, AC-05, AC-07, RNF-05, RNF-08, RNF-12, documentos 13 a 16 y 18. No implica reemplazar todavía las vistas existentes.
+**Estado**. Diseño objetivo con tema claro verde petróleo y blanco y tema oscuro morado. Los tokens, nombres de vistas y distribución quedan por definir en el incremento visual. Referencias RF-01 a RF-34, AC-05, AC-07, RNF-05, RNF-08, RNF-12, documentos 13 a 16 y 18.
 
 ## 1. Objetivos y principios
 
@@ -21,16 +21,16 @@
 | `--surface-card` | `#FFFFFF` | `#1C1D2C` | Tarjetas, formularios |
 | `--text-primary` | `#1F2030` | `#F3F0FF` | Texto principal |
 | `--text-secondary` | `#475569` | `#B4B7C9` | Texto auxiliar |
-| `--brand-primary` | `#7C3AED` | `#A78BFA` | Enlaces, acentos y foco |
-| `--button-primary` | `#6D28D9` | `#6D28D9` | Botón con texto blanco |
-| `--brand-soft` | `#EDE9FE` | `#352653` | Selección y fondos suaves |
+| `--brand-primary` | Verde petróleo, tono pendiente | `#A78BFA` | Enlaces, acentos y foco |
+| `--button-primary` | Verde petróleo, tono pendiente | `#6D28D9` | Botón con texto blanco |
+| `--brand-soft` | Claro, tono pendiente | `#352653` | Selección y fondos suaves |
 | `--border` | `#D8D4E1` | `#45445B` | Separación visual |
 | `--success-text` | `#166534` | `#86EFAC` | Éxito acompañado de texto |
 | `--warning-text` | `#92400E` | `#FCD34D` | Atención requerida |
 | `--error-text` | `#B91C1C` | `#FCA5A5` | Error o denegación |
 
 - Tipografía candidata: Inter o pila de fuentes de sistema, texto base 16 px, auxiliares 14 px, títulos 24–32 px en escritorio, ajustados a móvil. Espaciado base 4/8 px; bordes 8–12 px; sombras discretas.
-- Botones: primario morado para la acción principal; secundario con borde; peligro solo para acciones destructivas o denegaciones. Confirmación explícita de operaciones sensibles; no usar solo color.
+- El botón primario usa el color principal del tema y el secundario lleva borde. Las operaciones sensibles exigen confirmación y comunican su resultado con texto.
 - Tema: claro, oscuro y preferencia del sistema; selector accesible en cabecera; conservar preferencia local sin información sensible; evitar destellos iniciales; no altera permisos ni estados.
 - Contraste: probar texto normal 4.5:1, texto grande y elementos no textuales relevantes 3:1; no dar por certificados los colores antes de verificar combinaciones, estados hover/foco/deshabilitado. Foco visible y no oculto; objetivo de área táctil 44 px cuando sea viable.
 - No incluir logos oficiales sin autorización. Nombre visible MiPartida Digital; leyenda «Demostración — datos ficticios» en entornos de prueba.

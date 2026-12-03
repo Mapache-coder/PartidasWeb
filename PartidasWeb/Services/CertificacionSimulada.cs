@@ -8,7 +8,7 @@ using PdfSharp.Pdf.IO;
 namespace PartidasWeb.Services;
 
 public sealed record FirmaPendiente(Guid ExpedienteId, string Numero, Guid RevisionPreparacion, Guid RevisionOriginal,
-    EstadoEmisionSimulada Estado);
+    EstadoEmisionSimulada Estado, Guid? ClaveAprobacion);
 public sealed record ComandoFirma(Guid ExpedienteId, Guid RevisionPreparacion, Guid RevisionOriginal, Guid Clave);
 public sealed record ResultadoFirma(string Codigo)
 {
@@ -16,7 +16,8 @@ public sealed record ResultadoFirma(string Codigo)
 }
 
 public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbContext identity, SolicitudesCiudadanas m03,
-    AtencionPagadaService atencion, PrivateRegistryFiles files, PdfEmisionSimulada pdf, CertificacionOptions options, TimeProvider clock)
+    AtencionPagadaService atencion, PrivateRegistryFiles files, PdfEmisionSimulada pdf, CertificacionOptions options, TimeProvider clock,
+    AvisosOperativos? avisos = null, DestinatariosHitos? personal = null)
 {
     private const int LimitePdfFinal = 32 * 1024 * 1024;
 
@@ -24,42 +25,87 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
     {
         await using var tx = await m03.LockAsync(AtencionPagadaService.DispatchLock, ct);
         var autorizados = await Firmantes().ToListAsync(ct);
-        if (autorizados.Count == 0)
+        var supervisores = avisos is not null && personal is not null
+            ? await personal.Personal(PortalPolicies.Administrador, PortalPolicies.SupervisarPlazos).ToListAsync(ct) : [];
+        if (autorizados.Count == 0 && supervisores.Count == 0)
             return;
-        var firmanteUnico = autorizados.Count == 1 ? autorizados[0] : null;
-        var pendientes = await db.AtencionesPagadas.AsNoTracking()
-            .Where(x => x.Estado == EstadoAtencionPagada.Preparada && x.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion &&
+        var cola = from x in db.AtencionesPagadas
+            from e in db.EmisionesSimuladas.Where(e => e.ExpedienteId == x.ExpedienteId && e.RevisionPreparacion == x.Revision).DefaultIfEmpty()
+            where x.Estado == EstadoAtencionPagada.Preparada && x.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion &&
                 x.Solicitud.PagoConfirmadoUtc != null && x.Solicitud.Cupo != null &&
                 !x.Solicitud.PagoIncierto && !x.Solicitud.ConciliacionExcepcional &&
-                (firmanteUnico == null || x.TrabajadorId != firmanteUnico) &&
+                !db.ActasRegistrales.Any(a => a.ActaRegistralId == x.Solicitud.ActaRegistralId && a.Suspendida) &&
                 x.OriginalPreparado != null && x.OriginalPreparado.Vigente && x.OriginalPreparado.Apto == true &&
                 x.OriginalPreparado.Estado == EstadoOriginal.Verificado &&
-                !db.EmisionesSimuladas.Any(e => e.ExpedienteId == x.ExpedienteId && e.RevisionPreparacion == x.Revision))
-            .OrderBy(x => x.Solicitud.PlazoHastaUtc).ThenBy(x => x.ExpedienteId)
-            .Select(x => new { x.ExpedienteId, x.TrabajadorId, x.Revision, Original = x.OriginalPreparado!.Id, OriginalRevision = x.OriginalPreparado.Revision })
+                (e == null || e.Estado != EstadoEmisionSimulada.Publicada && e.Estado != EstadoEmisionSimulada.Invalidada &&
+                    (!autorizados.Contains(e.FirmanteId) || e.FirmanteId == x.TrabajadorId))
+            let puedeAsignar = autorizados.Any(id => id != x.TrabajadorId &&
+                (e == null || e.ClaveAprobacion == null ||
+                    !db.EmisionesSimuladas.Any(otra => otra.FirmanteId == id && otra.ClaveAprobacion == e.ClaveAprobacion)))
+            select new { x.ExpedienteId, x.TrabajadorId, x.Revision, Original = x.OriginalPreparado!.Id,
+                OriginalRevision = x.OriginalPreparado.Revision, Emision = e, PuedeAsignar = puedeAsignar, x.Solicitud.PlazoHastaUtc };
+        cola = supervisores.Count == 0 ? cola.Where(x => x.PuedeAsignar) : cola.Where(x => x.PuedeAsignar ||
+            db.AvisosTramite.Count(a => a.HechoId == x.Revision && a.Tipo == TipoAvisoTramite.FirmaSinRelevo &&
+                a.Ambito == AmbitoAvisoTramite.Supervisor && supervisores.Contains(a.DestinatarioId)) < supervisores.Count);
+        var pendientes = await cola.OrderBy(x => x.PlazoHastaUtc).ThenBy(x => x.ExpedienteId)
             .Take(50).ToListAsync(ct);
         var cargas = await db.EmisionesSimuladas.Where(x => x.Estado != EstadoEmisionSimulada.Publicada &&
                 x.Estado != EstadoEmisionSimulada.Invalidada && x.RevisionPreparacion == x.Atencion.Revision)
             .GroupBy(x => x.FirmanteId).Select(x => new { Id = x.Key, Count = x.Count() })
             .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+        var clavesRelevadas = new HashSet<(string, Guid)>();
         foreach (var item in pendientes)
         {
-            var firmante = autorizados.Where(x => !string.Equals(x, item.TrabajadorId, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(x => cargas.GetValueOrDefault(x)).ThenBy(x => x, StringComparer.Ordinal).FirstOrDefault();
-            if (firmante is null)
-                continue;
-            db.EmisionesSimuladas.Add(new()
+            var candidatos = autorizados.Where(x => !string.Equals(x, item.TrabajadorId, StringComparison.OrdinalIgnoreCase));
+            if (item.Emision?.ClaveAprobacion is { } clave)
             {
-                ExpedienteId = item.ExpedienteId, RevisionPreparacion = item.Revision,
-                OriginalId = item.Original, RevisionOriginal = item.OriginalRevision, FirmanteId = firmante,
-                CodigoPublico = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant()
-            });
+                var clavesOcupadas = await db.EmisionesSimuladas.Where(e => e.ClaveAprobacion == clave)
+                    .Select(e => e.FirmanteId).ToListAsync(ct);
+                candidatos = candidatos.Where(x => !clavesOcupadas.Contains(x, StringComparer.OrdinalIgnoreCase) && !clavesRelevadas.Contains((x, clave)));
+            }
+            var firmante = candidatos.OrderBy(x => cargas.GetValueOrDefault(x)).ThenBy(x => x, StringComparer.Ordinal).FirstOrDefault();
+            if (firmante is null)
+            {
+                await AvisarSinRelevoAsync(item.ExpedienteId, item.Revision, supervisores, correlacion, ct);
+                continue;
+            }
+            if (item.Emision is { } emision)
+            {
+                var anterior = emision.FirmanteId;
+                var motivo = anterior == item.TrabajadorId ? "RELEVO_PREPARADOR" : "RELEVO_FIRMANTE_NO_HABILITADO";
+                Auditar(item.ExpedienteId, anterior, correlacion, motivo, ResultadoAuditoria.Exito);
+                emision.FirmanteId = firmante;
+                emision.Revision = Guid.NewGuid();
+                if (emision.ClaveAprobacion is { } aprobacion)
+                    clavesRelevadas.Add((firmante, aprobacion));
+                Auditar(item.ExpedienteId, firmante, correlacion, "FIRMANTE_RELEVADO", ResultadoAuditoria.Exito);
+                cargas[anterior] = cargas.GetValueOrDefault(anterior) - 1;
+            }
+            else
+            {
+                db.EmisionesSimuladas.Add(new()
+                {
+                    ExpedienteId = item.ExpedienteId, RevisionPreparacion = item.Revision,
+                    OriginalId = item.Original, RevisionOriginal = item.OriginalRevision, FirmanteId = firmante,
+                    CodigoPublico = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant()
+                });
+                Auditar(item.ExpedienteId, firmante, correlacion, "ASIGNADA", ResultadoAuditoria.Exito);
+            }
             cargas[firmante] = cargas.GetValueOrDefault(firmante) + 1;
-            Auditar(item.ExpedienteId, "M05", correlacion, "ASIGNADA", ResultadoAuditoria.Exito);
         }
         await db.SaveChangesAsync(ct);
         if (tx is not null)
             await tx.CommitAsync(ct);
+    }
+
+    private async Task AvisarSinRelevoAsync(Guid expediente, Guid revision, List<string> supervisores, Guid correlacion, CancellationToken ct)
+    {
+        if (avisos is null || supervisores.Count == 0)
+            return;
+        var avisados = await db.AvisosTramite.Where(x => x.HechoId == revision && x.Tipo == TipoAvisoTramite.FirmaSinRelevo &&
+            x.Ambito == AmbitoAvisoTramite.Supervisor).Select(x => x.DestinatarioId).ToListAsync(ct);
+        foreach (var supervisor in supervisores.Except(avisados))
+            avisos.Registrar(expediente, revision, TipoAvisoTramite.FirmaSinRelevo, supervisor, correlacion, AmbitoAvisoTramite.Supervisor);
     }
 
     public async Task<List<FirmaPendiente>> BandejaAsync(string actor, CancellationToken ct)
@@ -69,11 +115,12 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
         return await db.EmisionesSimuladas.AsNoTracking().Where(x => x.FirmanteId == actor &&
                 x.Estado != EstadoEmisionSimulada.Publicada && x.Estado != EstadoEmisionSimulada.Invalidada &&
                 x.Atencion.Estado == EstadoAtencionPagada.Preparada && x.Atencion.Revision == x.RevisionPreparacion &&
+                !db.ActasRegistrales.Any(a => a.ActaRegistralId == x.Atencion.Solicitud.ActaRegistralId && a.Suspendida) &&
                 x.Atencion.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion &&
                 x.Atencion.TrabajadorId != actor && !x.Atencion.Solicitud.ConciliacionExcepcional && !x.Atencion.Solicitud.PagoIncierto)
             .OrderBy(x => x.Atencion.Solicitud.PlazoHastaUtc).ThenBy(x => x.ExpedienteId)
             .Select(x => new FirmaPendiente(x.ExpedienteId, x.Atencion.Solicitud.Expediente.NumeroExpediente,
-                x.RevisionPreparacion, x.RevisionOriginal, x.Estado)).ToListAsync(ct);
+                x.RevisionPreparacion, x.RevisionOriginal, x.Estado, x.ClaveAprobacion)).ToListAsync(ct);
     }
 
     public async Task<Stream?> PrevisualizarAsync(string actor, ComandoFirma comando, Guid correlacion, CancellationToken ct)
@@ -129,6 +176,8 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
             return "RECURSO_NO_DISPONIBLE";
         if (fila.Estado == EstadoEmisionSimulada.Publicada)
             return "EMISION_PUBLICADA";
+        if (fila.ClaveAprobacion is { } clave && clave != comando.Clave)
+            return "RECUPERACION_REQUERIDA";
         var url = options.UrlVerificacion(fila.CodigoPublico);
         if (url is null)
             return "URL_PUBLICA_NO_CONFIGURADA";
@@ -161,7 +210,10 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
         return await db.EmisionesSimuladas.Include(x => x.Atencion).ThenInclude(x => x.Solicitud)
             .SingleOrDefaultAsync(x => x.ExpedienteId == comando.ExpedienteId && x.FirmanteId == actor &&
                 x.Atencion.TrabajadorId != actor && x.RevisionPreparacion == comando.RevisionPreparacion &&
-                x.RevisionOriginal == comando.RevisionOriginal && x.Estado != EstadoEmisionSimulada.Invalidada, ct);
+                x.RevisionOriginal == comando.RevisionOriginal && x.Estado != EstadoEmisionSimulada.Invalidada &&
+                (x.Estado == EstadoEmisionSimulada.Publicada ||
+                    (x.Atencion.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion &&
+                        !db.ActasRegistrales.Any(a => a.ActaRegistralId == x.Atencion.Solicitud.ActaRegistralId && a.Suspendida))), ct);
     }
 
     private async Task<DocumentoPreparado?> RevalidarAsync(EmisionSimulada fila, Guid correlacion, CancellationToken ct)
@@ -177,10 +229,18 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
 
     private async Task<string> ReservarAsync(EmisionSimulada fila, string actor, Guid clave, Guid correlacion, CancellationToken ct)
     {
-        if (await db.EmisionesSimuladas.AnyAsync(x => x.Id != fila.Id && x.FirmanteId == actor && x.ClaveAprobacion == clave, ct))
-            return "CLAVE_EN_USO";
         if (fila.Estado != EstadoEmisionSimulada.Pendiente)
             return "CONTINUAR";
+        if (await db.EmisionesSimuladas.AnyAsync(x => x.Id != fila.Id && x.FirmanteId == actor && x.ClaveAprobacion == clave, ct))
+            return "CLAVE_EN_USO";
+        var identidadFirmante = await identity.Users.AsNoTracking().Where(x => x.Id == actor)
+            .Select(x => new { x.NombreCompleto, x.UserName, x.Email, x.Dni }).SingleAsync(ct);
+        var nombre = identidadFirmante.NombreCompleto?.Trim();
+        var nombreInstitucional = !string.IsNullOrWhiteSpace(nombre) && !nombre.Any(char.IsControl) &&
+            !new[] { identidadFirmante.UserName, identidadFirmante.Email, identidadFirmante.Dni }
+                .Any(x => string.Equals(x, nombre, StringComparison.OrdinalIgnoreCase));
+        fila.IdentidadFirmantePdf = nombreInstitucional ? nombre :
+            $"Identificador institucional {PortalAuditMiddleware.PseudonimoActor(actor)}";
         fila.ClaveAprobacion = clave;
         fila.CorrelacionAprobacion = correlacion;
         fila.AprobadaUtc = clock.GetUtcNow();
@@ -206,7 +266,9 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
             await using var original = await AbrirAsync(preparado.ReferenciaPrivada, preparado.Sha256, preparado.Bytes, ct);
             if (original is null)
                 return "ORIGINAL_NO_RECUPERABLE";
-            await using var final = pdf.Crear(original, url);
+            var constancia = fila.IdentidadFirmantePdf is { } firmante && fila.AprobadaUtc is { } aprobada
+                ? new DatosConstanciaPdf(firmante, aprobada, fila.CodigoPublico) : null;
+            await using var final = pdf.Crear(original, url, constancia);
             var reference = Guid.NewGuid();
             var persistido = await files.WriteAsync(reference, final, ct, LimitePdfFinal, durable: true);
             await using var verificado = await files.OpenVerifiedAsync(reference, persistido.Hash, persistido.Bytes, ct, verifyPdfStructure: true);

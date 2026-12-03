@@ -73,6 +73,8 @@ public sealed class AvisosOperativos(AuditoriaDbContext db, TimeProvider clock, 
         TipoAvisoTramite.Alerta24 => "El trámite alcanzó las 24 horas desde el pago.",
         TipoAvisoTramite.Alerta36 => "El trámite alcanzó las 36 horas desde el pago.",
         TipoAvisoTramite.Vencimiento48 => "El trámite alcanzó el vencimiento de 48 horas.",
+        TipoAvisoTramite.FirmaSinRelevo => "El expediente sigue pendiente de firma. No hay un firmante elegible.",
+        TipoAvisoTramite.ColaSinTrabajador => "El expediente sigue en cola. No hay un trabajador disponible.",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo))
     };
 }

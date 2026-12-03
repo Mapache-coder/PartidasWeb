@@ -23,7 +23,11 @@
     {
         <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Bandeja"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">☷</div><h3 class="h5">Bandeja de expedientes</h3><p class="text-muted mb-0">Revisa y atiende solicitudes pendientes.</p></div></a></div>
     }
-    @if (Model.IsOperator || Model.CanReadReports)
+    @if (Model.IsOperator)
+    {
+        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="ReportesAsignados"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▥</div><h3 class="h5">Reportes asignados</h3><p class="text-muted mb-0">Consulta los indicadores de tus expedientes asignados.</p></div></a></div>
+    }
+    @if (Model.CanReadReports)
     {
         <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Reportes"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▥</div><h3 class="h5">Reportes</h3><p class="text-muted mb-0">Consulta indicadores operativos autorizados.</p></div></a></div>
     }

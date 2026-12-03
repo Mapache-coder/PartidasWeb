@@ -7,8 +7,7 @@ using PartidasWeb.Services;
 namespace PartidasWeb.Controllers;
 
 [Authorize]
-public sealed class MesaPartesController(MvcWorkflowServices workflows, PortalAccount account, IAssignedExpedientes assignments,
-    IAuthorizationService authorization) : Controller
+public sealed class MesaPartesController(MvcWorkflowServices workflows, PortalAccount account, IAssignedExpedientes assignments) : Controller
 {
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Trabajador)]
@@ -81,15 +80,13 @@ public sealed class MesaPartesController(MvcWorkflowServices workflows, PortalAc
             : NotFound();
 
     [HttpGet]
-    [Authorize(Policy = PortalPolicies.Reportes)]
-    public async Task<IActionResult> Reportes(CancellationToken cancellationToken)
-    {
-        if ((await authorization.AuthorizeAsync(User, PortalPolicies.ConsultarPanelAdministrativo)).Succeeded)
-            return RedirectToAction("Index", "Administracion");
-        var isAdministrator = (await authorization.AuthorizeAsync(User, PortalPolicies.Administrador)).Succeeded;
-        var scope = isAdministrator ? null : await ActiveAssignmentsAsync(cancellationToken);
-        return View(await workflows.GetReportsAsync(scope, cancellationToken));
-    }
+    [Authorize(Policy = PortalPolicies.ConsultarPanelAdministrativo)]
+    public IActionResult Reportes() => RedirectToAction("Index", "Administracion");
+
+    [HttpGet]
+    [Authorize(Policy = PortalPolicies.Trabajador)]
+    public async Task<IActionResult> ReportesAsignados(CancellationToken cancellationToken) =>
+        View(nameof(Reportes), await workflows.GetReportsAsync(await ActiveAssignmentsAsync(cancellationToken), cancellationToken));
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Trabajador)]

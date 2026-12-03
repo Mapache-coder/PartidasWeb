@@ -33,7 +33,7 @@
         {
             <span class="ms-2">Leída</span>
         }
-        @if (aviso.Tipo is not (TipoAvisoTramite.Alerta24 or TipoAvisoTramite.Alerta36 or TipoAvisoTramite.Vencimiento48))
+        @if (aviso.Ambito == AmbitoAvisoTramite.Ciudadano)
         {
             <a class="d-block mt-2" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@aviso.ExpedienteId">Ver trámite</a>
         }

@@ -49,6 +49,7 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            ParticipantesRegistrales.Registrar(acta);
             db.ActasRegistrales.Add(acta);
             db.AuditoriaLogs.Add(CreateAudit(acta.ExpedienteId, operation, "AgregarActa", ResultadoAuditoria.Exito, null));
             await db.SaveChangesAsync(cancellationToken);

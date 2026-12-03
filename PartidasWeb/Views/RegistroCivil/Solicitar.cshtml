@@ -1,4 +1,5 @@
 @model FormularioSolicitudViewModel
+@inject PartidasWeb.Services.RegistryCatalogOptions Catalogo
 @{
     ViewData["Title"] = "Solicitar acta";
 }
@@ -20,6 +21,10 @@
 }
 else
 {
+    @if (Catalogo.FictionalCitizenSearch)
+    {
+        <p><a asp-action="BuscarAutenticada">Buscar por DNI y año del hecho</a></p>
+    }
     <form asp-action="PrepararSolicitud" method="post" class="row g-3 mb-3">
         <div class="col-md-4">
             <label asp-for="Busqueda.TipoActa" class="form-label"></label>

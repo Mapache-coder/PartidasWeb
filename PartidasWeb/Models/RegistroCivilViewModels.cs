@@ -23,12 +23,37 @@ public sealed record FormularioSolicitudViewModel(ActaSearchViewModel Busqueda, 
 public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string NumeroExpediente, TipoActa TipoActa,
     EstadoExpediente Estado, DateTimeOffset FechaActualizacionUtc, DateTimeOffset? ReservaHastaUtc = null,
     DateTimeOffset? PlazoHastaUtc = null, decimal? Importe = null, string? Moneda = null,
-    bool EnConciliacion = false);
+    bool EnConciliacion = false, string? Titulares = null, Guid? Revision = null, bool CupoOcupado = false,
+    bool ObligacionFinancieraPendiente = false, DateTimeOffset? CierreConfirmadoUtc = null, DateTimeOffset? PublicadaUtc = null)
+{
+    public bool PuedeSolicitarCancelacion => Estado == EstadoExpediente.PendientePago && CupoOcupado &&
+        !ObligacionFinancieraPendiente && !EnConciliacion && Revision.HasValue;
+
+    public FiltroSeguimiento Grupo(DateTimeOffset ahoraUtc)
+    {
+        if (CupoOcupado || ObligacionFinancieraPendiente || EnConciliacion ||
+            Estado is EstadoExpediente.PendientePago or EstadoExpediente.Pagada or EstadoExpediente.EnRevision or
+            EstadoExpediente.Subsanacion or EstadoExpediente.Firmado or EstadoExpediente.ColaTrabajador or
+            EstadoExpediente.Preparacion or EstadoExpediente.EnDevolucion)
+            return FiltroSeguimiento.Activas;
+        return Estado switch
+        {
+            EstadoExpediente.CerradaSinPago when CierreConfirmadoUtc is { } cierre && cierre <= ahoraUtc.AddHours(-24)
+                => FiltroSeguimiento.Archivadas,
+            EstadoExpediente.Entregado when PublicadaUtc is { } publicacion && publicacion <= ahoraUtc.AddDays(-90)
+                => FiltroSeguimiento.Archivadas,
+            _ => FiltroSeguimiento.Recientes
+        };
+    }
+}
+
+public enum FiltroSeguimiento { Vigentes, Activas, Recientes, Archivadas }
 
 public sealed record HitoSolicitudViewModel(EstadoExpediente Estado, DateTimeOffset FechaUtc, bool EnConciliacion = false);
 
 public sealed record SeguimientoSolicitudViewModel(IReadOnlyList<ExpedienteSummaryViewModel> Expedientes,
-    IReadOnlyList<HitoSolicitudViewModel> Historial);
+    IReadOnlyList<HitoSolicitudViewModel> Historial, FiltroSeguimiento Filtro, int CuposDisponibles,
+    DateTimeOffset AhoraUtc, bool EsDetalle);
 
 public sealed class SubsanacionViewModel
 {
@@ -146,8 +171,12 @@ public class ActaEditViewModel
     public TipoActa TipoActa { get; set; }
     [Required, StringLength(40), Display(Name = "Número de acta")]
     public string NumeroActa { get; set; } = string.Empty;
-    [Range(1900, 9999), Display(Name = "Año")]
+    [Range(1, 9999), Display(Name = "Año registral")]
     public short Anio { get; set; }
+    [Range(1, 9999), Display(Name = "Año del hecho")]
+    public short? AnioHecho { get; set; }
+    [StringLength(500)]
+    public string? Motivo { get; set; }
     [Required, StringLength(200), Display(Name = "Titular principal")]
     public string TitularPrincipal { get; set; } = string.Empty;
     [StringLength(200), Display(Name = "Titular secundario")]
@@ -167,6 +196,20 @@ public sealed class ActaDetailsViewModel : ActaEditViewModel
     public EstadoExpediente? Estado { get; init; }
     public DateTimeOffset FechaRegistroUtc { get; init; }
     public bool CanEdit { get; init; }
+    public bool Suspendida { get; init; }
+    public string? MotivoSuspension { get; init; }
+}
+
+public sealed record CoincidenciaRegistral(Guid Id, string Numero, short AnioRegistral, short? AnioHecho, string Principal, string? Segundo);
+public sealed class BusquedaRegistral
+{
+    public TipoActa? Tipo { get; set; }
+    public string? Dni { get; set; }
+    public short? AnioHecho { get; set; }
+    public string? Numero { get; set; }
+    public short? AnioRegistral { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public IReadOnlyList<CoincidenciaRegistral>? Resultados { get; set; }
 }
 
 public sealed record OriginalListItem(Guid Id, int Version, EstadoOriginal Estado, bool? Apto, bool Vigente, Guid Revision);

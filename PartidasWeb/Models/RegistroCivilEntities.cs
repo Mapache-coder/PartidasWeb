@@ -77,6 +77,9 @@ public sealed class ActaRegistral
     public string NumeroActa { get; set; } = string.Empty;
     public bool VisibleEnConsulta { get; set; }
     public short Anio { get; set; }
+    public short? AnioHecho { get; set; }
+    public bool Suspendida { get; set; }
+    public string? MotivoSuspension { get; set; }
     public string TitularPrincipal { get; set; } = string.Empty;
     public string? TitularSecundario { get; set; }
     public string? DniTitularPrincipal { get; set; }
@@ -92,6 +95,26 @@ public sealed class ActaRegistral
     public byte[] RowVersion { get; set; } = [];
 
     public Expediente? Expediente { get; set; }
+    public ICollection<ParticipanteRegistral> Participantes { get; } = [];
+}
+
+public enum RolParticipanteRegistral { Titular, Fallecido, Contrayente, Historico }
+
+public sealed class PersonaRegistral
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+}
+
+public sealed class ParticipanteRegistral
+{
+    public Guid ActaRegistralId { get; set; }
+    public byte Posicion { get; set; }
+    public int Revision { get; set; }
+    public Guid PersonaRegistralId { get; set; }
+    public PersonaRegistral Persona { get; set; } = null!;
+    public RolParticipanteRegistral Rol { get; set; }
+    public string NombreHistorico { get; set; } = null!;
+    public string? Dni { get; set; }
 }
 
 public enum EstadoOriginal { Cargado, Verificado, Observado, Sustituido }

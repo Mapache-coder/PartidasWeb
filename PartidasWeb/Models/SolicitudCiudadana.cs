@@ -30,7 +30,7 @@ public sealed class CupoSolicitud
 
 public enum TipoHechoSolicitud
 {
-    OrdenAsociada, PagoIncierto, AusenciaDefinitiva, PagoConfirmado, Publicacion, DevolucionCompletada, OrdenAnulada
+    OrdenAsociada, PagoIncierto, AusenciaDefinitiva, PagoConfirmado, Publicacion, DevolucionCompletada, OrdenAnulada, CancelacionCiudadana
 }
 
 internal sealed class HechoSolicitud

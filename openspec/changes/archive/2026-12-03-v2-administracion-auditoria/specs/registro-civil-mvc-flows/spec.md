@@ -32,6 +32,12 @@ La aplicación SHALL presentar una navegación común en español, adaptable y a
 - **THEN** cada acción verifica sesión institucional y su capacidad explícita, tanto para navegación como para acceso directo
 - **AND** las consultas de trabajador conservan el ámbito autorizado y el panel no concede facultades de preparación, firma, cobro o ejecución de devolución
 
+#### Scenario: Revocación del acceso a reportes administrativos
+
+- **WHEN** se abre directamente `/MesaPartes/Reportes` o el panel tras revocar `ConsultarPanelAdministrativo` o deshabilitar la cuenta
+- **THEN** ambas rutas deniegan el acceso y la navegación oculta el enlace administrativo
+- **AND** cualquier reporte de trabajador queda en su ruta de asignaciones vigentes y solo agrega expedientes asignados
+
 #### Scenario: Ciclo de vida municipal desde administración
 
 - **WHEN** se crean, editan, deshabilitan o reactivan cuentas municipales o se solicitan enlaces de acceso

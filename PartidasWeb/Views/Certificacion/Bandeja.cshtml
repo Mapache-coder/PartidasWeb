@@ -20,13 +20,14 @@
         <strong>@item.Numero</strong>
         <p>@(item.Estado == EstadoEmisionSimulada.Pendiente ? "Pendiente de aprobación" : "Publicación pendiente")</p>
         <a class="btn btn-outline-secondary" asp-action="Original" asp-route-expedienteId="@item.ExpedienteId"
-           asp-route-revisionPreparacion="@item.RevisionPreparacion" asp-route-revisionOriginal="@item.RevisionOriginal">Revisar PDF privado</a>
+           asp-route-revisionPreparacion="@item.RevisionPreparacion" asp-route-revisionOriginal="@item.RevisionOriginal"
+           target="_blank" rel="noopener">Ver PDF privado</a>
         <form class="d-inline" asp-action="Firmar" method="post">
             <input type="hidden" name="ExpedienteId" value="@item.ExpedienteId" />
             <input type="hidden" name="RevisionPreparacion" value="@item.RevisionPreparacion" />
             <input type="hidden" name="RevisionOriginal" value="@item.RevisionOriginal" />
-            <input type="hidden" name="Clave" value="@Guid.NewGuid()" />
-            <button class="btn btn-primary">Firmar documento</button>
+            <input type="hidden" name="Clave" value="@(item.ClaveAprobacion ?? Guid.NewGuid())" />
+            <button class="btn btn-primary">@(item.ClaveAprobacion.HasValue ? "Reanudar publicación" : "Firmar documento")</button>
         </form>
     </article>
 }

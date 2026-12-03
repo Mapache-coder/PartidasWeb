@@ -12,8 +12,8 @@
 @foreach (var tarea in Model.Tareas)
 {
     <article class="border rounded p-3 mb-3">
-        <p><strong>@tarea.Numero</strong> · @tarea.Estado · Vence @tarea.Vence.UtcDateTime.ToString("g") UTC</p>
-        @if (tarea.Estado == EstadoAtencionPagada.Asignada && Model.Trabajadores.Any(x => x != tarea.Trabajador))
+        <p><strong>@tarea.Numero</strong> · @tarea.EstadoTramite · Vence @PartidasWeb.Services.HorarioPeruano.Local(tarea.Vence).ToString("g") (Perú)</p>
+        @if (tarea.Estado != EstadoAtencionPagada.Cola && Model.Trabajadores.Any(x => x != tarea.Trabajador))
         {
             <form asp-action="Reasignar" asp-route-id="@tarea.Id" method="post" class="row g-2">
                 <input type="hidden" name="revision" value="@tarea.Revision" />
@@ -29,7 +29,7 @@
                 <label class="col-md-5">Motivo de reasignación
                     <input class="form-control" name="motivo" maxlength="500" required />
                 </label>
-                <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary">Reasignar</button></div>
+                <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary">@(tarea.EstadoTramite == EstadoExpediente.Preparacion ? "Asignar subsanación" : "Reasignar")</button></div>
             </form>
         }
     </article>

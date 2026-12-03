@@ -25,6 +25,7 @@ public sealed class EmisionSimuladaConfiguration : IEntityTypeConfiguration<Emis
         b.HasIndex(x => x.ArchivoRef).IsUnique();
         b.HasIndex(x => new { x.FirmanteId, x.ClaveAprobacion }).IsUnique().HasFilter("[ClaveAprobacion] IS NOT NULL");
         b.Property(x => x.FirmanteId).HasMaxLength(450);
+        b.Property(x => x.IdentidadFirmantePdf).HasMaxLength(200);
         b.Property(x => x.CodigoPublico).HasMaxLength(32).IsUnicode(false);
         b.Property(x => x.HashFinal).HasMaxLength(64).IsUnicode(false);
         b.Property(x => x.Modo).HasMaxLength(12);

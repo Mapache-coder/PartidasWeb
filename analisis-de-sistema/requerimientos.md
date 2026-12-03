@@ -15,7 +15,7 @@
 | Operación documental | Localizar, escanear, cargar, verificar y reutilizar documentos de los tres tipos de acta. |
 | Integraciones | SAT y RENIEC simulados; correo para autenticación y recuperación; emisión simulada de documentos ficticios; IA de Azure sujeta a disponibilidad. |
 | Demostración | Datos ficticios, sin dinero real ni emisión oficial; desarrollo local y despliegue temporal en Azure. |
-| Interfaz | Minimalista, morado, modo claro y oscuro, adaptable a dispositivos móviles. |
+| Interfaz | Tema claro verde petróleo y blanco, tema oscuro morado, adaptable a computadoras, tabletas y celulares. |
 
 ## 2. Módulos funcionales
 
