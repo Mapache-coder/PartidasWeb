@@ -1,0 +1,25 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Autorizacion
+@using Microsoft.AspNetCore.Authorization
+@model SupervisionAdmin
+@{ ViewData["Title"] = "Supervisión de expedientes"; }
+<h1>Supervisión de expedientes</h1>
+<form method="get" class="mb-3">
+    <label>Tipo de partida
+        <select class="form-select" name="tipo"><option value="">Todos</option>
+            @foreach (var tipo in Enum.GetValues<TipoActa>())
+            { <option value="@tipo" selected="@(Model.Filtro.Tipo == tipo)">@tipo</option> }
+        </select>
+    </label>
+    <button class="btn btn-primary" name="pagina" value="1">Filtrar</button>
+    @if (Model.Pagina > 1) { <button class="btn btn-outline-primary" name="pagina" value="@(Model.Pagina - 1)">Anterior</button> }
+    @if (Model.Expedientes.Count > 25) { <button class="btn btn-outline-primary" name="pagina" value="@(Model.Pagina + 1)">Siguiente</button> }
+</form>
+@if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ReasignarExpediente)).Succeeded)
+{ <p><a asp-controller="Atencion" asp-action="Supervision">Gestionar reasignaciones</a></p> }
+<h2>Carga actual por responsable</h2>
+<ul>
+    @foreach (var fila in Model.Carga)
+    { <li>@(fila.Responsable ?? "Sin asignación") · @fila.Expedientes</li> }
+</ul>
+<h2>Expedientes activos</h2>
+<partial name="_Filas" model="Model.Expedientes" />

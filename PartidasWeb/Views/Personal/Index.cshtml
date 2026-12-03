@@ -1,0 +1,16 @@
+@model IReadOnlyList<PersonalFila>
+@{ ViewData["Title"] = "Personal municipal"; var pagina = (int)(ViewData["Pagina"] ?? 1); }
+<h1>Personal municipal</h1>
+<p><a asp-action="Editar">Dar de alta una cuenta</a></p>
+<table class="table">
+    <thead><tr><th>Usuario</th><th>Nombre</th><th>Estado</th></tr></thead>
+    <tbody>
+    @foreach (var fila in Model.Take(25))
+    {
+        <tr><td><a asp-action="Editar" asp-route-id="@fila.Id">@fila.Usuario</a></td><td>@fila.Nombre</td>
+            <td>@(!fila.Habilitado ? "Deshabilitada" : fila.Pendiente ? "Pendiente de activación" : "Habilitada")</td></tr>
+    }
+    </tbody>
+</table>
+@if (pagina > 1) { <a asp-action="Index" asp-route-pagina="@(pagina - 1)">Anterior</a> }
+@if (Model.Count > 25) { <a asp-action="Index" asp-route-pagina="@(pagina + 1)">Siguiente</a> }

@@ -287,6 +287,7 @@ public sealed class CuentaController(
 
     private async Task<bool> HasInstitutionalRoleAsync(ApplicationUser user)
     {
+        if (user.MunicipalDeshabilitado || user.ActivacionMunicipalPendiente) return false;
         var roles = await userManager.GetRolesAsync(user);
         return roles.Contains(ApplicationRoles.OperadorMesaPartes, StringComparer.Ordinal)
             || roles.Contains(ApplicationRoles.Registrador, StringComparer.Ordinal)

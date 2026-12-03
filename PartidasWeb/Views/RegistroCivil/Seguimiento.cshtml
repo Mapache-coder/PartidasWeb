@@ -16,7 +16,8 @@ else
             @foreach (var item in Model.Expedientes)
             {
                 <tr>
-                    <td><a asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">@item.NumeroExpediente</a></td>
+                    <td><a asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">@item.NumeroExpediente</a>
+                        <a class="d-block" asp-controller="Devoluciones" asp-action="Estado" asp-route-id="@item.ExpedienteId">Estado de devolución</a></td>
                     <td>@item.TipoActa</td>
                     <td>@Estado(item.Estado) @(item.EnConciliacion ? "· En conciliación" : "")</td>
                     <td>@Fecha(item.FechaActualizacionUtc)</td>
@@ -60,6 +61,9 @@ else
         EstadoExpediente.EnRevision => "En revisión",
         EstadoExpediente.ColaTrabajador => "En cola de atención",
         EstadoExpediente.Preparacion => "Preparada para firma",
+        EstadoExpediente.NoEmitible => "Emisión no viable",
+        EstadoExpediente.EnDevolucion => "Devolución autorizada",
+        EstadoExpediente.Devuelta => "Devuelta",
         _ => estado.ToString()
     };
 }

@@ -1,0 +1,21 @@
+@model IReadOnlyList<CasoDevolucion>
+@{ ViewData["Title"] = "Estado de devolución"; }
+<h1>Estado de devolución</h1>
+@if (Model.Count == 0)
+{
+    <p>Este trámite aún no tiene una devolución registrada.</p>
+}
+@foreach (var caso in Model)
+{
+    <article class="border rounded p-3 mb-2">
+        <p>@caso.Estado · @caso.Importe.ToString("0.00") @caso.Moneda · Simulada</p>
+        @if (caso.Estado == EstadoDevolucionSat.Autorizada)
+        {
+            <a asp-action="Orden" asp-route-id="@caso.Id">Ver e imprimir orden de devolución</a>
+        }
+        @if (caso.CompletadaUtc is { } completada)
+        {
+            <p>Comprobante @caso.Id · @completada.ToString("u")</p>
+        }
+    </article>
+}

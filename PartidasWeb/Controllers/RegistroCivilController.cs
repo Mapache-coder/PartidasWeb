@@ -68,7 +68,8 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
         if (!ModelState.IsValid)
             return SolicitudRechazada("CONFIRMACION_INVALIDA", new(new()), 400);
 
-        var result = await solicitudes.CrearAsync(owner.Id, model.ActaId, model.Clave, model.Confirmada, ct);
+        var result = await solicitudes.CrearAsync(owner.Id, model.ActaId, model.Clave, model.Confirmada, ct,
+            PortalAuditMiddleware.GetCorrelation(HttpContext));
         if (result.ExpedienteId is { } id)
         {
             PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, result.Codigo);
@@ -130,7 +131,7 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]
-    public IActionResult Alertas() => View();
+    public IActionResult Alertas() => RedirectToAction("Index", "Notificaciones");
 
     [HttpGet]
     [Authorize(Policy = PortalPolicies.Ciudadano)]

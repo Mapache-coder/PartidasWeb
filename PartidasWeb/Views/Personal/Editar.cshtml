@@ -1,0 +1,35 @@
+@model CambioPersonal
+@{ ViewData["Title"] = "Cuenta municipal"; }
+<h1>Cuenta municipal</h1>
+@if (TempData["AccesoEnviado"] is string estado) { <p role="status">@estado</p> }
+<form asp-action="Guardar" method="post">
+    <input asp-for="Id" type="hidden" /><input asp-for="Revision" type="hidden" />
+    <div asp-validation-summary="All"></div>
+    <label asp-for="Usuario" class="form-label"></label><input asp-for="Usuario" class="form-control" />
+    <label asp-for="Nombre" class="form-label"></label><input asp-for="Nombre" class="form-control" />
+    <label asp-for="Correo" class="form-label">Correo municipal</label><input asp-for="Correo" class="form-control" />
+    <label class="form-check mt-2"><input asp-for="Habilitado" /> Habilitada</label>
+    <fieldset class="mt-3"><legend>Roles</legend>
+        @foreach (var rol in PersonalMunicipal.RolesMunicipales)
+        { <label class="form-check"><input type="checkbox" name="Roles" value="@rol" checked="@Model.Roles.Contains(rol)" /> @rol</label> }
+    </fieldset>
+    <fieldset class="mt-3"><legend>Capacidades de operación</legend>
+        @foreach (var permiso in PersonalMunicipal.PermisosMunicipales)
+        { <label class="form-check"><input type="checkbox" name="Permisos" value="@permiso" checked="@Model.Permisos.Contains(permiso)" /> @permiso</label> }
+    </fieldset>
+    <fieldset class="mt-3"><legend>Alcance de delegación</legend>
+        @foreach (var permiso in PersonalMunicipal.PermisosMunicipales)
+        { <label class="form-check"><input type="checkbox" name="Delegables" value="@permiso" checked="@Model.Delegables.Contains(permiso)" /> @permiso</label> }
+    </fieldset>
+    <label asp-for="Motivo" class="form-label mt-2"></label><input asp-for="Motivo" class="form-control" required />
+    <button class="btn btn-primary mt-2" type="submit">Guardar</button>
+</form>
+@if (Model.Id is not null && Model.Habilitado)
+{
+    <form asp-action="EnviarAcceso" method="post" class="mt-4">
+        <input asp-for="Id" type="hidden" />
+        <label class="form-label" for="motivo-acceso">Motivo de activación o recuperación</label>
+        <input id="motivo-acceso" name="motivo" maxlength="500" required class="form-control" />
+        <button class="btn btn-outline-primary mt-2" type="submit">Enviar enlace de acceso</button>
+    </form>
+}

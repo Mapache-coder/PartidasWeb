@@ -102,3 +102,9 @@ M03 SHALL preservar la fecha límite de 48 horas consecutivas y los hitos de 24 
 
 - **WHEN** se confirma, deniega o falla una acción de despacho o revisión
 - **THEN** la auditoría conserva el resultado, actor, instante y correlación sin datos de titular ni contenido del PDF
+
+#### Scenario: Evaluar hitos sin cambiar la atención
+
+- **WHEN** M06 consulta un hito de una solicitud pagada para generar una alerta o escalamiento
+- **THEN** usa la confirmación y el plazo originales de M03, revalida que el expediente siga abierto y deduplica el aviso según `workflow-notifications`
+- **AND** ninguna comunicación altera el plazo ni cancela la atención

@@ -1,0 +1,46 @@
+@model IReadOnlyList<AvisoTramite>
+@{
+    ViewData["Title"] = "Notificaciones";
+    var leidos = ViewData["Leidos"] as bool?;
+}
+<h1>Notificaciones</h1>
+@if (ViewData["NoLeidos"] is int noLeidos)
+{
+    <p>@noLeidos sin leer</p>
+}
+<nav class="d-flex gap-3 mb-3" aria-label="Filtrar notificaciones">
+    <a asp-action="Index">Todas</a>
+    <a asp-action="Index" asp-route-leidos="false">No leídas</a>
+    <a asp-action="Index" asp-route-leidos="true">Leídas</a>
+</nav>
+@if (Model.Count == 0)
+{
+    <p>No hay notificaciones en esta vista.</p>
+}
+<ul class="list-group">
+@foreach (var aviso in Model)
+{
+    <li class="list-group-item">
+        <p class="mb-1"><a asp-action="Detalle" asp-route-id="@aviso.Id">@AvisosOperativos.Texto(aviso.Tipo)</a></p>
+        <time datetime="@aviso.CreadoUtc.ToString("O")">@aviso.CreadoUtc.ToString("u")</time>
+        @if (aviso.LeidoUtc is null)
+        {
+            <form asp-action="Leer" asp-route-id="@aviso.Id" asp-route-leidos="@leidos" method="post" class="mt-2">
+                <button type="submit" class="btn btn-outline-primary btn-sm">Marcar como leída</button>
+            </form>
+        }
+        else
+        {
+            <span class="ms-2">Leída</span>
+        }
+        @if (aviso.Tipo is not (TipoAvisoTramite.Alerta24 or TipoAvisoTramite.Alerta36 or TipoAvisoTramite.Vencimiento48))
+        {
+            <a class="d-block mt-2" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@aviso.ExpedienteId">Ver trámite</a>
+        }
+        else
+        {
+            <p class="mb-0 mt-2">Expediente @aviso.ExpedienteId</p>
+        }
+    </li>
+}
+</ul>

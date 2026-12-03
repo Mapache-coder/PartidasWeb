@@ -189,10 +189,10 @@ public sealed partial class CitizenRequestsSqlTests
         WithDatabaseAsync(async (provider, clock, acts) =>
         {
             const string owner = "fixture-entrega";
-            foreach (var (acta, last, final) in new[]
+            foreach (var (acta, last) in new[]
             {
-                (acts[0], TipoHechoSolicitud.Publicacion, EstadoExpediente.Entregado),
-                (acts[1], TipoHechoSolicitud.DevolucionCompletada, EstadoExpediente.Devuelta)
+                (acts[0], TipoHechoSolicitud.Publicacion),
+                (acts[1], TipoHechoSolicitud.DevolucionCompletada)
             })
             {
                 var id = (await CreateAsync(provider, owner, acta)).ExpedienteId!.Value;
@@ -222,17 +222,8 @@ public sealed partial class CitizenRequestsSqlTests
                 Assert.Equal(payment.OcurridoUtc.AddHours(48), confirmed.PlazoHastaUtc);
                 Assert.Contains(id, await SlotsAsync(provider, owner));
                 var terminal = await FactAsync(provider, clock, id, order, last);
-                if (last == TipoHechoSolicitud.Publicacion)
-                {
-                    Assert.Equal("TRANSICION_NO_PERMITIDA", (await ApplyAsync(provider, terminal)).Codigo);
-                    Assert.Contains(id, await SlotsAsync(provider, owner));
-                }
-                else
-                {
-                    Assert.Equal(final, (await ApplyAsync(provider, terminal)).Estado);
-                    Assert.Equal(final, (await ApplyAsync(provider, terminal)).Estado);
-                    Assert.DoesNotContain(id, await SlotsAsync(provider, owner));
-                }
+                Assert.Equal("TRANSICION_NO_PERMITIDA", (await ApplyAsync(provider, terminal)).Codigo);
+                Assert.Contains(id, await SlotsAsync(provider, owner));
                 Assert.Null(await quoteService.CotizarAsync(id, correlacion, Ct));
                 Assert.Equal(confirmed.PlazoHastaUtc, (await ReadAsync(provider, id)).PlazoHastaUtc);
             }
@@ -286,8 +277,12 @@ public sealed partial class CitizenRequestsSqlTests
     }
 
     private static async Task WithDatabaseAsync(Func<ServiceProvider, TestClock, Guid[], Task> test,
-        bool sat = false, bool atencion = false, bool certificacion = false)
+        bool sat = false, bool atencion = false, bool certificacion = false, bool devoluciones = false, bool comunicaciones = false,
+        bool mailpit = false, bool administracion = false)
     {
+        comunicaciones |= administracion;
+        devoluciones |= comunicaciones;
+        certificacion |= devoluciones;
         const string server = @"(localdb)\MSSQLLocalDB";
         var name = $"PartidasWeb_SolicitudesTest_{Guid.NewGuid():N}";
         var connection = new SqlConnectionStringBuilder
@@ -325,6 +320,25 @@ public sealed partial class CitizenRequestsSqlTests
             if (certificacion)
                 services.AddSingleton(new CertificacionOptions { UrlPublicaBase = "https://cert.example.test/demo/" })
                     .AddSingleton<PdfEmisionSimulada>().AddScoped<CertificacionSimulada>();
+            if (devoluciones)
+                services.AddScoped<DevolucionesSat>();
+            if (comunicaciones)
+            {
+                services.AddScoped<AvisosOperativos>().AddScoped<DestinatariosHitos>().AddScoped<HitosComunicaciones>().AddScoped<DespachoCorreoTramite>();
+                if (mailpit)
+                    services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new IdentityMailOptions
+                    {
+                        Enabled = true, Provider = "Mailpit", Host = "127.0.0.1", Port = 1025, Sender = "demo@example.test"
+                    })).AddScoped<ICorreoOperativo, SmtpIdentityMail>();
+                else
+                    services.AddSingleton<CorreoTramitePrueba>().AddSingleton<ICorreoOperativo>(sp => sp.GetRequiredService<CorreoTramitePrueba>());
+            }
+            if (administracion)
+            {
+                services.AddV2Identity(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+                services.AddSingleton<TimeProvider>(clock).AddScoped<PersonalMunicipal>().AddScoped<ConsultasAdministrativas>();
+                services.AddPortalAccess();
+            }
             await using var provider = services.BuildServiceProvider();
             var ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
             await using (var scope = provider.CreateAsyncScope())
@@ -386,6 +400,33 @@ public sealed partial class CitizenRequestsSqlTests
                             Assert.Equal(history.Append(RequestsMigration).Append(satMigration).Append(migration).Append(cert),
                                 await db.Database.GetAppliedMigrationsAsync());
                             Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                            if (devoluciones)
+                            {
+                                var refund = db.Database.GetMigrations().Single(x => x.EndsWith("_SimulatedSatRefundsV2", StringComparison.Ordinal));
+                                await migrator.MigrateAsync(refund);
+                                Assert.Equal(history.Append(RequestsMigration).Append(satMigration).Append(migration).Append(cert).Append(refund),
+                                    await db.Database.GetAppliedMigrationsAsync());
+                                Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                                Assert.Equal(5, await db.ActasRegistrales.CountAsync());
+                                if (comunicaciones)
+                                {
+                                    var avisos = db.Database.GetMigrations().Single(x => x.EndsWith("_WorkflowNotificationsV2", StringComparison.Ordinal));
+                                    var obligaciones = db.Database.GetMigrations().Single(x => x.EndsWith("_NotificationObligationsV2", StringComparison.Ordinal));
+                                    await migrator.MigrateAsync(obligaciones);
+                                    Assert.Equal(history.Append(RequestsMigration).Append(satMigration).Append(migration).Append(cert).Append(refund).Append(avisos).Append(obligaciones),
+                                        await db.Database.GetAppliedMigrationsAsync());
+                                    Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                                    Assert.Equal(5, await db.ActasRegistrales.CountAsync());
+                                    if (administracion)
+                                    {
+                                        var audit = db.Database.GetMigrations().Single(x => x.EndsWith("_AdministrativeAuditV2", StringComparison.Ordinal));
+                                        await migrator.MigrateAsync(audit);
+                                        Assert.Equal(history.Append(RequestsMigration).Append(satMigration).Append(migration).Append(cert).Append(refund).Append(avisos).Append(obligaciones).Append(audit),
+                                            await db.Database.GetAppliedMigrationsAsync());
+                                        Assert.Equal(identityHistory, await identity.Database.GetAppliedMigrationsAsync());
+                                    }
+                                }
+                            }
                         }
                     }
                 }

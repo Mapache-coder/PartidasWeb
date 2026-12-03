@@ -267,7 +267,8 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
         return from user in identity.Users
             join assigned in identity.UserRoles on user.Id equals assigned.UserId
             join role in identity.Roles on assigned.RoleId equals role.Id
-            where role.Name == PortalPolicies.Firmante && (!user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= ahora)
+            where role.Name == PortalPolicies.Firmante && !user.MunicipalDeshabilitado && !user.ActivacionMunicipalPendiente &&
+                (!user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= ahora)
                 && identity.UserClaims.Any(c => c.UserId == user.Id && c.ClaimType == PortalPolicies.TipoPermiso &&
                     c.ClaimValue == PortalPolicies.FirmarEmisionSimulada)
             select user.Id;

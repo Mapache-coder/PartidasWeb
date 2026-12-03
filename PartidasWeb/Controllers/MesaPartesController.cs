@@ -84,6 +84,8 @@ public sealed class MesaPartesController(MvcWorkflowServices workflows, PortalAc
     [Authorize(Policy = PortalPolicies.Reportes)]
     public async Task<IActionResult> Reportes(CancellationToken cancellationToken)
     {
+        if ((await authorization.AuthorizeAsync(User, PortalPolicies.ConsultarPanelAdministrativo)).Succeeded)
+            return RedirectToAction("Index", "Administracion");
         var isAdministrator = (await authorization.AuthorizeAsync(User, PortalPolicies.Administrador)).Succeeded;
         var scope = isAdministrator ? null : await ActiveAssignmentsAsync(cancellationToken);
         return View(await workflows.GetReportsAsync(scope, cancellationToken));

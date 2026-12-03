@@ -80,7 +80,7 @@ M04 SHALL conservar la referencia, intento y resultado incierto, consultar la mi
 
 - **WHEN** llega evidencia auténtica tardía, incluso después del cierre
 - **THEN** se conserva la evidencia correlacionada para conciliación excepcional sin reabrir el expediente ni habilitar atención automáticamente
-- **AND** cuando se acredita un cobro tardío queda registrada su evidencia para el futuro módulo de devoluciones
+- **AND** cuando se acredita un cobro tardío M04 entrega a la conciliación de devoluciones su evidencia persistida y el vínculo verificable con el cobro acreditado
 
 #### Scenario: Evidencia auténtica para una orden histórica
 
@@ -88,6 +88,12 @@ M04 SHALL conservar la referencia, intento y resultado incierto, consultar la mi
 - **THEN** se contrastan origen, orden histórica, expediente, referencia, importe, moneda e instante UTC y se conserva la evidencia una sola vez
 - **AND** una repetición equivalente recupera el resultado, una referencia incompatible se rechaza y la orden actual, el estado, el cupo y el plazo permanecen intactos
 - **AND** no se registra otro cobro y la solicitud queda identificada para conciliación excepcional
+
+#### Scenario: Entregar evidencia a conciliación de devoluciones
+
+- **WHEN** M04 evalúa la devolución de un cobro tardío acreditado incluso sobre una orden histórica
+- **THEN** usa el importe, moneda, orden y expediente del registro financiero de origen y conserva esa evidencia con su resultado de conciliación
+- **AND** la mera incertidumbre sin cobro acreditado permanece pendiente y no genera una devolución ni un nuevo cobro
 
 ### Requirement: Auditar la operación financiera simulada
 

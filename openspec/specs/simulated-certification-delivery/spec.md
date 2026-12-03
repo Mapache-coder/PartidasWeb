@@ -7,7 +7,7 @@ Aprobar, publicar y entregar copias simuladas con integridad verificable, contro
 
 ### Requirement: Autorizar la firma simulada y revalidar el original
 
-M05 SHALL habilitar la bandeja y «Firmar documento» solo al firmante asignado con concesión explícita. SHALL exigir separación del preparador humano, POST con antifalsificación y revalidación de pago, revisión, versión, aptitud y SHA-256 de los bytes recuperados al firmar (PD-07, RF-06/12, RN-11/33).
+M05 SHALL habilitar la bandeja y «Firmar documento» solo al firmante asignado con concesión explícita. SHALL exigir separación del preparador humano, POST con antifalsificación y revalidación de pago, revisión, versión, aptitud y SHA-256 de los bytes recuperados al firmar, y comprobar que no haya una devolución incompatible (PD-07, RF-06/12, RN-11/33).
 
 #### Scenario: Aprobar con guardas vigentes
 
@@ -16,7 +16,7 @@ M05 SHALL habilitar la bandeja y «Firmar documento» solo al firmante asignado 
 
 #### Scenario: Firmante indebido o acción falsificada
 
-- **WHEN** se intenta aprobar sin concesión o asignación, desde la cuenta preparadora, sin antifalsificación o con pago incompatible
+- **WHEN** se intenta aprobar sin concesión o asignación, desde la cuenta preparadora, sin antifalsificación o con pago o devolución incompatibles
 - **THEN** se deniega sin cambiar preparación, emisión ni cupo
 
 #### Scenario: Versión obsoleta o bytes inválidos al firmar
@@ -44,6 +44,12 @@ La emisión SHALL conservar el original y producir un PDF final privado, version
 - **THEN** no se habilitan consulta pública positiva ni descarga y el cupo permanece ocupado
 - **AND** se conserva evidencia para reintento y conciliación sin modificar archivos publicados
 - **AND** el reintento reutiliza el archivo solo si coincide con el hash registrado, o guarda una nueva copia privada bajo la misma referencia pública tras revalidar la preparación
+
+#### Scenario: Carrera con una devolución incompatible
+
+- **WHEN** la publicación de una emisión compite con la autorización o ejecución de una devolución incompatible con esa emisión
+- **THEN** M03, M04 y M05 revalidan ambas operaciones bajo guardas SQL compartidas para que no se confirmen resultados incompatibles
+- **AND** se conservan los documentos y metadatos de cualquier emisión ya publicada y solo el hecho terminal autorizado libera un cupo todavía ocupado
 
 ### Requirement: Descargar en privado y consultar emisión en público
 

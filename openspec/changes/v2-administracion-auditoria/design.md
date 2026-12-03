@@ -1,0 +1,22 @@
+# Diseño
+
+## Context
+
+`MesaPartes/Reportes` y `MvcWorkflowServices.GetReportsAsync` ya generan agregados de expedientes. `Atencion/Supervision` y `Atencion/Reasignar` conservan capacidad y transacciones propias. Identity ya almacena cuentas, roles y concesiones `Permiso`. M04 conserva los cobros y devoluciones, y M06 los trabajos y resultados de comunicaciones. `PortalAuditWriter` y `AuditoriaLogs` registran operaciones y resultados correlacionados.
+
+## Goals / Non-Goals
+
+Completar la administración municipal y las consultas de supervisión con datos persistidos y privilegios mínimos. Quedan fuera roles operativos nuevos, duplicación de movimientos, nuevo almacén de auditoría, exportación, cambios de tarifa, rediseño visual y backlog manual.
+
+## Decisions
+
+- **Cuentas municipales.** Reutilizar `ApplicationUser`, Identity y las políticas vigentes. Distinguir habilitación, activación pendiente y bloqueo temporal. El alta municipal es interna y comienza sin contraseña. El administrador autorizado solicita un enlace de acceso por correo, con token Identity de un solo uso en el fragmento, antifalsificación y la vigencia de recuperación existente. La activación y recuperación verifican esa credencial antes de cambiar la contraseña. Deshabilitar y reactivar con motivo, conservar historial y excluir cuentas deshabilitadas o pendientes de nuevas asignaciones. Reutilizar la reasignación para sus expedientes vigentes.
+- **Cambios privilegiados.** Distinguir capacidades de operación y alcance de delegación como concesiones de Identity. Cada cambio valida permiso, revisión, motivo y compatibilidad de roles en servidor. El bloqueo SQL común serializa altas, revocaciones y cambios que afectan al último gestor habilitado. La escritura de auditoría participa en la misma transacción y conserva actor, cuenta seudonimizada, motivo representado por SHA-256 y correlación. La revisión de sesión y capacidades aplica en la siguiente operación protegida.
+- **Panel y supervisión.** Usar el mes peruano actual como periodo predeterminado y convertir sus fechas a intervalos UTC. Medir solicitudes por registro, entregas por publicación, cumplimiento y horas promedio desde pago confirmado hasta publicación. Calcular bruta por hechos de cobro acreditados, devoluciones por ejecución completada y neta por diferencia en el periodo. Separar el estado actual de cupos activos, vencidos y carga por responsable, filtrable por tipo de partida. El acceso al reporte administrativo reutiliza la entrada existente y la reasignación conserva su permiso y contrato.
+- **Consultas de solo lectura.** Leer los resultados financieros de M04 y las incidencias de M06, mediante proyecciones mínimas paginadas y con orden estable. Aplicar filtros, límites y autorización en SQL antes de materializar filas. Evitar reutilizar pantallas de autorización o ejecución para consultar finanzas desde el panel. Mostrar estado, importes cuando correspondan y correlación, sin códigos utilizables, documentos ni direcciones de correo de titulares.
+- **Bitácora.** Consultar `AuditoriaLogs` con filtros por fecha UTC, actor seudonimizado, acción, entidad y resultado. Mostrar solo campos seguros y auditar accesos y denegaciones. Reutilizar la escritura existente como operación de inserción y bloquear modificación o eliminación desde el contexto de aplicación dentro de la base compartida. Separar permisos de ejecución y migración si se necesita una protección SQL adicional.
+- **Persistencia.** Introducir solo las migraciones e índices necesarios sobre entidades vigentes. Probar cambios de permisos simultáneos, preservación del último administrador, paginación y protección de bitácora en LocalDB desechable. Conservar ambos historiales y dejar `MiPartidaDigitalV2_Demo` fuera de las pruebas.
+
+## Aprovisionamiento y recuperación desde el host
+
+Una terminal autorizada puede ejecutar `dotnet run --project PartidasWeb -- --aprovisionar-administrador` solo si no existe un administrador municipal habilitado con facultades de gestión y delegación. Configurar el destino y suministrar usuario y correo mediante `MIPARTIDA_ADMIN_USUARIO` y `MIPARTIDA_ADMIN_CORREO`. La contraseña se introduce por consola oculta. `--recuperar-administrador` permite al operador autorizado del host recuperar una cuenta administradora habilitada existente, con los mismos datos de identificación, sin conceder capacidades adicionales. Ambas operaciones registran auditoría.

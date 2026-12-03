@@ -1,0 +1,84 @@
+# workflow-notifications Specification
+
+## Purpose
+Entregar avisos y alertas persistentes de trámites mediante una bandeja privada, con plazos verificables, recuperación y auditoría.
+
+## Requirements
+
+### Requirement: Persistir avisos desde hechos de negocio confirmados
+
+M06 SHALL persistir un aviso interno por solicitud registrada, pago confirmado ordinario, publicación durable y devolución autorizada, denegada o completada. SHALL deduplicarlo por hecho, destinatario y canal y recuperar el trabajo pendiente tras reinicios (RF-15/34, RN-41, CT-20).
+
+#### Scenario: Aviso de transición confirmada
+
+- **WHEN** se confirma una de las seis transiciones cubiertas
+- **THEN** se persiste el aviso interno para el destinatario autorizado dentro de la transacción que registra el hecho
+- **AND** pago confirmado, documento disponible y devolución autorizada o completada generan además un trabajo de correo
+- **AND** los cobros distintos de un mismo expediente pueden tener avisos de devolución independientes y una repetición del mismo hecho no duplica el aviso
+
+#### Scenario: Operación inconclusa o revertida
+
+- **WHEN** se revierte la transacción, el cobro está incierto o en conciliación tardía, o el documento todavía no queda publicado
+- **THEN** no aparece un aviso que anuncie como confirmado ese hecho de negocio
+
+#### Scenario: Reintento concurrente tras reinicio
+
+- **WHEN** se reinicia el servicio o varios ejecutores recuperan el mismo hecho pendiente
+- **THEN** se procesa con la clave persistida y se conserva un único aviso por destinatario y canal
+
+### Requirement: Consultar y marcar avisos propios
+
+La bandeja SHALL mostrar avisos leídos y no leídos únicamente al destinatario autorizado. La marca de lectura SHALL ser idempotente, validar antifalsificación y no habilitar acceso al recurso enlazado (RF-15, PER-18).
+
+#### Scenario: Lectura autorizada
+
+- **WHEN** el destinatario abre su bandeja y confirma la lectura de un aviso propio
+- **THEN** la bandeja refleja la lectura persistida y el reintento conserva el mismo resultado
+
+#### Scenario: Acceso ajeno o sesión insuficiente
+
+- **WHEN** se intenta consultar, marcar o seguir un enlace sin sesión o autorización suficiente
+- **THEN** se aplican las guardas correspondientes sin revelar el aviso o el recurso a cuentas ajenas
+
+#### Scenario: Revocación o reasignación institucional
+
+- **WHEN** se consulta la bandeja, el contador, el detalle directo o se marca una alerta institucional tras perder la habilitación, capacidad o asignación correspondiente
+- **THEN** se oculta la alerta y se deniega el marcado sin modificar el registro histórico de auditoría
+- **AND** el ciudadano conserva el acceso a los avisos de sus propias solicitudes
+
+### Requirement: Alertar y escalar usando el plazo original
+
+El sistema SHALL crear alertas internas a las 24 y 36 horas y escalar al vencer las 48 horas desde el pago confirmado ordinario, con destinatarios autorizados. SHALL excluir expedientes definitivamente cerrados, conservar el plazo original y deduplicar cada hito (PD-03, RF-15/23, RN-08/31).
+
+#### Scenario: Hito de un expediente activo
+
+- **WHEN** un expediente elegible alcanza 24 o 36 horas o vence su plazo original de 48 horas
+- **THEN** se registra una alerta o escalamiento por hito y destinatario sin alterar el plazo, estado ni cupo del trámite
+- **AND** a las 24 horas se avisa al responsable vigente y a las 36 y 48 se incluye al supervisor autorizado. Si falta responsable vigente, se avisa al supervisor
+
+#### Scenario: Recuperación de hitos tras interrupción
+
+- **WHEN** se retoma la revisión de pendientes que se ejecuta cada 60 segundos
+- **THEN** se recuperan únicamente hitos de expedientes que siguen elegibles sin reiniciar el plazo ni duplicar avisos
+
+#### Scenario: Escalamiento pendiente y cambio de responsable
+
+- **WHEN** aparece un supervisor autorizado después de avisar al responsable, o cambia el responsable de un expediente elegible
+- **THEN** se entrega cada obligación pendiente por hito, ámbito y destinatario aunque ya exista otro aviso del mismo hito
+- **AND** la unicidad SQL evita repetir entregas de esa obligación y el cierre impide registrar obligaciones nuevas
+
+#### Scenario: Cierre concurrente o previo
+
+- **WHEN** se evalúa un hito con un expediente cerrado o su cierre compite con la generación de avisos
+- **THEN** se comprueba el estado vigente bajo las guardas de transición y se omiten alertas nuevas tras el cierre
+- **AND** el historial de alertas ya emitidas permanece disponible para auditoría
+
+### Requirement: Minimizar contenido y auditar resultados de comunicación
+
+M06 SHALL usar contenido mínimo sin PDF, adjuntos registrales, DNI, tokens o datos personales innecesarios. SHALL auditar creación, denegaciones, lecturas y resultados del despacho con actor permitido, referencia segura, instante UTC y correlación (RF-13/15, RN-40/41).
+
+#### Scenario: Resultado efectivo y privacidad
+
+- **WHEN** se registra, consulta o despacha un aviso, o el transporte falla o queda incierto
+- **THEN** la auditoría distingue el resultado efectivo y omite destinatarios de correo, cuerpo, credenciales y enlaces sensibles
+- **AND** el aviso conserva el acceso autorizado y no expone documentos ni secretos

@@ -1,0 +1,12 @@
+@model FiltroAdmin
+<div class="d-flex flex-wrap gap-3">
+    <label>Desde <input class="form-control" name="desde" type="date" value="@Model.Desde.ToString("yyyy-MM-dd")" /></label>
+    <label>Hasta <input class="form-control" name="hasta" type="date" value="@Model.Hasta.ToString("yyyy-MM-dd")" /></label>
+    <label>Tipo de partida
+        <select class="form-select" name="tipo">
+            <option value="">Todos</option>
+            @foreach (var tipo in Enum.GetValues<TipoActa>())
+            { <option value="@tipo" selected="@(Model.Tipo == tipo)">@tipo</option> }
+        </select>
+    </label>
+</div>

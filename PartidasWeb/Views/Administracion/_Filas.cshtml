@@ -1,0 +1,20 @@
+@model IReadOnlyList<FilaAdmin>
+@if (Model.Count == 0)
+{
+    <p>No hay registros para la consulta.</p>
+}
+else
+{
+    <div class="table-responsive">
+    <table class="table">
+        <thead><tr><th>Fecha UTC</th><th>Entidad</th><th>Acción</th><th>Estado</th><th>Actor</th><th>Expediente</th><th>Correlación</th><th>Importe PEN</th><th>Intentos</th></tr></thead>
+        <tbody>
+        @foreach (var fila in Model.Take(25))
+        {
+            <tr><td>@fila.Fecha.ToString("u")</td><td>@fila.Entidad</td><td>@fila.Evento</td><td>@fila.Estado</td>
+                <td>@fila.Actor</td><td>@fila.Expediente</td><td>@fila.Correlacion</td><td>@fila.Importe?.ToString("0.00")</td><td>@fila.Intentos</td></tr>
+        }
+        </tbody>
+    </table>
+    </div>
+}

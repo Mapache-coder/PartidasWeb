@@ -1,0 +1,23 @@
+# Diseño
+
+## Context
+
+M04 ya conserva cobros ordinarios y evidencia tardía autenticada. M03 controla las transiciones y los cupos. M05 publica emisiones durables bajo una transacción que protege el expediente y su cupo. El incremento incorpora la devolución simulada a esos contratos.
+
+## Goals / Non-Goals
+
+Resolver devoluciones justificadas con control de acceso, trazabilidad financiera y consistencia SQL. Quedan fuera dinero real, devolución parcial, cambios de tarifa, reapertura de expedientes, cambios de documentos publicados y el backlog de la demo.
+
+## Decisions
+
+- **Origen y evidencia.** El operador asignado puede proponer una devolución ordinaria por imposibilidad documentada (PER-28). La vía excepcional consume el registro acreditado de cobro tardío, sin convertirlo en pago ordinario. M04 deriva expediente, cobro, importe, moneda y beneficiario del servidor. Un pago fallido, incierto o sin prueba de cobro queda pendiente de esclarecimiento y no habilita devolución. Guardar motivo, referencia a evidencia privada y trazabilidad sin copiar documentos ni datos sensibles a la auditoría.
+- **Estados y acceso.** `DEV-EVALUACION` pasa a `DEV-AUTORIZADA` o `DEV-DENEGADA` por decisión motivada del administrador con permiso explícito (PER-34). `DEV-AUTORIZADA` pasa a `DEV-COBRADA` solo en caja simulada por un Cajero SAT con concesión de devolución (PER-36) y distinto del aprobador, incluso si una cuenta reúne ambos roles. Verificar beneficiario, estado e importe histórico en servidor. Proteger escrituras MVC con antifalsificación y revisión vigente; proteger seguimiento y orden con sesión ciudadana completa, propiedad y autorización del beneficiario (PER-17).
+- **Orden y persistencia.** Guardar un caso único por cobro acreditado, sus códigos Code 128 versionados y su historial de decisiones. La FK vincula el caso al hecho de pago, y el comprobante único se consolida al completar el caso. SQL admite un solo código vigente por caso. Un reintento equivalente recupera el resultado previo; una misma clave con datos distintos se rechaza. La orden y el comprobante indican que son simulados y carecen de valor monetario.
+- **Transacción M03–M04–M05.** Reusar el bloqueo SQL del solicitante y coordinar la decisión sobre el expediente y el cobro con un orden consistente de bloqueos. Revalidar la exclusión financiera al autorizar y ejecutar la devolución y al aprobar y publicar una emisión. En una sola transacción, M04 consume la orden y persiste el comprobante; M03 aplica el hecho interno y libera el cupo si sigue ocupado. En el flujo ordinario autorizado, completar el cobro simulado lleva a `SOL-DEVUELTA`. En un cierre previo, registrar el resultado financiero sin cambiar el estado terminal ni recrear el cupo. Mantener fechas, pagos, órdenes históricas y PDF publicados.
+- **Migración y verificación futuras.** Diseñar una migración incremental de `AuditoriaDbContext` que preserve tablas, datos, documentos e historiales. Verificar evolución del esquema y casos concurrentes sobre LocalDB desechable con datos ficticios. La base `MiPartidaDigitalV2_Demo` queda fuera de las pruebas y de esta propuesta.
+
+## Reglas aprobadas para la ejecución
+
+- **PD-04.** El código vence siete días calendario después de su emisión y la devolución sigue autorizada tras vencer. El propietario recupera e imprime el mismo código. El administrador puede invalidarlo y reemitir en una sola transacción mientras la devolución está autorizada y sin intento de ejecución pendiente. La reevaluación de una denegación requiere evidencia distinta de la presentada anteriormente y conserva cada decisión.
+- **Intento de ejecución.** Caja comprueba el DNI del beneficiario contra la cuenta solicitante sin registrarlo como parte de la operación. La reserva del intento persiste antes de confirmar el resultado financiero. Cualquier cajero con permiso vigente y distinto del autorizador puede recuperar la misma clave y el mismo código de una ejecución incierta. Se conserva el evento del iniciador y se registra aparte al ejecutor que confirma. El bloqueo SQL serializa recuperaciones y el reintento devuelve el mismo comprobante. El intento incierto bloquea la reemisión y conserva el cupo.
+- **Conciliación excepcional.** El administrador usa el hecho de cobro acreditado del SAT simulado. Las devoluciones de cobros tardíos acreditados pueden completarse en cualquier orden, una por cobro, conservando los registros financieros. La última devuelve el cupo aún ocupado cuando no queda otra incertidumbre ni un pago ordinario válido que mantiene el trámite activo. Se preserva el estado terminal y cualquier emisión ya entregada.

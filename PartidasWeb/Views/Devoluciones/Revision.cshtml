@@ -1,0 +1,33 @@
+@model EvidenciaDevolucion
+@{ ViewData["Title"] = "Revisar devolución"; var caso = Model.Caso; }
+<h1>Revisar devolución</h1>
+<dl>
+    <dt>Expediente</dt><dd>@caso.ExpedienteId</dd>
+    <dt>Estado</dt><dd>@caso.Estado</dd>
+    <dt>Importe histórico</dt><dd>@caso.Importe.ToString("0.00") @caso.Moneda</dd>
+    <dt>Motivo</dt><dd>@Model.Motivo</dd>
+    <dt>Evidencia</dt><dd>@Model.Evidencia</dd>
+</dl>
+@if (caso.Estado is EstadoDevolucionSat.Evaluacion or EstadoDevolucionSat.Denegada or EstadoDevolucionSat.Autorizada)
+{
+    <form asp-action="Gestionar" asp-route-id="@caso.Id" method="post">
+        <input type="hidden" name="clave" value="@Guid.NewGuid()" />
+        <input type="hidden" name="revision" value="@caso.Revision" />
+        <label class="d-block">Motivo de la decisión<input class="form-control" name="motivo" maxlength="500" required /></label>
+        @if (caso.Estado == EstadoDevolucionSat.Evaluacion)
+        {
+            <button class="btn btn-primary mt-2" name="accion" value="Autorizar">Autorizar</button>
+            <button class="btn btn-outline-secondary mt-2" name="accion" value="Denegar">Denegar</button>
+        }
+        else if (caso.Estado == EstadoDevolucionSat.Denegada)
+        {
+            <label class="d-block">Referencia de nueva evidencia<textarea class="form-control" name="evidencia" maxlength="1000" required></textarea></label>
+            <button class="btn btn-primary mt-2" name="accion" value="Reevaluar">Reevaluar</button>
+        }
+        else
+        {
+            <button class="btn btn-primary mt-2" name="accion" value="Reemitir">Invalidar código y reemitir</button>
+        }
+    </form>
+}
+<a asp-action="Administracion">Volver a devoluciones</a>

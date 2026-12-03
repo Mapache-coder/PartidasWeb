@@ -1,0 +1,33 @@
+@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Autorizacion
+@using Microsoft.AspNetCore.Authorization
+@model PanelAdmin
+@{ ViewData["Title"] = "Panel administrativo"; var indicadores = Model.Indicadores; }
+<h1>Panel administrativo</h1>
+<form method="get" class="mb-3">
+    <partial name="_Filtro" model="Model.Filtro" />
+    <button class="btn btn-primary mt-2">Filtrar</button>
+</form>
+<h2>Movimientos del periodo</h2>
+<dl class="row">
+    <dt class="col-sm-5">Solicitudes registradas</dt><dd class="col-sm-7">@indicadores.Solicitudes</dd>
+    <dt class="col-sm-5">Entregas publicadas</dt><dd class="col-sm-7">@indicadores.Entregas</dd>
+    <dt class="col-sm-5">Entregas dentro del plazo</dt><dd class="col-sm-7">@indicadores.ATiempo (@(indicadores.Cumplimiento?.ToString("0.0") ?? "—") %)</dd>
+    <dt class="col-sm-5">Tiempo promedio desde el pago hasta la entrega</dt><dd class="col-sm-7">@(indicadores.HorasPromedio?.ToString("0.00") ?? "—") h</dd>
+    <dt class="col-sm-5">Recaudación bruta simulada</dt><dd class="col-sm-7">@indicadores.Bruta.ToString("0.00") PEN</dd>
+    <dt class="col-sm-5">Devoluciones completadas simuladas</dt><dd class="col-sm-7">@indicadores.Devuelta.ToString("0.00") PEN</dd>
+    <dt class="col-sm-5">Recaudación neta simulada</dt><dd class="col-sm-7">@indicadores.Neta.ToString("0.00") PEN</dd>
+</dl>
+<h2>Estado actual</h2>
+<dl class="row">
+    <dt class="col-sm-5">Expedientes activos con cupo</dt><dd class="col-sm-7">@indicadores.Activos</dd>
+    <dt class="col-sm-5">Activos con plazo vencido</dt><dd class="col-sm-7">@indicadores.Vencidos</dd>
+</dl>
+<p>El periodo se interpreta en horario peruano. El estado actual se filtra por tipo de partida.</p>
+<nav class="d-flex flex-wrap gap-3" aria-label="Consultas administrativas">
+    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.GestionarPersonal)).Succeeded) { <a asp-controller="Personal" asp-action="Index">Personal</a> }
+    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.SupervisarPlazos)).Succeeded) { <a asp-action="Supervision">Supervisión</a> }
+    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ConsultarFinanzas)).Succeeded)
+    { <a asp-action="Pagos">Pagos</a><a asp-action="Devoluciones">Devoluciones</a> }
+    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ConsultarIncidencias)).Succeeded) { <a asp-action="Incidencias">Incidencias</a> }
+    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ConsultarAuditoria)).Succeeded) { <a asp-action="Auditoria">Bitácora</a> }
+</nav>

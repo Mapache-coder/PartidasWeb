@@ -12,6 +12,7 @@ public static class PortalPolicies
     public const string Trabajador = ApplicationRoles.OperadorMesaPartes;
     public const string Firmante = ApplicationRoles.Registrador;
     public const string Administrador = ApplicationRoles.Administrador;
+    public const string CajeroSat = ApplicationRoles.CajeroSat;
     public const string CatalogoLectura = "CatalogoRegistralLectura";
     public const string CatalogoEscritura = "CatalogoRegistralEscritura";
     public const string CatalogoAptitud = "CatalogoRegistralAptitud";
@@ -20,6 +21,15 @@ public static class PortalPolicies
     public const string AtenderExpediente = "AtenderExpediente";
     public const string ReasignarExpediente = "ReasignarExpediente";
     public const string FirmarEmisionSimulada = "FirmarEmisionSimulada";
+    public const string AutorizarDevolucionSat = "AutorizarDevolucionSat";
+    public const string EjecutarDevolucionSat = "EjecutarDevolucionSat";
+    public const string SupervisarPlazos = "SupervisarPlazos";
+    public const string GestionarPersonal = "GestionarPersonal";
+    public const string DelegarPermisos = "DelegarPermisos";
+    public const string ConsultarPanelAdministrativo = "ConsultarPanelAdministrativo";
+    public const string ConsultarFinanzas = "ConsultarFinanzas";
+    public const string ConsultarIncidencias = "ConsultarIncidencias";
+    public const string ConsultarAuditoria = "ConsultarAuditoria";
     public const string TipoPermiso = "Permiso";
 
     public static IServiceCollection AddPortalAccess(this IServiceCollection services)
@@ -31,7 +41,8 @@ public static class PortalPolicies
         return services.AddAuthorization(options =>
         {
             foreach (var name in new[] { Ciudadano, Trabajador, Firmante, Administrador, CatalogoLectura, CatalogoEscritura, CatalogoAptitud, Reportes, CajaSatPago,
-                AtenderExpediente, ReasignarExpediente, FirmarEmisionSimulada })
+                AtenderExpediente, ReasignarExpediente, FirmarEmisionSimulada, AutorizarDevolucionSat, EjecutarDevolucionSat, SupervisarPlazos,
+                GestionarPersonal, DelegarPermisos, ConsultarPanelAdministrativo, ConsultarFinanzas, ConsultarIncidencias, ConsultarAuditoria })
                 options.AddPolicy(name, policy => policy.RequireAuthenticatedUser().AddRequirements(new PortalPermission(name)));
         });
     }
@@ -53,19 +64,19 @@ public static class PortalPolicies
                 return;
 
             var roles = await account.GetRolesAsync(user);
-            if (requirement.Name is AtenderExpediente or ReasignarExpediente or FirmarEmisionSimulada)
+            if (requirement.Name is AtenderExpediente or ReasignarExpediente or FirmarEmisionSimulada or AutorizarDevolucionSat or SupervisarPlazos or
+                GestionarPersonal or DelegarPermisos or ConsultarPanelAdministrativo or ConsultarFinanzas or ConsultarIncidencias or ConsultarAuditoria)
             {
-                var role = requirement.Name switch { AtenderExpediente => Trabajador,
-                    ReasignarExpediente => Administrador, _ => Firmante };
+                var role = requirement.Name switch { AtenderExpediente => Trabajador, FirmarEmisionSimulada => Firmante, _ => Administrador };
                 if (roles.Contains(role, StringComparer.Ordinal) &&
                     (await account.GetClaimsAsync(user)).Any(claim => claim.Type == TipoPermiso && claim.Value == requirement.Name))
                     context.Succeed(requirement);
                 return;
             }
-            if (requirement.Name == CajaSatPago)
+            if (requirement.Name is CajaSatPago or EjecutarDevolucionSat)
             {
                 if (roles.Contains(ApplicationRoles.CajeroSat, StringComparer.Ordinal) &&
-                    (await account.GetClaimsAsync(user)).Any(claim => claim.Type == TipoPermiso && claim.Value == CajaSatPago))
+                    (await account.GetClaimsAsync(user)).Any(claim => claim.Type == TipoPermiso && claim.Value == requirement.Name))
                     context.Succeed(requirement);
                 return;
             }
@@ -137,7 +148,8 @@ public sealed class PortalAccount(UserManager<ApplicationUser> users, IHttpConte
             return null;
 
         var account = await users.GetUserAsync(principal);
-        return account is not null && !await users.IsLockedOutAsync(account) ? account : null;
+        return account is not null && !account.MunicipalDeshabilitado && !account.ActivacionMunicipalPendiente &&
+            !await users.IsLockedOutAsync(account) ? account : null;
     }
 }
 

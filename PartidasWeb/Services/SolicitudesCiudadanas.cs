@@ -20,7 +20,7 @@ public sealed record ResultadoSolicitud(string Codigo, Guid? ExpedienteId = null
     public bool Exito => Codigo is "CREADA" or "REINTENTO" or "APLICADO" or "CONCILIACION_EXCEPCIONAL";
 }
 
-public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider clock, PortalAuditWriter audit)
+public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider clock, PortalAuditWriter audit, AvisosOperativos? avisos = null)
 {
     public const decimal Tarifa = 13.40m;
     public const string Moneda = "PEN";
@@ -58,7 +58,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
     }
 
     public async Task<ResultadoSolicitud> CrearAsync(string solicitante, Guid actaId, Guid clave, bool confirmada,
-        CancellationToken ct)
+        CancellationToken ct, Guid? correlacion = null)
     {
         if (!confirmada || clave == Guid.Empty || actaId == Guid.Empty || string.IsNullOrWhiteSpace(solicitante) || solicitante.Length > 450)
             return new("CONFIRMACION_INVALIDA");
@@ -97,6 +97,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             ClaveIdempotencia = clave, Copias = 1, Importe = Tarifa, Moneda = Moneda, ReservaHastaUtc = now + Reserva,
             Cupo = new CupoSolicitud { SolicitanteId = solicitante, ActaRegistralId = actaId, Posicion = posicion }
         });
+        avisos?.Registrar(expediente.ExpedienteId, expediente.ExpedienteId, TipoAvisoTramite.SolicitudRegistrada,
+            solicitante, correlacion ?? Guid.NewGuid());
         await db.SaveChangesAsync(ct);
         if (transaction is not null)
             await transaction.CommitAsync(ct);
@@ -168,7 +170,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
 
         if (hecho.OcurridoUtc < solicitud.Expediente.FechaCreacionUtc)
             return new("HECHO_INVALIDO");
-        if (hecho.Tipo != TipoHechoSolicitud.OrdenAsociada && !hecho.EvidenciaHistoricaSat && hecho.OrdenId != solicitud.OrdenId)
+        if (hecho.Tipo is not (TipoHechoSolicitud.OrdenAsociada or TipoHechoSolicitud.DevolucionCompletada) &&
+            !hecho.EvidenciaHistoricaSat && hecho.OrdenId != solicitud.OrdenId)
             return new("ORDEN_NO_VINCULADA");
         if (hecho.Tipo is TipoHechoSolicitud.OrdenAsociada or TipoHechoSolicitud.PagoConfirmado)
         {
@@ -218,6 +221,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                 solicitud.PagoConfirmadoUtc = hecho.OcurridoUtc.ToUniversalTime();
                 solicitud.PlazoHastaUtc = solicitud.PagoConfirmadoUtc + Plazo;
                 solicitud.Expediente.Estado = EstadoExpediente.Pagada;
+                avisos?.Registrar(hecho.ExpedienteId, hecho.Referencia, TipoAvisoTramite.PagoConfirmado, solicitante, hecho.Correlacion);
                 break;
             case TipoHechoSolicitud.Publicacion when compartida && estado == EstadoExpediente.Preparacion &&
                 solicitud.Cupo is not null && !solicitud.PagoIncierto && !solicitud.ConciliacionExcepcional &&
@@ -225,9 +229,30 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                     x.Estado == EstadoEmisionSimulada.Publicada && x.PublicadaUtc == hecho.OcurridoUtc &&
                     x.ArchivoRef != null && x.HashFinal != null && x.Bytes > 0):
                 Finalizar(solicitud, EstadoExpediente.Entregado);
+                avisos?.Registrar(hecho.ExpedienteId, hecho.Referencia, TipoAvisoTramite.DocumentoDisponible, solicitante, hecho.Correlacion);
                 break;
-            case TipoHechoSolicitud.DevolucionCompletada when estado == EstadoExpediente.Pagada && solicitud.Cupo is not null:
-                Finalizar(solicitud, EstadoExpediente.Devuelta);
+            case TipoHechoSolicitud.DevolucionCompletada when compartida &&
+                db.DevolucionesSatV2.Local.SingleOrDefault(x => x.Id == hecho.Referencia && x.ExpedienteId == solicitud.ExpedienteId &&
+                    x.OrdenId == hecho.OrdenId && x.Estado == EstadoDevolucionSat.Completada && x.CompletadaUtc == hecho.OcurridoUtc) is { } devolucion:
+                if (!devolucion.Excepcional && estado == EstadoExpediente.EnDevolucion)
+                    Finalizar(solicitud, EstadoExpediente.Devuelta);
+                else if (devolucion.Excepcional && solicitud.ConciliacionExcepcional)
+                {
+                    var pendienteConciliacion = await db.HechosSolicitudes.AnyAsync(x => x.ExpedienteId == hecho.ExpedienteId &&
+                        x.Tipo == TipoHechoSolicitud.PagoConfirmado && x.Resultado == "CONCILIACION_EXCEPCIONAL" && x.Referencia != devolucion.CobroRef &&
+                        !db.DevolucionesSatV2.Any(d => d.CobroRef == x.Referencia && d.Estado == EstadoDevolucionSat.Completada), ct);
+                    if (!pendienteConciliacion)
+                    {
+                        solicitud.ConciliacionExcepcional = false;
+                        if (estado == EstadoExpediente.PendientePago && solicitud.PagoConfirmadoUtc == null)
+                        {
+                            solicitud.PagoIncierto = false;
+                            Finalizar(solicitud, EstadoExpediente.Devuelta);
+                        }
+                    }
+                }
+                else if (!devolucion.Excepcional || estado is not (EstadoExpediente.CerradaSinPago or EstadoExpediente.Devuelta or EstadoExpediente.Entregado))
+                    return new("TRANSICION_NO_PERMITIDA");
                 break;
             default:
                 return new("TRANSICION_NO_PERMITIDA");
@@ -250,7 +275,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
     private void Finalizar(SolicitudCiudadana solicitud, EstadoExpediente estado)
     {
         solicitud.Expediente.Estado = estado;
-        db.CuposSolicitudes.Remove(solicitud.Cupo!);
+        if (solicitud.Cupo is not null)
+            db.CuposSolicitudes.Remove(solicitud.Cupo);
     }
 
     private Task AuditarHechoAsync(HechoVerificadoSolicitud hecho, ResultadoAuditoria resultado, string codigo, Guid? expediente = null) =>

@@ -163,6 +163,9 @@ namespace PartidasWeb.Data.IdentityMigrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<bool>("ActivacionMunicipalPendiente")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -184,6 +187,9 @@ namespace PartidasWeb.Data.IdentityMigrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("MunicipalDeshabilitado")
+                        .HasColumnType("bit");
+
                     b.Property<string>("NombreCompleto")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -198,6 +204,9 @@ namespace PartidasWeb.Data.IdentityMigrations
 
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PersonalMunicipalGestionado")
+                        .HasColumnType("bit");
 
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("nvarchar(max)");

@@ -121,7 +121,7 @@ public sealed class AuditoriaLogConfiguration : IEntityTypeConfiguration<Auditor
 {
     public void Configure(EntityTypeBuilder<AuditoriaLog> builder)
     {
-        builder.ToTable("AuditoriaLogs");
+        builder.ToTable("AuditoriaLogs", table => table.UseSqlOutputClause(false));
         builder.HasKey(x => x.AuditoriaLogId);
         builder.Property(x => x.ActorId).HasMaxLength(20);
         builder.Property(x => x.Operacion).HasMaxLength(80).IsRequired();
@@ -131,6 +131,7 @@ public sealed class AuditoriaLogConfiguration : IEntityTypeConfiguration<Auditor
         builder.Property(x => x.DetalleHash).HasMaxLength(64).IsFixedLength();
         builder.Property(x => x.FechaUtc).IsRequired();
         builder.HasIndex(x => x.CorrelationId);
+        builder.HasIndex(x => new { x.FechaUtc, x.AuditoriaLogId });
         builder.HasIndex(x => new { x.ExpedienteId, x.FechaUtc });
         builder.HasOne(x => x.Expediente)
             .WithMany(x => x.AuditoriaLogs)

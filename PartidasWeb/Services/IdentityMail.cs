@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using PartidasWeb.Data;
 using PartidasWeb.Options;
+using PartidasWeb.Models;
 
 namespace PartidasWeb.Services;
 
@@ -53,15 +54,17 @@ public interface IIdentityMail
         CancellationToken cancellationToken);
 }
 
-public sealed class SmtpIdentityMail(IOptions<IdentityMailOptions> options, ILogger<SmtpIdentityMail> logger) : IIdentityMail
+public interface ICorreoOperativo
 {
-    public async Task<IdentityMailResult> SendAsync(string recipient, IdentityChallengePurpose purpose, string content, Guid correlation,
+    Task<IdentityMailResult> EnviarAsync(string destinatario, TipoAvisoTramite tipo, Guid correlacion, CancellationToken ct);
+}
+
+public sealed class SmtpIdentityMail(IOptions<IdentityMailOptions> options, ILogger<SmtpIdentityMail> logger) : IIdentityMail, ICorreoOperativo
+{
+    public Task<IdentityMailResult> SendAsync(string recipient, IdentityChallengePurpose purpose, string content, Guid correlation,
         CancellationToken cancellationToken)
     {
-        var settings = options.Value;
-        if (!settings.Enabled)
-            return IdentityMailResult.Failed;
-
+        if (!options.Value.Enabled) return Task.FromResult(IdentityMailResult.Failed);
         var subject = purpose switch
         {
             IdentityChallengePurpose.Login => "Código de acceso",
@@ -69,6 +72,21 @@ public sealed class SmtpIdentityMail(IOptions<IdentityMailOptions> options, ILog
             IdentityChallengePurpose.ResetPassword => "Recuperación de contraseña",
             _ => throw new ArgumentOutOfRangeException(nameof(purpose))
         };
+        return EntregarAsync(recipient, subject, purpose.ToString(), content, correlation, cancellationToken);
+    }
+
+    public Task<IdentityMailResult> EnviarAsync(string destinatario, TipoAvisoTramite tipo, Guid correlacion, CancellationToken ct) =>
+        EntregarAsync(destinatario, "Aviso de trámite", tipo.ToString(), AvisosOperativos.Texto(tipo) + " Consulta el portal.", correlacion, ct);
+
+    public Task<IdentityMailResult> EnviarAccesoMunicipalAsync(string destinatario, string enlace, Guid correlacion, CancellationToken ct) =>
+        EntregarAsync(destinatario, "Acceso municipal", "AccesoMunicipal", "Activa o recupera tu acceso municipal con este enlace de un solo uso: " + enlace,
+            correlacion, ct);
+
+    private async Task<IdentityMailResult> EntregarAsync(string recipient, string subject, string purpose, string content, Guid correlation,
+        CancellationToken cancellationToken)
+    {
+        var settings = options.Value;
+        if (!settings.Enabled) return IdentityMailResult.Failed;
         try
         {
             using var message = new MailMessage(settings.Sender, recipient, $"MiPartida Digital · {subject}", content);

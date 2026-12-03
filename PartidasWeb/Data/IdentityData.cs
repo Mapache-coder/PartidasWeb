@@ -18,6 +18,9 @@ public sealed class ApplicationUser : IdentityUser
     public string? NombreCompleto { get; set; }
     public string? Dni { get; set; }
     public DateTimeOffset? ReniecCheckedAt { get; set; }
+    public bool MunicipalDeshabilitado { get; set; }
+    public bool ActivacionMunicipalPendiente { get; set; }
+    public bool PersonalMunicipalGestionado { get; set; }
 }
 
 public enum IdentityChallengePurpose

@@ -69,6 +69,11 @@ La aplicación SHALL conservar los accesos ciudadanos de autenticación, búsque
 - **WHEN** un usuario accede a la caja o intenta confirmar un pago mediante una acción MVC directa
 - **THEN** el servidor comprueba sesión institucional, concesión explícita de Cajero SAT y antifalsificación en escrituras
 
+#### Scenario: Bandeja ciudadana de notificaciones
+
+- **WHEN** el ciudadano con sesión completa abre alertas desde la navegación o por acceso directo
+- **THEN** puede consultar avisos propios leídos y no leídos y marcar los propios mediante la acción protegida de `workflow-notifications`
+
 ### Requirement: Gestionar flujo del operador
 
 La aplicación SHALL limitar la bandeja, revisión, duplicidad, observación y decisiones del trabajador a expedientes pagados con asignación vigente para ese trabajador y sus etapas autorizadas (RF-12, RN-16). La revisión OCR corresponde a la capacidad diferida RF-16.

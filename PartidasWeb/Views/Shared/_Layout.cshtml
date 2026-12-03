@@ -11,6 +11,9 @@
     var atencion = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.AtenderExpediente)).Succeeded;
     var supervision = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ReasignarExpediente)).Succeeded;
     var certificacion = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.FirmarEmisionSimulada)).Succeeded;
+    var evaluarDevoluciones = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.AutorizarDevolucionSat)).Succeeded;
+    var cajaDevoluciones = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.EjecutarDevolucionSat)).Succeeded;
+    var panelAdmin = !consultaPublica && (await Authorization.AuthorizeAsync(User, PortalPolicies.ConsultarPanelAdministrativo)).Succeeded;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -44,6 +47,10 @@
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Seguimiento">Mis trámites</a></li>
                         }
+                        @if (!consultaPublica && User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Notificaciones" asp-action="Index">Notificaciones</a></li>
+                        }
                         @if (worker)
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Bandeja">Mesa de Partes</a></li>
@@ -71,6 +78,18 @@
                         @if (certificacion)
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="Certificacion" asp-action="Bandeja">Firma simulada</a></li>
+                        }
+                        @if (evaluarDevoluciones)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Administracion">Evaluar devoluciones</a></li>
+                        }
+                        @if (cajaDevoluciones)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Caja">Caja de devoluciones</a></li>
+                        }
+                        @if (panelAdmin)
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Administracion" asp-action="Index">Panel administrativo</a></li>
                         }
                     </ul>
                     <div class="d-flex align-items-center gap-2">

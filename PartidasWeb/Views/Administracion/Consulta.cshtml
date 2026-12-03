@@ -1,0 +1,24 @@
+@model ConsultaAdmin
+@{ ViewData["Title"] = Model.Titulo; var accion = ViewContext.RouteData.Values["action"]?.ToString(); }
+<h1>@Model.Titulo</h1>
+<form method="get" class="mb-3">
+    <partial name="_Filtro" model="Model.Filtro" />
+    @if (accion == "Auditoria")
+    {
+        <div class="d-flex flex-wrap gap-3 mt-2">
+            <label>Actor <input class="form-control" name="actor" maxlength="20" value="@Model.Actor" /></label>
+            <label>Acción <input class="form-control" name="accion" maxlength="80" value="@Model.Accion" /></label>
+            <label>Entidad <input class="form-control" name="entidad" maxlength="120" value="@Model.Entidad" /></label>
+            <label>Resultado
+                <select class="form-select" name="resultado"><option value="">Todos</option>
+                    @foreach (var resultado in Enum.GetValues<ResultadoAuditoria>())
+                    { <option value="@resultado" selected="@(Model.Resultado == resultado)">@resultado</option> }
+                </select>
+            </label>
+        </div>
+    }
+    <button class="btn btn-primary mt-2" name="pagina" value="1">Filtrar</button>
+    @if (Model.Pagina > 1) { <button class="btn btn-outline-primary mt-2" name="pagina" value="@(Model.Pagina - 1)">Anterior</button> }
+    @if (Model.Filas.Count > 25) { <button class="btn btn-outline-primary mt-2" name="pagina" value="@(Model.Pagina + 1)">Siguiente</button> }
+</form>
+<partial name="_Filas" model="Model.Filas" />

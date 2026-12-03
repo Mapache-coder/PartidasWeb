@@ -55,9 +55,26 @@ M03 SHALL limitar a tres los cupos activos totales por ciudadano mediante restri
 #### Scenario: Hechos de liberación de otros módulos
 
 - **WHEN** el contrato interno recibe el hecho autorizado de publicación durable de M05 o el hecho autorizado de devolución completada
-- **THEN** libera el cupo una sola vez con la transición autorizada
+- **THEN** libera el cupo ocupado una sola vez con la transición autorizada
 - **AND** una mera autorización o anulación de devolución sin cobro conserva el cupo
 - **AND** la generación del PDF, la aprobación simulada y la primera descarga son hechos distintos de la publicación y no liberan el cupo
+
+#### Scenario: Devolución excepcional de un expediente cerrado
+
+- **WHEN** M04 completa una devolución autorizada de cobro tardío sobre un expediente cerrado
+- **THEN** M03 registra el hecho correlacionado sin cambiar el estado terminal, el plazo ni la orden vigente
+- **AND** conserva un cupo previamente liberado en ese estado y, si todavía hay un cupo ocupado, lo libera una sola vez dentro de la transacción de devolución
+
+#### Scenario: Devolución excepcional con otro pago ordinario en trámite
+
+- **WHEN** se completa la devolución de un cobro tardío distinto del pago ordinario que mantiene activo el trámite
+- **THEN** conserva el cupo del trámite activo y registra el resultado financiero aparte sin reiniciar el plazo
+
+#### Scenario: Cierre tras varias devoluciones excepcionales
+
+- **WHEN** M04 completa una devolución de un expediente con varios cobros tardíos acreditados
+- **THEN** M03 conserva el cupo mientras quede un cobro sin resolver y lo libera una sola vez al completar el cierre definitivo permitido
+- **AND** conserva los hechos financieros y cualquier estado terminal previo
 
 ### Requirement: Restringir el seguimiento de solicitudes a su propietario
 

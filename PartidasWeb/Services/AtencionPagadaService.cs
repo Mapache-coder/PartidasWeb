@@ -81,7 +81,7 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
         var asignadas = 0;
         if (disponibles.Count > 0)
         {
-            var cargas = await db.AtencionesPagadas.Where(x => x.Estado == EstadoAtencionPagada.Asignada && x.TrabajadorId != null)
+            var cargas = await TareasPagadas().Where(x => x.Estado == EstadoAtencionPagada.Asignada && x.TrabajadorId != null)
                 .GroupBy(x => x.TrabajadorId!).Select(g => new { Id = g.Key, Valor = g.Count() }).ToDictionaryAsync(x => x.Id, x => x.Valor, ct);
             var ultimas = await db.HistorialAtencion.Where(x => x.TrabajadorId != null && (x.Operacion == "ASIGNADA" || x.Operacion == "REASIGNADA"))
                 .GroupBy(x => x.TrabajadorId!).Select(g => new { Id = g.Key, Fecha = g.Max(x => x.FechaUtc) })
@@ -276,7 +276,8 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
                 o.Cobro != null && o.Cobro.FechaUtc == s.PagoConfirmadoUtc));
 
     private IQueryable<AtencionPagada> TareasPagadas() =>
-        db.AtencionesPagadas.Where(x => Pagadas().Any(s => s.ExpedienteId == x.ExpedienteId));
+        db.AtencionesPagadas.Where(x => Pagadas().Any(s => s.ExpedienteId == x.ExpedienteId &&
+            s.Expediente.Estado != EstadoExpediente.NoEmitible && s.Expediente.Estado != EstadoExpediente.EnDevolucion));
 
     private static IQueryable<AtencionResumen> Resumen(IQueryable<AtencionPagada> query) =>
         query.AsNoTracking().Select(x => new AtencionResumen(x.ExpedienteId, x.Solicitud.Expediente.NumeroExpediente,
@@ -303,7 +304,8 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
         return from user in identity.Users
             join assigned in identity.UserRoles on user.Id equals assigned.UserId
             join registered in identity.Roles on assigned.RoleId equals registered.Id
-            where registered.Name == role && (!user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= now)
+            where registered.Name == role && !user.MunicipalDeshabilitado && !user.ActivacionMunicipalPendiente &&
+                (!user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= now)
                 && identity.UserClaims.Any(c => c.UserId == user.Id && c.ClaimType == PortalPolicies.TipoPermiso && c.ClaimValue == permiso)
             select user.Id;
     }

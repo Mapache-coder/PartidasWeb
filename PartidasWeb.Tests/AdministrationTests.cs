@@ -1,0 +1,218 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PartidasWeb.Data;
+using PartidasWeb.Models;
+using PartidasWeb.Services;
+using Xunit;
+
+namespace PartidasWeb.Tests;
+
+public sealed partial class CitizenRequestsSqlTests
+{
+    private const string ClaveMunicipalPrueba = "Fixture!Municipal2026";
+
+    [LocalDbFact]
+    public Task AdministrationEnforcesScopedDelegationActivationAndImmediateRevocation() => WithDatabaseAsync(async (provider, _, acts) =>
+    {
+        var admin = await CrearAdministradorInicialAsync(provider);
+        var workerEdit = Cambio("trabajador-ficticio", ApplicationRoles.OperadorMesaPartes, PortalPolicies.AtenderExpediente);
+        var alta = await PersonalAsync(provider, s => s.CambiarAsync(admin, workerEdit, Guid.NewGuid(), Ct));
+        Assert.True(alta.Exito, alta.Codigo);
+        var worker = alta.Id!;
+        Assert.False(await TienePermisoAsync(provider, worker, PortalPolicies.AtenderExpediente));
+        var access = await PersonalAsync(provider, s => s.SolicitarAccesoAsync(admin, worker, "Entrega inicial", Guid.NewGuid(), Ct));
+        Assert.NotNull(access.Acceso);
+        Assert.True(await PersonalAsync(provider, s => s.CompletarAccesoAsync(worker, access.Acceso!.Token, ClaveMunicipalPrueba, Guid.NewGuid(), Ct)));
+        Assert.False(await PersonalAsync(provider, s => s.CompletarAccesoAsync(worker, access.Acceso!.Token, ClaveMunicipalPrueba, Guid.NewGuid(), Ct)));
+        Assert.True(await TienePermisoAsync(provider, worker, PortalPolicies.AtenderExpediente));
+        Assert.True(await UseAttentionAsync(provider, s => s.CambiarDisponibilidadAsync(worker, true, Ct)));
+        var assigned = (await PayForAttentionAsync(provider, "gestion-cuenta-owner", acts[0])).ExpedienteId;
+        Assert.Single(await UseAttentionAsync(provider, s => s.BandejaAsync(worker, Ct)));
+
+        var restricted = Cambio("admin-acotado", ApplicationRoles.Administrador, PortalPolicies.GestionarPersonal, PortalPolicies.DelegarPermisos);
+        restricted.Delegables = [PortalPolicies.AtenderExpediente];
+        var delegated = await CrearYActivarAsync(provider, admin, restricted);
+        var overreach = Cambio("caja-no-delegada", ApplicationRoles.CajeroSat, PortalPolicies.EjecutarDevolucionSat);
+        Assert.Equal("ALCANCE_INVALIDO", (await PersonalAsync(provider, s => s.CambiarAsync(delegated, overreach, Guid.NewGuid(), Ct))).Codigo);
+        Assert.True((await PersonalAsync(provider, s => s.CambiarAsync(delegated,
+            Cambio("otro-trabajador", ApplicationRoles.OperadorMesaPartes, PortalPolicies.AtenderExpediente), Guid.NewGuid(), Ct))).Exito);
+        var ego = Cambio("admin-acotado", ApplicationRoles.Administrador, PortalPolicies.GestionarPersonal, PortalPolicies.ConsultarAuditoria);
+        ego.Id = delegated;
+        Assert.Equal("CAMBIO_NO_PERMITIDO", (await PersonalAsync(provider, s => s.CambiarAsync(delegated, ego, Guid.NewGuid(), Ct))).Codigo);
+        Assert.False(await TienePermisoAsync(provider, delegated, PortalPolicies.EjecutarDevolucionSat));
+
+        var edit = Assert.IsType<CambioPersonal>(await PersonalAsync(provider, s => s.ConsultarAsync(admin, worker, Ct)));
+        edit.Habilitado = false;
+        edit.Motivo = "Cambio de turno";
+        Assert.True((await PersonalAsync(provider, s => s.CambiarAsync(admin, edit, Guid.NewGuid(), Ct))).Exito);
+        Assert.False(await TienePermisoAsync(provider, worker, PortalPolicies.AtenderExpediente));
+        Assert.Empty(await UseAttentionAsync(provider, s => s.BandejaAsync(worker, Ct)));
+        var queued = (await PayForAttentionAsync(provider, "gestion-cuenta-owner", acts[1])).ExpedienteId;
+        Assert.Equal(EstadoExpediente.ColaTrabajador, (await ReadAsync(provider, queued)).Expediente.Estado);
+        var relevo = await CrearYActivarAsync(provider, admin, Cambio("relevo-ficticio", ApplicationRoles.OperadorMesaPartes,
+            PortalPolicies.AtenderExpediente));
+        Assert.True(await UseAttentionAsync(provider, s => s.CambiarDisponibilidadAsync(relevo, true, Ct)));
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+        var tarea = await db.AtencionesPagadas.AsNoTracking().SingleAsync(x => x.ExpedienteId == assigned);
+        Assert.Equal(worker, tarea.TrabajadorId);
+        Assert.Equal(OriginalResult.Success, await UseAttentionAsync(provider, s => s.ReasignarAsync(admin, assigned, tarea.Revision,
+            relevo, "Reasignación por deshabilitación", Guid.NewGuid(), Ct)));
+        Assert.Equal(relevo, (await db.AtencionesPagadas.AsNoTracking().SingleAsync(x => x.ExpedienteId == assigned)).TrabajadorId);
+        Assert.Contains(await db.AuditoriaLogs.ToListAsync(), x => x.Operacion == "PERSONAL_DESHABILITADO" && x.DetalleHash != null);
+        edit = Assert.IsType<CambioPersonal>(await PersonalAsync(provider, s => s.ConsultarAsync(admin, worker, Ct)));
+        edit.Habilitado = true;
+        edit.Permisos = [];
+        edit.Motivo = "Reactivación con nueva función";
+        Assert.True((await PersonalAsync(provider, s => s.CambiarAsync(admin, edit, Guid.NewGuid(), Ct))).Exito);
+        Assert.False(await TienePermisoAsync(provider, worker, PortalPolicies.AtenderExpediente));
+        Assert.Contains(await db.AuditoriaLogs.ToListAsync(), x => x.Operacion == "PERSONAL_REACTIVADO");
+    }, administracion: true);
+
+    [LocalDbFact]
+    public Task AdministrationPreservesLastEnabledAdministratorUnderConcurrentChanges() => WithDatabaseAsync(async (provider, _, _) =>
+    {
+        var initial = await CrearAdministradorInicialAsync(provider);
+        var template = Cambio("admin-relevo", ApplicationRoles.Administrador, PortalPolicies.GestionarPersonal, PortalPolicies.DelegarPermisos,
+            PortalPolicies.ConsultarAuditoria, PortalPolicies.ConsultarPanelAdministrativo, PortalPolicies.ConsultarFinanzas,
+            PortalPolicies.ConsultarIncidencias, PortalPolicies.ReasignarExpediente, PortalPolicies.SupervisarPlazos, PortalPolicies.AutorizarDevolucionSat);
+        template.Delegables = PersonalMunicipal.PermisosMunicipales.ToArray();
+        var second = await CrearYActivarAsync(provider, initial, template);
+        var delegacion = await PersonalAsync(provider, s => s.ConsultarAsync(initial, second, Ct));
+        Assert.NotNull(delegacion);
+        var firstEdit = Assert.IsType<CambioPersonal>(await PersonalAsync(provider, s => s.ConsultarAsync(second, initial, Ct)));
+        delegacion!.Habilitado = false;
+        delegacion.Motivo = "Relevo ficticio uno";
+        firstEdit.Habilitado = false;
+        firstEdit.Motivo = "Relevo ficticio dos";
+        var resultados = await Task.WhenAll(PersonalAsync(provider, s => s.CambiarAsync(initial, delegacion, Guid.NewGuid(), Ct)),
+            PersonalAsync(provider, s => s.CambiarAsync(second, firstEdit, Guid.NewGuid(), Ct)));
+        Assert.Single(resultados, x => x.Exito);
+        Assert.Single(await Task.WhenAll(TienePermisoAsync(provider, initial, PortalPolicies.GestionarPersonal),
+            TienePermisoAsync(provider, second, PortalPolicies.GestionarPersonal)), habilitado => habilitado);
+        Assert.False(await PersonalAsync(provider, s => s.AprovisionarAsync("duplicado-ficticio", "duplicado@example.test", ClaveMunicipalPrueba, Ct)));
+        var survivor = resultados[0].Exito ? "admin-inicial" : "admin-relevo";
+        Assert.True(await PersonalAsync(provider, s => s.RecuperarAdministradorAsync(survivor, $"{survivor}@example.test", ClaveMunicipalPrueba, Ct)));
+    }, administracion: true);
+
+    [LocalDbFact]
+    public Task AdministrationCalculatesPeriodMetricsAndReadsFinancialAndCommunicationFacts() => WithDatabaseAsync(async (provider, clock, acts) =>
+    {
+        await AddRefundPeopleAsync(provider);
+        const string signer = "firmante-panel-ficticio";
+        await AddPersonAsync(provider, signer, PortalPolicies.Firmante, PortalPolicies.FirmarEmisionSimulada);
+        var refunded = (await PayForAttentionAsync(provider, OwnerRefund, acts[0])).ExpedienteId;
+        Assert.True((await ProposeRefundAsync(provider, WorkerRefund, refunded)).Exito);
+        var refund = await RefundCaseAsync(provider, refunded);
+        Assert.True((await ManageRefundAsync(provider, refund, "Autorizar")).Exito);
+        Assert.True((await ExecuteRefundAsync(provider, await OwnerRefundOrderAsync(provider, refund.Id), Guid.NewGuid())).Exito);
+        await AddOriginalAsync(provider, acts[1], OriginalDecision.VerificarApto);
+        var published = (await PayForAttentionAsync(provider, OwnerRefund, acts[1])).ExpedienteId;
+        var active = (await PayForAttentionAsync(provider, OwnerRefund, acts[2])).ExpedienteId;
+        clock.Advance(TimeSpan.FromHours(12));
+        var emision = await ReadEmissionAsync(provider, published);
+        Assert.True((await SignAsync(provider, signer, Command(emision))).Exito);
+        clock.Advance(TimeSpan.FromHours(37));
+        Assert.True(await DispatchOneAsync(provider)); // Fixture accounts lack a confirmed address.
+        await using var scope = provider.CreateAsyncScope();
+        var admin = scope.ServiceProvider.GetRequiredService<ConsultasAdministrativas>();
+        var peru = FiltroAdmin.Crear(null, null, null, new DateTimeOffset(2026, 2, 1, 3, 0, 0, TimeSpan.Zero));
+        Assert.Equal(new DateOnly(2026, 1, 1), peru.Desde);
+        Assert.Equal(new DateTimeOffset(2026, 2, 1, 5, 0, 0, TimeSpan.Zero), peru.HastaExclusivoUtc);
+        var filter = FiltroAdmin.Crear(null, null, null, clock.GetUtcNow());
+        var indicators = await admin.IndicadoresAsync(filter, Ct);
+        Assert.Equal((3, 1, 1, 1, 1), (indicators.Solicitudes, indicators.Entregas, indicators.Activos, indicators.Vencidos, indicators.ATiempo));
+        Assert.Equal(12, indicators.HorasPromedio!.Value, 8);
+        Assert.Equal((40.20m, 13.40m, 26.80m), (indicators.Bruta, indicators.Devuelta, indicators.Neta));
+        Assert.Equal(3, (await admin.PagosAsync(filter, 1, Ct)).Count);
+        Assert.Equal(refunded, Assert.Single(await admin.DevolucionesAsync(filter, 1, Ct)).Expediente);
+        Assert.NotEmpty(await admin.IncidenciasAsync(filter, 1, Ct));
+        Assert.Equal(active, Assert.Single((await admin.SupervisionAsync(filter, 1, Ct)).Expedientes).Expediente);
+    }, administracion: true);
+
+    [LocalDbFact]
+    public Task AdministrationFiltersAndProtectsAuditFromUpdatesAndDeletions() => WithDatabaseAsync(async (provider, clock, _) =>
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+        var query = scope.ServiceProvider.GetRequiredService<ConsultasAdministrativas>();
+        const string actor = "abcDEF012345_-67GhIJ";
+        const string valorPrivado = "secreto-ficticio@example.test";
+        var batch = Enumerable.Range(0, 27).Select(i => new AuditoriaLog { ActorId = actor, Recurso = "M08", Operacion = "Administracion.Auditoria",
+            CodigoError = valorPrivado, FechaUtc = clock.GetUtcNow().AddSeconds(i), CorrelationId = Guid.NewGuid(), Resultado = ResultadoAuditoria.Exito }).ToArray();
+        db.AuditoriaLogs.AddRange(batch);
+        await db.SaveChangesAsync();
+        var filter = FiltroAdmin.Crear(null, null, null, clock.GetUtcNow());
+        var page = await query.AuditoriaAsync(filter, 1, actor, "Administracion.Auditoria", "M08", ResultadoAuditoria.Exito, Ct);
+        var next = await query.AuditoriaAsync(filter, 2, actor, "Administracion.Auditoria", "M08", ResultadoAuditoria.Exito, Ct);
+        Assert.Equal(26, page.Count);
+        Assert.All(page, fila => Assert.Equal(actor, fila.Actor));
+        Assert.Equal(2, next.Count);
+        Assert.DoesNotContain(valorPrivado, System.Text.Json.JsonSerializer.Serialize(page));
+        var update = await Assert.ThrowsAsync<SqlException>(() => db.AuditoriaLogs.Where(x => x.AuditoriaLogId == batch[0].AuditoriaLogId)
+            .ExecuteUpdateAsync(x => x.SetProperty(a => a.Operacion, "alterada"), Ct));
+        Assert.Equal(51074, update.Number);
+        var delete = await Assert.ThrowsAsync<SqlException>(() => db.AuditoriaLogs.Where(x => x.AuditoriaLogId == batch[0].AuditoriaLogId).ExecuteDeleteAsync(Ct));
+        Assert.Equal(51074, delete.Number);
+        db.AuditoriaLogs.Add(new() { ActorId = "dni-no-publicable", Recurso = "dni-privado-76481395", Operacion = "OTP-999999",
+            FechaUtc = clock.GetUtcNow().AddMinutes(1), CorrelationId = Guid.NewGuid(), Resultado = ResultadoAuditoria.Exito });
+        await db.SaveChangesAsync();
+        var redacted = await query.AuditoriaAsync(filter, 1, null, null, null, null, Ct);
+        var serializado = System.Text.Json.JsonSerializer.Serialize(redacted);
+        Assert.DoesNotContain("OTP-999999", serializado);
+        Assert.DoesNotContain("dni-privado-76481395", serializado);
+        Assert.DoesNotContain("dni-no-publicable", serializado);
+
+        var administrator = await CrearAdministradorInicialAsync(provider);
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.AuditoriaLogs ADD CONSTRAINT CK_Test_RequiredAdminAudit CHECK (Operacion <> 'PERSONAL_ALTA')");
+        await Assert.ThrowsAsync<DbUpdateException>(() => PersonalAsync(provider, s => s.CambiarAsync(administrator,
+            Cambio("alta-sin-auditoria", ApplicationRoles.OperadorMesaPartes), Guid.NewGuid(), Ct)));
+        var identity = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        Assert.False(await identity.Users.AnyAsync(x => x.UserName == "alta-sin-auditoria"));
+    }, administracion: true);
+
+    private static CambioPersonal Cambio(string nombre, string rol, params string[] permisos) => new()
+    {
+        Usuario = nombre, Nombre = nombre, Correo = $"{nombre}@example.test", Roles = [rol], Permisos = permisos, Motivo = "Operación de fixture"
+    };
+
+    private static async Task<string> CrearAdministradorInicialAsync(ServiceProvider provider)
+    {
+        Assert.True(await PersonalAsync(provider, s => s.AprovisionarAsync("admin-inicial", "admin-inicial@example.test", ClaveMunicipalPrueba, Ct)));
+        await using var scope = provider.CreateAsyncScope();
+        return (await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByNameAsync("admin-inicial"))!.Id;
+    }
+
+    private static async Task<string> CrearYActivarAsync(ServiceProvider provider, string admin, CambioPersonal modelo)
+    {
+        var result = await PersonalAsync(provider, s => s.CambiarAsync(admin, modelo, Guid.NewGuid(), Ct));
+        Assert.True(result.Exito, result.Codigo);
+        var id = result.Id!;
+        var acceso = await PersonalAsync(provider, s => s.SolicitarAccesoAsync(admin, id, "Activación ficticia", Guid.NewGuid(), Ct));
+        Assert.NotNull(acceso.Acceso);
+        Assert.True(await PersonalAsync(provider, s => s.CompletarAccesoAsync(id, acceso.Acceso!.Token, ClaveMunicipalPrueba, Guid.NewGuid(), Ct)));
+        return id;
+    }
+
+    private static async Task<T> PersonalAsync<T>(ServiceProvider provider, Func<PersonalMunicipal, Task<T>> op)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        return await op(scope.ServiceProvider.GetRequiredService<PersonalMunicipal>());
+    }
+
+    private static async Task<bool> TienePermisoAsync(ServiceProvider provider, string id, string permiso)
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var http = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+        var actor = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id),
+            new Claim(CitizenIdentity.ProfileClaim, CitizenIdentity.InstitutionalProfile)], "Fixture"));
+        http.HttpContext = new DefaultHttpContext { User = actor, RequestServices = scope.ServiceProvider };
+        try { return (await scope.ServiceProvider.GetRequiredService<IAuthorizationService>().AuthorizeAsync(actor, permiso)).Succeeded; }
+        finally { http.HttpContext = null; }
+    }
+}

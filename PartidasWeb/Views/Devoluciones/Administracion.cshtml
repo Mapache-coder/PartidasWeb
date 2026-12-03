@@ -1,0 +1,19 @@
+@model PartidasWeb.Controllers.BandejaDevoluciones
+@{ ViewData["Title"] = "Administrar devoluciones"; }
+<h1>Administrar devoluciones</h1>
+@foreach (var caso in Model.Casos)
+{
+    <p><a asp-action="Revision" asp-route-id="@caso.Id">@caso.ExpedienteId</a> · @caso.Estado</p>
+}
+<h2>Cobros tardíos pendientes</h2>
+@foreach (var cobro in Model.Tardios)
+{
+    <form asp-action="Conciliar" asp-route-id="@cobro.ExpedienteId" method="post" class="border rounded p-3 mb-2">
+        <input type="hidden" name="cobro" value="@cobro.Cobro" />
+        <input type="hidden" name="clave" value="@Guid.NewGuid()" />
+        <p>@cobro.ExpedienteId · @cobro.Importe.ToString("0.00") PEN · @cobro.FechaUtc.ToString("u")</p>
+        <label class="d-block">Motivo<input class="form-control" name="motivo" maxlength="500" required /></label>
+        <label class="d-block">Referencia de evidencia<textarea class="form-control" name="evidencia" maxlength="1000" required></textarea></label>
+        <button class="btn btn-primary mt-2">Abrir evaluación excepcional</button>
+    </form>
+}

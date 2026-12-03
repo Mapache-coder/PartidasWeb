@@ -19,7 +19,9 @@ public enum EstadoExpediente
     CerradaSinPago,
     Devuelta,
     ColaTrabajador,
-    Preparacion
+    Preparacion,
+    NoEmitible,
+    EnDevolucion
 }
 
 public enum EstadoPagoSat

@@ -203,7 +203,59 @@ namespace PartidasWeb.Data.Migrations
 
                     b.HasIndex("ExpedienteId", "FechaUtc");
 
+                    b.HasIndex("FechaUtc", "AuditoriaLogId");
+
                     b.ToTable("AuditoriaLogs", "dbo");
+
+                    b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.AvisoTramite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Ambito")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("Correlacion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreadoUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DestinatarioId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("ExpedienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("HechoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("LeidoUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpedienteId");
+
+                    b.HasIndex("DestinatarioId", "CreadoUtc");
+
+                    b.HasIndex("Tipo", "HechoId", "DestinatarioId", "Ambito")
+                        .IsUnique();
+
+                    b.ToTable("AvisosTramite", "dbo");
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.CobroSatV2", b =>
@@ -237,6 +289,75 @@ namespace PartidasWeb.Data.Migrations
                     b.ToTable("CobrosSatV2", "dbo");
                 });
 
+            modelBuilder.Entity("PartidasWeb.Models.CodigoDevolucionSat", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DevolucionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(24)");
+
+                    b.Property<DateTimeOffset>("VenceUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DevolucionId")
+                        .IsUnique()
+                        .HasFilter("[Vigente] = 1");
+
+                    b.HasIndex("Referencia")
+                        .IsUnique();
+
+                    b.ToTable("CodigosDevolucionSat", "dbo");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.CorreoTramite", b =>
+                {
+                    b.Property<Guid>("AvisoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ProximoUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("Reserva")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ReservaHastaUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("AvisoId");
+
+                    b.HasIndex("Estado", "ProximoUtc");
+
+                    b.HasIndex("Estado", "ReservaHastaUtc");
+
+                    b.ToTable("CorreosTramite", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_CorreoTramite_Intentos", "[Intentos] BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("CK_CorreoTramite_Reserva", "([Estado] = 'EnCurso' AND [Reserva] IS NOT NULL AND [ReservaHastaUtc] IS NOT NULL) OR ([Estado] IN ('Pendiente','Aceptado','FalloDefinitivo','InciertoDefinitivo','SinDestinatario') AND [Reserva] IS NULL AND [ReservaHastaUtc] IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("PartidasWeb.Models.CupoSolicitud", b =>
                 {
                     b.Property<Guid>("ExpedienteId")
@@ -267,6 +388,92 @@ namespace PartidasWeb.Data.Migrations
                     b.ToTable("CuposSolicitudes", "dbo", t =>
                         {
                             t.HasCheckConstraint("CK_Cupo_Posicion", "[Posicion] BETWEEN 1 AND 3");
+                        });
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.DevolucionSatV2", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AutorizadorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("ClaveEjecucion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CobroRef")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletadaUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("EjecutorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Evidencia")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("Excepcional")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ExpedienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Importe")
+                        .HasPrecision(9, 2)
+                        .HasColumnType("decimal(9,2)");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("OrdenId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TipoCobro")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CobroRef")
+                        .IsUnique();
+
+                    b.HasIndex("ExpedienteId");
+
+                    b.HasIndex("OrdenId", "ExpedienteId");
+
+                    b.HasIndex("TipoCobro", "CobroRef");
+
+                    b.ToTable("DevolucionesSatV2", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Devolucion_Cobro", "[TipoCobro] = 'PagoConfirmado' AND [Importe] > 0 AND [Moneda] = 'PEN'");
+
+                            t.HasCheckConstraint("CK_Devolucion_Estado", "[Estado] IN ('Evaluacion','Denegada','Autorizada','EnEjecucion','Completada') AND (([Estado] IN ('Evaluacion','Denegada') AND [AutorizadorId] IS NULL) OR ([Estado] IN ('Autorizada','EnEjecucion','Completada') AND [AutorizadorId] IS NOT NULL)) AND (([Estado] IN ('EnEjecucion','Completada') AND [EjecutorId] IS NOT NULL AND [ClaveEjecucion] IS NOT NULL AND [EjecutorId] <> [AutorizadorId]) OR ([Estado] NOT IN ('EnEjecucion','Completada') AND [EjecutorId] IS NULL AND [ClaveEjecucion] IS NULL)) AND (([Estado] = 'Completada' AND [CompletadaUtc] IS NOT NULL) OR ([Estado] <> 'Completada' AND [CompletadaUtc] IS NULL))");
+
+                            t.HasCheckConstraint("CK_Devolucion_Evidencia", "LEN([Motivo]) > 0 AND LEN([Evidencia]) > 0");
                         });
                 });
 
@@ -380,6 +587,54 @@ namespace PartidasWeb.Data.Migrations
 
                             t.HasCheckConstraint("CK_Emision_Publicada", "[Estado] <> 'Publicada' OR ([PublicadaUtc] IS NOT NULL AND [AprobadaUtc] IS NOT NULL AND [ClaveAprobacion] IS NOT NULL AND [CorrelacionAprobacion] IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.EventoDevolucionSat", b =>
+                {
+                    b.Property<Guid>("DevolucionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("Clave")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("CodigoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("Correlacion")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Evidencia")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("FechaUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Huella")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Operacion")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("DevolucionId", "Clave");
+
+                    b.HasIndex("CodigoId");
+
+                    b.ToTable("EventosDevolucionSat", "dbo");
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.EventoSatV2", b =>
@@ -550,6 +805,23 @@ namespace PartidasWeb.Data.Migrations
                     b.HasIndex("ExpedienteId", "FechaUtc");
 
                     b.ToTable("HistorialAtencion", "dbo");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.HitoComunicacion", b =>
+                {
+                    b.Property<Guid>("ExpedienteId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tipo")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("RegistradoUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("ExpedienteId", "Tipo");
+
+                    b.ToTable("HitosComunicacion", "dbo");
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.OrdenSatV2", b =>
@@ -860,6 +1132,15 @@ namespace PartidasWeb.Data.Migrations
                     b.Navigation("Expediente");
                 });
 
+            modelBuilder.Entity("PartidasWeb.Models.AvisoTramite", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.Expediente", null)
+                        .WithMany()
+                        .HasForeignKey("ExpedienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PartidasWeb.Models.CobroSatV2", b =>
                 {
                     b.HasOne("PartidasWeb.Models.OrdenSatV2", null)
@@ -870,6 +1151,26 @@ namespace PartidasWeb.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PartidasWeb.Models.CodigoDevolucionSat", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.DevolucionSatV2", null)
+                        .WithMany("Codigos")
+                        .HasForeignKey("DevolucionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.CorreoTramite", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.AvisoTramite", "Aviso")
+                        .WithOne()
+                        .HasForeignKey("PartidasWeb.Models.CorreoTramite", "AvisoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Aviso");
+                });
+
             modelBuilder.Entity("PartidasWeb.Models.CupoSolicitud", b =>
                 {
                     b.HasOne("PartidasWeb.Models.SolicitudCiudadana", null)
@@ -878,6 +1179,30 @@ namespace PartidasWeb.Data.Migrations
                         .HasPrincipalKey("PartidasWeb.Models.SolicitudCiudadana", "ExpedienteId", "SolicitanteId", "ActaRegistralId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.DevolucionSatV2", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.SolicitudCiudadana", "Solicitud")
+                        .WithMany()
+                        .HasForeignKey("ExpedienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PartidasWeb.Models.OrdenSatV2", null)
+                        .WithMany()
+                        .HasForeignKey("OrdenId", "ExpedienteId")
+                        .HasPrincipalKey("Id", "ExpedienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PartidasWeb.Models.HechoSolicitud", null)
+                        .WithMany()
+                        .HasForeignKey("TipoCobro", "CobroRef")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Solicitud");
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.EmisionSimulada", b =>
@@ -895,6 +1220,20 @@ namespace PartidasWeb.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Atencion");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.EventoDevolucionSat", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.CodigoDevolucionSat", null)
+                        .WithMany()
+                        .HasForeignKey("CodigoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PartidasWeb.Models.DevolucionSatV2", null)
+                        .WithMany()
+                        .HasForeignKey("DevolucionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.EventoSatV2", b =>
@@ -928,6 +1267,15 @@ namespace PartidasWeb.Data.Migrations
             modelBuilder.Entity("PartidasWeb.Models.HistorialAtencion", b =>
                 {
                     b.HasOne("PartidasWeb.Models.AtencionPagada", null)
+                        .WithMany()
+                        .HasForeignKey("ExpedienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.HitoComunicacion", b =>
+                {
+                    b.HasOne("PartidasWeb.Models.Expediente", null)
                         .WithMany()
                         .HasForeignKey("ExpedienteId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -980,6 +1328,11 @@ namespace PartidasWeb.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Expediente");
+                });
+
+            modelBuilder.Entity("PartidasWeb.Models.DevolucionSatV2", b =>
+                {
+                    b.Navigation("Codigos");
                 });
 
             modelBuilder.Entity("PartidasWeb.Models.Expediente", b =>
