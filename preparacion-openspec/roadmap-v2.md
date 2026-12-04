@@ -25,3 +25,7 @@
 El [backlog aprobado](backlog-pruebas-manuales.md) detalla alcance y decisiones por ratificar. La implementación vigente se consulta en las [especificaciones consolidadas](../openspec/specs/) y el [historial de cambios](../openspec/changes/archive/). La aprobación de planificación queda pendiente de implementación y verificación. En esta etapa se mantienen .NET 9, EF Core 9, el monolito modular MVC de ocho módulos, ambos DbContext y una base física por entorno.
 
 La demostración reutiliza el [catálogo inicial](../analisis-de-sistema/19-datos-de-prueba.md#2-perfiles-de-datos-de-prueba). El perfil de 1.000 actas se reserva para capacidad. Las políticas de [caché local](../arquitectura/enfoque-arquitectonico.md#caché-en-el-proceso) y [proveedores](../arquitectura/integraciones-externas.md#9-evolución-de-proveedores) orientan el diseño de los incrementos pendientes.
+
+## Mantenimiento correctivo
+
+El cambio [`v2-correccion-regresiones`](../openspec/changes/archive/2026-12-03-v2-correccion-regresiones/tasks.md) se archivó como mantenimiento correctivo fuera de los 19 incrementos. Recuperó la cobertura de persistencia, seguridad y comunicaciones y corrigió el guardado del historial de participantes y el rechazo de altas duplicadas. Pasaron las 14 pruebas dirigidas y las 124 pruebas originales, con 0 fallos y 0 omisiones. El TRX integral se conserva fuera del repositorio en la ruta registrada en el cambio.

@@ -6,19 +6,12 @@ using Xunit;
 
 namespace PartidasWeb.Tests;
 
-public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTestFixture>
+public sealed class RegistroCivilPersistenceTests
 {
-    private readonly PersistenceTestFixture fixture;
-
-    public RegistroCivilPersistenceTests(PersistenceTestFixture fixture)
-    {
-        this.fixture = fixture;
-    }
-
     [Fact]
     public async Task AddActa_NormalizesFieldsAndStoresAudit()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var expediente = new Expediente
         {
@@ -42,7 +35,7 @@ public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTes
     [Fact]
     public async Task AddActa_RejectsExactDuplicate()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var expediente = await CreateExpedienteAsync(db, "EXP-002");
         var service = new RegistroCivilPersistenceService(db);
@@ -54,13 +47,16 @@ public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTes
         Assert.Equal(PersistenceFailure.Duplicate, duplicate.Failure);
         Assert.Equal("ACTA_DUPLICADA", duplicate.ErrorCode);
         Assert.Equal(1, await db.ActasRegistrales.CountAsync());
-        Assert.Contains(await db.AuditoriaLogs.ToListAsync(), x => x.CodigoError == "ACTA_DUPLICADA");
+        Assert.Equal(1, await db.Set<ParticipanteRegistral>().CountAsync());
+        Assert.Equal(1, await db.Set<PersonaRegistral>().CountAsync());
+        var audit = Assert.Single(await db.AuditoriaLogs.Where(x => x.CodigoError == "ACTA_DUPLICADA").ToListAsync());
+        Assert.Equal(ResultadoAuditoria.Rechazo, audit.Resultado);
     }
 
     [Fact]
     public async Task AddActa_ReturnsPotentialMatchWarning()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var first = await CreateExpedienteAsync(db, "EXP-003");
         var second = await CreateExpedienteAsync(db, "EXP-004");
@@ -78,7 +74,7 @@ public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTes
     [Fact]
     public async Task TransitionExpediente_RejectsInvalidTransition()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var expediente = await CreateExpedienteAsync(db, "EXP-005");
 
@@ -89,12 +85,13 @@ public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTes
 
         Assert.False(result.Succeeded);
         Assert.Equal(PersistenceFailure.InvalidTransition, result.Failure);
+        Assert.Equal(EstadoExpediente.Borrador, (await db.Expedientes.SingleAsync()).Estado);
     }
 
     [Fact]
     public async Task TransitionExpediente_RejectsStaleRowVersion()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var expediente = await CreateExpedienteAsync(db, "EXP-007");
 
@@ -112,7 +109,7 @@ public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTes
     [Fact]
     public async Task Payment_IsIdempotent()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var expediente = await CreateExpedienteAsync(db, "EXP-006");
         var service = new PaymentPersistenceService(db);
@@ -130,7 +127,7 @@ public sealed class RegistroCivilPersistenceTests : IClassFixture<PersistenceTes
     [Fact]
     public async Task Payment_RejectsMissingExpedienteAndAuditsFailure()
     {
-        await fixture.ResetAsync();
+        await using var fixture = await PersistenceTestFixture.CreateAsync();
         await using var db = fixture.CreateContext();
         var request = new PaymentRequest(Guid.NewGuid(), "idem-missing", "SAT-MISSING", 10m, "PEN", Context());
 

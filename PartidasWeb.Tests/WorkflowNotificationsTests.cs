@@ -55,23 +55,33 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.True((await SignAsync(provider, signer, Command(emision))).Exito);
 
             var all = await UseAvisosAsync(provider, s => s.BandejaAsync(OwnerRefund, null, Ct));
-            Assert.Equal(8, all.Count);
-            Assert.Equal(new[] { TipoAvisoTramite.SolicitudRegistrada, TipoAvisoTramite.PagoConfirmado,
-                    TipoAvisoTramite.DevolucionAutorizada, TipoAvisoTramite.DevolucionDenegada, TipoAvisoTramite.DevolucionCompletada }.Order(),
-                all.Where(a => a.ExpedienteId == refund).Select(a => a.Tipo).Order());
-            Assert.Single(all, a => a.Tipo == TipoAvisoTramite.DocumentoDisponible && a.ExpedienteId == delivery);
+            (Guid, TipoAvisoTramite)[] expected =
+            [
+                (refund, TipoAvisoTramite.SolicitudRegistrada), (refund, TipoAvisoTramite.PagoConfirmado),
+                (refund, TipoAvisoTramite.EmisionImposible), (refund, TipoAvisoTramite.DevolucionAutorizada),
+                (refund, TipoAvisoTramite.DevolucionDenegada), (refund, TipoAvisoTramite.DevolucionCompletada),
+                (delivery, TipoAvisoTramite.SolicitudRegistrada), (delivery, TipoAvisoTramite.PagoConfirmado),
+                (delivery, TipoAvisoTramite.DocumentoDisponible)
+            ];
+            Assert.Equal(expected.Order(), all.Select(a => (a.ExpedienteId, a.Tipo)).Order());
+            Assert.All(all, a =>
+            {
+                Assert.Equal(OwnerRefund, a.DestinatarioId);
+                Assert.Equal(AmbitoAvisoTramite.Ciudadano, a.Ambito);
+            });
             Assert.Empty(await UseAvisosAsync(provider, s => s.BandejaAsync("Ajeno", null, Ct)));
             Assert.False(await UseAvisosAsync(provider, s => s.LeerAsync("Ajeno", all[0].Id, Ct)));
             var reads = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => UseAvisosAsync(provider, s => s.LeerAsync(OwnerRefund, all[0].Id, Ct))));
             Assert.All(reads, result => Assert.True(result));
             Assert.Single(await UseAvisosAsync(provider, s => s.BandejaAsync(OwnerRefund, true, Ct)));
-            Assert.Equal(7, (await UseAvisosAsync(provider, s => s.BandejaAsync(OwnerRefund, false, Ct))).Count);
+            Assert.Equal(all.Skip(1).Select(a => a.Id),
+                (await UseAvisosAsync(provider, s => s.BandejaAsync(OwnerRefund, false, Ct))).Select(a => a.Id));
             await using var scope = provider.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
-            var emails = await db.CorreosTramite.Select(x => x.Aviso.Tipo).ToListAsync();
-            Assert.Equal(5, emails.Count);
-            Assert.DoesNotContain(TipoAvisoTramite.SolicitudRegistrada, emails);
-            Assert.DoesNotContain(TipoAvisoTramite.DevolucionDenegada, emails);
+            var emails = await db.CorreosTramite.Select(x => new { x.Aviso.ExpedienteId, x.Aviso.Tipo, x.Aviso.DestinatarioId }).ToListAsync();
+            Assert.Equal(expected.Where(x => x.Item2 is not (TipoAvisoTramite.SolicitudRegistrada or TipoAvisoTramite.DevolucionDenegada)).Order(),
+                emails.Select(x => (x.ExpedienteId, x.Tipo)).Order());
+            Assert.All(emails, x => Assert.Equal(OwnerRefund, x.DestinatarioId));
             Assert.Empty(provider.GetRequiredService<CorreoTramitePrueba>().Envios);
         }, comunicaciones: true);
 
@@ -108,9 +118,15 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Equal(0, await ReviewCommunicationsAsync(provider));
 
             var supervisor = await UseAvisosAsync(provider, s => s.BandejaAsync(admin, null, Ct, institucional: true));
-            Assert.Equal(7, supervisor.Count);
-            Assert.Single(supervisor, a => a.Tipo == TipoAvisoTramite.Alerta24 && a.ExpedienteId == unassigned);
-            Assert.DoesNotContain(supervisor, a => a.ExpedienteId == closed);
+            var expected = new[] { assigned, unassigned, prepared }
+                .SelectMany(id => new[] { (id, TipoAvisoTramite.Alerta36), (id, TipoAvisoTramite.Vencimiento48) })
+                .Concat([(unassigned, TipoAvisoTramite.Alerta24), (unassigned, TipoAvisoTramite.ColaSinTrabajador)]);
+            Assert.Equal(expected.Order(), supervisor.Select(a => (a.ExpedienteId, a.Tipo)).Order());
+            Assert.All(supervisor, a =>
+            {
+                Assert.Equal(admin, a.DestinatarioId);
+                Assert.Equal(AmbitoAvisoTramite.Supervisor, a.Ambito);
+            });
             var workerAlerts = await UseAvisosAsync(provider, s => s.BandejaAsync(worker, null, Ct, institucional: true));
             Assert.Equal(3, workerAlerts.Count);
             Assert.All(workerAlerts, a => Assert.Equal(assigned, a.ExpedienteId));

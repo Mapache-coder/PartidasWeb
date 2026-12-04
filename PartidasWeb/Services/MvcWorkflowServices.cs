@@ -136,8 +136,8 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         await EnsureAvailableKeyAsync(model, null, cancellationToken);
         var acta = new ActaRegistral();
         ApplyActa(model, acta);
-        ParticipantesRegistrales.Registrar(acta);
         db.ActasRegistrales.Add(acta);
+        ParticipantesRegistrales.Registrar(db, acta);
         var audit = operation is null ? null : CatalogoRegistral.Auditar(db, acta.ActaRegistralId, operation, origen ?? "ACTA_INCORPORADA", null);
         await SaveActaAsync(acta, audit, cancellationToken);
         return acta;
@@ -156,7 +156,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         await EnsureAvailableKeyAsync(model, acta.ActaRegistralId, cancellationToken);
         db.Entry(acta).Property(x => x.RowVersion).OriginalValue = expectedVersion;
         ApplyActa(model, acta);
-        ParticipantesRegistrales.Registrar(acta);
+        ParticipantesRegistrales.Registrar(db, acta);
         var audit = operation is null ? null : CatalogoRegistral.Auditar(db, acta.ActaRegistralId, operation, "ACTA_CORREGIDA", model.Motivo);
         try
         {
@@ -197,19 +197,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         }
         catch (DbUpdateException exception)
         {
-            foreach (var participante in acta.Participantes.ToArray())
-            {
-                var entry = db.Entry(participante);
-                if (entry.State != EntityState.Added)
-                    continue;
-                var persona = participante.Persona is null ? null : db.Entry(participante.Persona);
-                entry.State = EntityState.Detached;
-                if (persona?.State == EntityState.Added)
-                    persona.State = EntityState.Detached;
-            }
-            if (audit is not null)
-                db.Entry(audit).State = EntityState.Detached;
-            db.Entry(acta).State = EntityState.Detached;
+            ParticipantesRegistrales.DescartarGuardado(db, acta, audit);
 
             if (IsRegistryKeyViolation(exception))
                 throw new ActaDuplicadaException();

@@ -110,7 +110,10 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(Portal.PrivateName, await portal.GetNameAsync());
         form["NumeroActa"] = "900";
         using (var saved = await Portal.PostAsync(maintainer, editPath, form))
+        {
             Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+            Assert.Equal($"/RegistroCivil/Details/{portal.Record}", saved.Headers.Location?.OriginalString);
+        }
         Assert.Equal("Edición ficticia", await portal.GetNameAsync());
 
         var audit = await portal.AuditAsync();
@@ -748,7 +751,10 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.False(portal.HasMail(email, IdentityChallengePurpose.ResetPassword));
         using var stillValid = await prior.GetAsync("/RegistroCivil/Seguimiento");
         Assert.Equal(HttpStatusCode.OK, stillValid.StatusCode);
-        Assert.Contains("Todavía no tienes trámites", WebUtility.HtmlDecode(await stillValid.Content.ReadAsStringAsync()));
+        var tracking = WebUtility.HtmlDecode(await stillValid.Content.ReadAsStringAsync());
+        Assert.Contains("aria-current=\"page\"", tracking);
+        Assert.DoesNotContain("<table", tracking);
+        Assert.DoesNotContain(portal.Request.ToString(), tracking);
         using var beforeInterval = await portal.PostPublicMailAsync(formBrowser, "/Cuenta/ForgotPassword", fields);
         Assert.False(portal.HasMail(email, IdentityChallengePurpose.ResetPassword));
         portal.Clock.Advance(TimeSpan.FromSeconds(60));
@@ -1086,11 +1092,14 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             using var requested = await Portal.PostAsync(visitor, "/Cuenta/ForgotPassword", fields);
             Assert.Equal(HttpStatusCode.OK, requested.StatusCode);
             await fixture.WaitForDiagnosticAsync("Fallo de auditoría de M06.ForgotPassword");
-            using var stillAuthorized = await citizen.GetAsync("/RegistroCivil/Alertas");
+            using var alertShortcut = await citizen.GetAsync("/RegistroCivil/Alertas");
+            Assert.Equal(HttpStatusCode.Redirect, alertShortcut.StatusCode);
+            Assert.Equal("/Notificaciones", alertShortcut.Headers.Location?.OriginalString);
+            using var stillAuthorized = await citizen.GetAsync("/RegistroCivil/Seguimiento");
             Assert.Equal(HttpStatusCode.OK, stillAuthorized.StatusCode);
             var recovery = fixture.MailFor(email, IdentityChallengePurpose.ResetPassword);
             using var recovered = await PostLinkAsync(visitor, recovery, password: newPassword);
-            using var revoked = await citizen.GetAsync("/RegistroCivil/Alertas");
+            using var revoked = await citizen.GetAsync("/RegistroCivil/Seguimiento");
             Assert.Equal("/Cuenta/Login", revoked.Headers.Location?.AbsolutePath);
 
             var smtp = new SmtpIdentityMail(Microsoft.Extensions.Options.Options.Create(new IdentityMailOptions

@@ -46,27 +46,24 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
 
         var warnings = await RegistryKey.HasPotentialMatchAsync(db, acta, cancellationToken)
             ? new[] { "COINCIDENCIA_TITULAR_REVISAR" } : null;
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var audit = CreateAudit(acta.ExpedienteId, operation, "AgregarActa", ResultadoAuditoria.Exito, null);
         try
         {
-            ParticipantesRegistrales.Registrar(acta);
             db.ActasRegistrales.Add(acta);
-            db.AuditoriaLogs.Add(CreateAudit(acta.ExpedienteId, operation, "AgregarActa", ResultadoAuditoria.Exito, null));
+            ParticipantesRegistrales.Registrar(db, acta);
+            db.AuditoriaLogs.Add(audit);
             await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
             return PersistenceResult<ActaRegistral>.Success(acta, warnings);
         }
         catch (DbUpdateConcurrencyException)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            DetachPendingChanges();
+            ParticipantesRegistrales.DescartarGuardado(db, acta, audit);
             await WriteAuditOutsideTransactionAsync(acta.ExpedienteId, operation, "AgregarActa", ResultadoAuditoria.Error, "CONFLICTO_CONCURRENCIA", cancellationToken);
             return PersistenceResult<ActaRegistral>.Fail(PersistenceFailure.Concurrency, "CONFLICTO_CONCURRENCIA");
         }
         catch (DbUpdateException)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            DetachPendingChanges();
+            ParticipantesRegistrales.DescartarGuardado(db, acta, audit);
             if (await IsDuplicateActaAsync(acta, cancellationToken))
             {
                 await WriteAuditOutsideTransactionAsync(acta.ExpedienteId, operation, "AgregarActa", ResultadoAuditoria.Rechazo, "ACTA_DUPLICADA", cancellationToken);
@@ -170,12 +167,4 @@ public sealed class RegistroCivilPersistenceService(AuditoriaDbContext db)
     private static string NormalizeName(string value) => string.Join(' ', value.Trim().ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries));
     private static string? NormalizeNullableName(string? value) => string.IsNullOrWhiteSpace(value) ? null : NormalizeName(value);
     private static string? NormalizeNullable(string? value) => string.IsNullOrWhiteSpace(value) ? null : Normalize(value);
-
-    private void DetachPendingChanges()
-    {
-        foreach (var entry in db.ChangeTracker.Entries().Where(x => x.State is EntityState.Added or EntityState.Modified))
-        {
-            entry.State = EntityState.Detached;
-        }
-    }
 }

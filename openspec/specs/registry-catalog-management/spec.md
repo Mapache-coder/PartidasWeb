@@ -19,6 +19,12 @@ El catálogo SHALL conservar nombres históricos, DNI opcionales y el año del h
 - **WHEN** un acta histórica carece de DNI, año del hecho o datos de un contrayente
 - **THEN** conserva los valores disponibles y sus relaciones, sin inventar identidades ni inferir el año del hecho a partir del año registral
 
+#### Scenario: Corregir un participante con historial
+
+- **WHEN** el personal autorizado confirma una corrección válida de participante sobre la versión vigente del acta
+- **THEN** se guarda la nueva revisión del participante junto con la corrección del acta y se conserva la revisión anterior
+- **AND** una versión obsoleta no crea una revisión ni modifica el acta
+
 ### Requirement: Administrar registros existentes con capacidad vigente
 
 El sistema SHALL exigir capacidad explícita para incorporar actas existentes y corregir, suspender o rehabilitar registros. SHALL comprobar versión y motivo y conservar expedientes, historial y documentos emitidos. Una suspensión SHALL bloquear nuevas solicitudes y habilitar solo el cierre impagado acreditado.

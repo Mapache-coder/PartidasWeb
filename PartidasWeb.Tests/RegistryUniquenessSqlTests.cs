@@ -39,8 +39,15 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
             var edit = Form();
             edit.ActaRegistralId = acta.ActaRegistralId;
             edit.TitularPrincipal = "Edición ficticia";
+            edit.DniTitularPrincipal = "80000102";
             Assert.True(await new MvcWorkflowServices(inspection).UpdateActaAsync(edit, acta.RowVersion));
             Assert.False(await new MvcWorkflowServices(inspection).UpdateActaAsync(edit, acta.RowVersion));
+            var participants = await inspection.Set<ParticipanteRegistral>().AsNoTracking()
+                .OrderBy(x => x.Revision).ToListAsync();
+            Assert.Equal(2, participants.Count);
+            Assert.Equal((1, "80000101"), (participants[0].Revision, participants[0].Dni));
+            Assert.Equal((2, "80000102"), (participants[1].Revision, participants[1].Dni));
+            Assert.NotEqual(participants[0].PersonaRegistralId, participants[1].PersonaRegistralId);
             Assert.Equal(1, await inspection.ActasRegistrales.CountAsync());
             Assert.Empty(await inspection.Expedientes.ToListAsync());
         });
@@ -444,6 +451,7 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
         {
             var form = Form();
             form.NumeroActa = number;
+            form.DniTitularPrincipal = "80000101";
             await new MvcWorkflowServices(db).CreateActaAsync(form);
             return true;
         }

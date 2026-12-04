@@ -3,39 +3,36 @@ using PartidasWeb.Data;
 
 namespace PartidasWeb.Tests;
 
-public sealed class PersistenceTestFixture : IDisposable
+internal sealed class PersistenceTestFixture : IAsyncDisposable
 {
-    private readonly string connectionString =
-        $"Server=(localdb)\\MSSQLLocalDB;Integrated Security=True;Database=PartidasWeb_AuditoriaDB_Unit_{Guid.NewGuid():N};TrustServerCertificate=True;Encrypt=False";
+    private readonly DbContextOptions<AuditoriaDbContext> options = new DbContextOptionsBuilder<AuditoriaDbContext>()
+        .UseSqlServer($"Server=(localdb)\\MSSQLLocalDB;Integrated Security=True;Database=PartidasWeb_AuditoriaDB_Unit_{Guid.NewGuid():N};TrustServerCertificate=True;Encrypt=False;Pooling=False")
+        .EnableDetailedErrors()
+        .Options;
 
-    public PersistenceTestFixture()
+    private PersistenceTestFixture() { }
+
+    public static async Task<PersistenceTestFixture> CreateAsync()
     {
-        using var db = CreateContext();
-        db.Database.Migrate();
+        var fixture = new PersistenceTestFixture();
+        try
+        {
+            await using var db = fixture.CreateContext();
+            await db.Database.MigrateAsync();
+            return fixture;
+        }
+        catch
+        {
+            await fixture.DisposeAsync();
+            throw;
+        }
     }
 
-    public AuditoriaDbContext CreateContext()
-    {
-        var options = new DbContextOptionsBuilder<AuditoriaDbContext>()
-            .UseSqlServer(connectionString)
-            .EnableDetailedErrors()
-            .Options;
-        return new AuditoriaDbContext(options);
-    }
+    public AuditoriaDbContext CreateContext() => new(options);
 
-    public async Task ResetAsync()
+    public async ValueTask DisposeAsync()
     {
         await using var db = CreateContext();
-        db.AuditoriaLogs.RemoveRange(db.AuditoriaLogs);
-        db.PagosSat.RemoveRange(db.PagosSat);
-        db.ActasRegistrales.RemoveRange(db.ActasRegistrales);
-        db.Expedientes.RemoveRange(db.Expedientes);
-        await db.SaveChangesAsync();
-    }
-
-    public void Dispose()
-    {
-        using var db = CreateContext();
-        db.Database.EnsureDeleted();
+        await db.Database.EnsureDeletedAsync();
     }
 }
