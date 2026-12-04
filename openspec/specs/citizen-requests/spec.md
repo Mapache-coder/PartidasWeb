@@ -224,7 +224,10 @@ El portal ciudadano SHALL presentar inicio, listado y seguimiento con hechos y a
 #### Scenario: Inicio privado y clasificación de trámites propios
 
 - **WHEN** el ciudadano con sesión completa abre Inicio o Mis trámites
-- **THEN** el inicio muestra cupos disponibles, resumen propio y accesos autorizados, y Mis trámites presenta tarjetas con tipo, referencia estable y legible, titulares autorizados, estado, fecha, importe y acciones que correspondan
+- **THEN** el inicio muestra una bienvenida, indicadores compactos de cupos disponibles, trámites activos y partidas entregadas, y accesos autorizados con iconos y descripciones
+- **AND** los indicadores se calculan sobre los registros propios persistidos y los trámites activos conservan la clasificación de Mis trámites
+- **AND** «Solicitar partida» destaca cuando está disponible y la actividad reciente muestra tipo, fecha de actualización en horario peruano, estado y enlace autorizado al detalle de hasta tres trámites propios
+- **AND** Mis trámites presenta tarjetas con tipo, referencia estable y legible, titulares autorizados, estado, fecha, importe y acciones que correspondan
 - **AND** las referencias visibles distinguen expedientes distintos y preservan los identificadores, enlaces históricos y controles de propiedad
 - **AND** se conservan activas, recientes y archivadas y pueden consultarse entregadas o finalizadas según hechos vigentes, sin cambios a estados o criterios de archivo
 - **AND** se muestran los cupos disponibles respecto al máximo vigente y los importes PEN en soles. La referencia completa se puede copiar desde el detalle

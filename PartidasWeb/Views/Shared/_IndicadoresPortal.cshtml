@@ -3,7 +3,13 @@
     @foreach (var indicador in Model)
     {
         <div class="card card-body">
-            <dt class="text-muted">@indicador.Etiqueta</dt>
+            <dt class="text-muted">
+                @if (indicador.Icono is { } icono)
+                {
+                    <span class="text-primary me-1"><partial name="_IconoNavegacion" model="icono" /></span>
+                }
+                @indicador.Etiqueta
+            </dt>
             <dd class="fs-3 fw-semibold mb-0">@indicador.Valor</dd>
             @if (indicador.Nota is { } nota)
             {

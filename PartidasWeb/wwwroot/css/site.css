@@ -7,12 +7,18 @@
   --mp-primary-hover: #0d4a46;
   --mp-accent: #059669;
   --mp-highlight: #bfa14a;
-  --mp-public-nav: var(--mp-primary);
+  --mp-header-bg: #115e59;
+  --mp-header-gradient: linear-gradient(110deg, var(--mp-header-bg), #164e63, #233d59);
+  --mp-header-ink: #fff;
+  --mp-header-muted: #e1ecee;
+  --mp-header-control-ink: #243b42;
   --mp-sidebar: #f3f6f5;
-  --mp-municipal-nav: var(--mp-surface);
+  --mp-sidebar-gradient: linear-gradient(180deg, var(--mp-sidebar), #e3ebe9);
   --mp-selected: #dfebe7;
   --mp-canvas: #ebf0ef;
   --mp-canvas-rgb: 235, 240, 239;
+  --mp-canvas-gradient: linear-gradient(135deg, var(--mp-canvas), #dde7e5);
+  --mp-button-gradient: linear-gradient(110deg, var(--mp-primary), #164e63);
   --mp-surface: #f8faf9;
   --mp-surface-rgb: 248, 250, 249;
   --mp-ink: #243b42;
@@ -43,12 +49,16 @@
   --mp-primary-hover: #5b419d;
   --mp-accent: var(--mp-link);
   --mp-highlight: #d1b570;
+  --mp-header-bg: #1c2533;
+  --mp-header-gradient: linear-gradient(110deg, var(--mp-header-bg), #30304d, #4a365e);
+  --mp-header-muted: #e1ddef;
   --mp-sidebar: #1c2533;
-  --mp-municipal-nav: var(--mp-sidebar);
-  --mp-public-nav: var(--mp-sidebar);
+  --mp-sidebar-gradient: linear-gradient(180deg, var(--mp-sidebar), #282a40);
   --mp-selected: #302b43;
   --mp-canvas: #151b28;
   --mp-canvas-rgb: 21, 27, 40;
+  --mp-canvas-gradient: linear-gradient(135deg, var(--mp-canvas), #202735);
+  --mp-button-gradient: linear-gradient(110deg, var(--mp-primary), #624894);
   --mp-surface: #202938;
   --mp-surface-rgb: 32, 41, 56;
   --mp-ink: #e8edf4;
@@ -95,18 +105,39 @@ body {
   min-block-size: 100vh;
   display: flex;
   flex-direction: column;
+  background-image: var(--mp-canvas-gradient);
 }
 
-.portal-navbar {
-  --mp-focus: #fff;
-  background: var(--mp-public-nav);
+.portal-escudo,
+.portal-logotipo {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: .25rem;
+}
+
+.portal-resumen-ciudadano {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--mp-space-2);
+}
+
+.portal-pie {
+  background-color: var(--mp-surface);
+  border-block-start: 1px solid var(--mp-border);
+}
+
+@media (max-width: 767.98px) {
+  body:has(.asistente-informativo) .portal-pie {
+    padding-block-end: 4.75rem;
+  }
 }
 
 .portal-navbar .navbar {
-  --bs-navbar-color: #fff;
-  --bs-navbar-hover-color: #fff;
-  --bs-navbar-active-color: #fff;
-  --bs-navbar-toggler-border-color: #fff;
+  --bs-navbar-color: var(--mp-header-ink);
+  --bs-navbar-hover-color: var(--mp-header-ink);
+  --bs-navbar-active-color: var(--mp-header-ink);
+  --bs-navbar-toggler-border-color: var(--mp-header-ink);
 }
 
 .portal-navbar .nav-link:hover,
@@ -170,6 +201,10 @@ body {
   --bs-btn-active-border-color: var(--mp-link);
   --bs-btn-disabled-bg: var(--mp-primary);
   --bs-btn-disabled-border-color: var(--mp-link);
+}
+
+.btn-primary:not(:where(.asistente-marco, :hover, :focus-visible, :active, :disabled, .disabled)) {
+  background-image: var(--mp-button-gradient);
 }
 
 .btn-outline-primary,

@@ -379,3 +379,16 @@ El portal SHALL ofrecer temas claro y oscuro persistentes en el navegador y comp
 - **WHEN** un usuario autorizado abre un original, una vista previa o una descarga existente desde una pantalla adaptable
 - **THEN** conserva el acceso privado con las guardas de capacidad, asignación, versión, integridad o propiedad que apliquen y sigue disponible su acción de descarga autorizada
 - **AND** los documentos emitidos previamente, sus hashes y sus QR se preservan, y la verificación pública mantiene los datos mínimos de RF-27
+
+#### Scenario: Presentar degradados institucionales con contraste
+
+- **WHEN** el portal muestra una cabecera pública o municipal, fondo, menú lateral o botón primario en tema claro u oscuro
+- **THEN** aplica los degradados del tema mediante variables CSS compartidas y añade una línea inferior dorada de 2 px a las cabeceras
+- **AND** conserva el contraste de texto, controles y foco a lo largo de los degradados, la adaptación a pantallas estrechas, las superficies sólidas de tarjetas, tablas y formularios y el borde propio del asistente
+
+#### Scenario: Presentar identidad municipal y orientación de solicitud
+
+- **WHEN** se abre una cabecera, la portada, la pantalla de acceso o el panel administrativo en cualquiera de los temas
+- **THEN** las cabeceras muestran el escudo municipal local y acceso y pie presentan el logotipo completo en sus proporciones originales
+- **AND** la portada describe los pasos buscar, confirmar, pagar y descargar con texto e iconos. Los indicadores administrativos conservan sus etiquetas y valores junto con iconos decorativos
+- **AND** la presentación se adapta a pantallas estrechas y mantiene legible el aviso de demostración académica sin valor oficial

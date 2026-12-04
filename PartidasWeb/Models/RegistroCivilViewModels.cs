@@ -46,6 +46,13 @@ public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string Numero
     bool ObligacionFinancieraPendiente = false, DateTimeOffset? CierreConfirmadoUtc = null, DateTimeOffset? PublicadaUtc = null,
     bool TieneDevolucion = false)
 {
+    internal static readonly EstadoExpediente[] EstadosActivos =
+    [
+        EstadoExpediente.PendientePago, EstadoExpediente.Pagada, EstadoExpediente.EnRevision,
+        EstadoExpediente.Subsanacion, EstadoExpediente.Firmado, EstadoExpediente.ColaTrabajador,
+        EstadoExpediente.Preparacion, EstadoExpediente.EnDevolucion
+    ];
+
     public bool MostrarPlazoEmision => PlazoHastaUtc.HasValue && Estado is not
         (EstadoExpediente.CerradaSinPago or EstadoExpediente.Entregado or EstadoExpediente.NoEmitible or
          EstadoExpediente.EnDevolucion or EstadoExpediente.Devuelta);
@@ -68,10 +75,7 @@ public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string Numero
 
     public FiltroSeguimiento Grupo(DateTimeOffset ahoraUtc)
     {
-        if (CupoOcupado || ObligacionFinancieraPendiente || EnConciliacion ||
-            Estado is EstadoExpediente.PendientePago or EstadoExpediente.Pagada or EstadoExpediente.EnRevision or
-            EstadoExpediente.Subsanacion or EstadoExpediente.Firmado or EstadoExpediente.ColaTrabajador or
-            EstadoExpediente.Preparacion or EstadoExpediente.EnDevolucion)
+        if (CupoOcupado || ObligacionFinancieraPendiente || EnConciliacion || EstadosActivos.Contains(Estado))
             return FiltroSeguimiento.Activas;
         return Estado switch
         {
@@ -148,13 +152,18 @@ public sealed class OperatorDecisionViewModel
 
 public sealed record OperatorInboxItemViewModel(Guid ExpedienteId, string NumeroExpediente, TipoActa TipoActa, EstadoExpediente Estado, DateTimeOffset FechaActualizacionUtc);
 
-public sealed record IndicadorPortal(string Etiqueta, string Valor, string? Nota = null);
+public sealed record IndicadorPortal(string Etiqueta, string Valor, string? Nota = null, string? Icono = null);
+
+public sealed record ActividadCiudadanaViewModel(Guid ExpedienteId, TipoActa TipoActa, EstadoExpediente Estado,
+    DateTimeOffset FechaActualizacionUtc);
 
 public sealed class HomeDashboardViewModel
 {
     public List<IndicadorPortal> IndicadoresMunicipales { get; } = [];
     public int? CuposDisponibles { get; init; }
-    public IReadOnlyList<ExpedienteSummaryViewModel> SolicitudesRecientes { get; init; } = [];
+    public int TramitesActivos { get; init; }
+    public int PartidasEntregadas { get; init; }
+    public IReadOnlyList<ActividadCiudadanaViewModel> SolicitudesRecientes { get; init; } = [];
     public int ExpedientesEnRevision { get; init; }
     public int ActasRegistradas { get; init; }
     public int SolicitudesAtendidas { get; init; }

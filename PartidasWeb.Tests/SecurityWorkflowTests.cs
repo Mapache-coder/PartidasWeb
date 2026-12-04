@@ -166,6 +166,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/RegistroCivil/Subsanacion/{portal.Correction}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/RegistroCivil/Seguimiento/{portal.Request}")).StatusCode);
         Assert.DoesNotContain("SIN-VINCULO-CIUDADANO", await unbound.GetStringAsync("/RegistroCivil/Seguimiento"));
+        Assert.Contains("data-tramites-activos>4</span>", await owner.GetStringAsync("/"));
+        Assert.Contains("data-tramites-activos>0</span>", await unbound.GetStringAsync("/"));
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/RegistroCivil/Descargar/{portal.Request}")).StatusCode);
         var before = await portal.CountRecordsAsync();
         using (var request = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", new Dictionary<string, string>
@@ -387,16 +389,26 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Contains("data-copy-reference", status);
         var ownerHome = await owner.GetStringAsync("/");
         Assert.Contains("data-cupos-disponibles>2</span>", ownerHome);
-        Assert.Contains(request, ownerHome);
+        Assert.Contains("data-tramites-activos>1</span>", ownerHome);
+        Assert.Contains("data-partidas-entregadas>0</span>", ownerHome);
+        Assert.Contains($"href=\"{detail}\"", ownerHome);
+        Assert.Contains("Pendiente de pago", ownerHome);
+        Assert.Contains("<time datetime=", ownerHome);
+        Assert.DoesNotContain(request, ownerHome);
         var otherHome = await other.GetStringAsync("/");
         Assert.Contains("data-cupos-disponibles>3</span>", otherHome);
-        Assert.DoesNotContain(request, otherHome);
+        Assert.Contains("data-tramites-activos>0</span>", otherHome);
+        Assert.Contains("data-partidas-entregadas>0</span>", otherHome);
+        Assert.DoesNotContain(detail, otherHome);
         var links = Regex.Matches(status, """<a\b[^>]*\bhref="(?<url>[^"]+)"[^>]*>(?<body>.*?)</a>""", RegexOptions.Singleline);
         var backLink = Assert.Single(links.Cast<Match>(), link => link.Groups["body"].Value.Trim() == "Volver a Mis trámites");
         var headerLink = Assert.Single(links.Cast<Match>(), link =>
             WebUtility.HtmlDecode(link.Groups["body"].Value).Contains(">Mis trámites</span>", StringComparison.Ordinal));
         Assert.Equal(new[] { "/RegistroCivil/Seguimiento", "/RegistroCivil/Seguimiento" },
             new[] { backLink.Groups["url"].Value, headerLink.Groups["url"].Value });
+        var assistant = status[status.IndexOf("id=\"asistente-informativo\"", StringComparison.Ordinal)..];
+        Assert.Contains("href=\"/RegistroCivil/Seguimiento\"", assistant);
+        Assert.DoesNotContain(detail, assistant);
         var list = await owner.GetStringAsync(backLink.Groups["url"].Value);
         Assert.Contains(request, list);
         Assert.Contains("Filtrar trámites", list);
@@ -674,6 +686,48 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             var redirect = Uri.UnescapeDataString(denied.Headers.Location!.OriginalString);
             Assert.Contains($"ReturnUrl={search}", redirect);
             Assert.DoesNotContain("80000100", redirect);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InformationalAssistantRespectsProfilesAndExistingRoutes(bool searchEnabled)
+    {
+        await using var portal = new Portal { FictionalCitizenSearch = searchEnabled };
+        await portal.InitializeAsync();
+        using var visitor = portal.Client();
+        using var citizen = await portal.SignInAsync("80000001", LoginProfile.Ciudadano);
+        using var worker = await portal.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+        var visitorPage = Widget(await visitor.GetStringAsync("/"));
+        var citizenPage = Widget(await citizen.GetStringAsync("/"));
+        Assert.DoesNotContain("id=\"asistente-informativo\"", await worker.GetStringAsync("/"));
+
+        Assert.Contains("S/ 13.40", visitorPage);
+        Assert.Contains("48 horas consecutivas desde el pago confirmado", visitorPage);
+        Assert.Contains("15 minutos", visitorPage);
+        Assert.Contains("3 solicitudes activas", visitorPage);
+        Assert.Contains("Registro Civil de la Municipalidad Provincial de Huamanga", visitorPage);
+        Assert.Contains("href=\"/Cuenta/Login?profile=Ciudadano\"", visitorPage);
+        Assert.DoesNotContain("href=\"/RegistroCivil/Seguimiento\"", visitorPage);
+        Assert.Contains("href=\"/RegistroCivil/Seguimiento\"", citizenPage);
+        Assert.Equal(searchEnabled, citizenPage.Contains("href=\"/RegistroCivil/BuscarAutenticada\"", StringComparison.Ordinal));
+        Assert.DoesNotContain("<form", visitorPage);
+
+        foreach (var route in new[] { "/Cuenta/Register", "/Cuenta/ForgotPassword", "/MesaPartes/Validar", "/RegistroCivil/Buscar" })
+        {
+            Assert.Contains($"href=\"{route}\"", visitorPage);
+            using var destination = await visitor.GetAsync(route);
+            Assert.Equal(HttpStatusCode.OK, destination.StatusCode);
+        }
+        using var withoutSession = await visitor.GetAsync("/RegistroCivil/Seguimiento");
+        Assert.Equal("/Cuenta/Login", withoutSession.Headers.Location?.AbsolutePath);
+
+        static string Widget(string html)
+        {
+            var match = Regex.Match(html, """<details id="asistente-informativo".*?</section>""", RegexOptions.Singleline);
+            Assert.True(match.Success);
+            return WebUtility.HtmlDecode(match.Value);
         }
     }
 

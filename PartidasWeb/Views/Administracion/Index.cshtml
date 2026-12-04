@@ -4,18 +4,18 @@
     var indicadores = Model.Indicadores;
     var economia = System.Globalization.CultureInfo.InvariantCulture;
     IndicadorPortal[] periodo = [
-        new("Solicitudes registradas", indicadores.Solicitudes.ToString()),
-        new("Entregas publicadas", indicadores.Entregas.ToString()),
+        new("Solicitudes registradas", indicadores.Solicitudes.ToString(), Icono: "expedientes"),
+        new("Entregas publicadas", indicadores.Entregas.ToString(), Icono: "descarga"),
         new("Entregas dentro del plazo", indicadores.ATiempo.ToString(), indicadores.Cumplimiento is { } cumplimiento
-            ? $"{cumplimiento:0.0} % de las entregas" : "Sin entregas para calcular el cumplimiento"),
-        new("Tiempo promedio de atención", indicadores.HorasPromedio is { } horas ? $"{horas:0.00} h" : "Sin datos"),
-        new("Recaudación bruta simulada", $"S/ {indicadores.Bruta.ToString("0.00", economia)}"),
-        new("Devoluciones completadas", $"S/ {indicadores.Devuelta.ToString("0.00", economia)}", "Importe simulado"),
-        new("Recaudación neta simulada", $"S/ {indicadores.Neta.ToString("0.00", economia)}")
+            ? $"{cumplimiento:0.0} % de las entregas" : "Sin entregas para calcular el cumplimiento", Icono: "verificar"),
+        new("Tiempo promedio de atención", indicadores.HorasPromedio is { } horas ? $"{horas:0.00} h" : "Sin datos", Icono: "supervision"),
+        new("Recaudación bruta simulada", $"S/ {indicadores.Bruta.ToString("0.00", economia)}", Icono: "pagos"),
+        new("Devoluciones completadas", $"S/ {indicadores.Devuelta.ToString("0.00", economia)}", "Importe simulado", "devoluciones"),
+        new("Recaudación neta simulada", $"S/ {indicadores.Neta.ToString("0.00", economia)}", Icono: "reportes")
     ];
     IndicadorPortal[] actual = [
-        new("Expedientes activos con cupo", indicadores.Activos.ToString()),
-        new("Activos con plazo vencido", indicadores.Vencidos.ToString())
+        new("Expedientes activos con cupo", indicadores.Activos.ToString(), Icono: "atencion"),
+        new("Activos con plazo vencido", indicadores.Vencidos.ToString(), Icono: "aviso")
     ];
 }
 <h1 class="h2">Panel administrativo</h1>

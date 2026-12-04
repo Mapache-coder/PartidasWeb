@@ -25,7 +25,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
 {
     public const decimal Tarifa = 13.40m;
     public const string Moneda = "PEN";
-    private static readonly TimeSpan Reserva = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan Reserva = TimeSpan.FromMinutes(15);
     public static TimeSpan PlazoAtencion { get; } = TimeSpan.FromHours(48);
     public const int MaxCupos = 3;
 
@@ -39,6 +39,51 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
 
     public async Task<int> CuposDisponiblesAsync(string propietario, CancellationToken ct) =>
         MaxCupos - await db.CuposSolicitudes.AsNoTracking().CountAsync(x => x.SolicitanteId == propietario, ct);
+
+    private IQueryable<Guid> ExpedientesConDevolucionPendiente => db.DevolucionesSatV2
+        .Where(x => x.Estado == EstadoDevolucionSat.Evaluacion || x.Estado == EstadoDevolucionSat.Autorizada ||
+            x.Estado == EstadoDevolucionSat.EnEjecucion)
+        .Select(x => x.ExpedienteId);
+
+    public async Task<HomeDashboardViewModel> InicioAsync(string propietario, CancellationToken ct, string? claveLegada = null)
+    {
+        var propias = db.SolicitudesCiudadanas.AsNoTracking().Where(x => x.SolicitanteId == propietario);
+        var devoluciones = ExpedientesConDevolucionPendiente.Select(x => (Guid?)x).Distinct();
+        var estados = from solicitud in propias
+                      join pendiente in devoluciones on (Guid?)solicitud.ExpedienteId equals pendiente into pendientes
+                      from pendiente in pendientes.DefaultIfEmpty()
+                      select new
+                      {
+                          solicitud.Expediente.Estado,
+                          OcupaCupo = solicitud.Cupo != null,
+                          PendienteFinanciero = pendiente.HasValue || solicitud.PagoIncierto || solicitud.ConciliacionExcepcional
+                      };
+        var recientes = propias.Select(x => new { x.ExpedienteId, x.Expediente.TipoActa, x.Expediente.Estado, x.Expediente.FechaActualizacionUtc });
+        if (claveLegada is not null)
+        {
+            var legados = MvcWorkflowServices.ExpedientesLegados(db, claveLegada);
+            estados = estados.Concat(legados.Select(x => new { x.Estado, OcupaCupo = false, PendienteFinanciero = false }));
+            recientes = recientes.Concat(legados.Select(x => new { x.ExpedienteId, x.TipoActa, x.Estado, x.FechaActualizacionUtc }));
+        }
+        var totales = await estados.GroupBy(_ => 1).Select(grupo => new
+        {
+            CuposOcupados = grupo.Count(x => x.OcupaCupo),
+            Activos = grupo.Count(x => x.OcupaCupo || x.PendienteFinanciero ||
+                ExpedienteSummaryViewModel.EstadosActivos.Contains(x.Estado)),
+            Entregadas = grupo.Count(x => x.Estado == EstadoExpediente.Entregado)
+        }).SingleOrDefaultAsync(ct);
+
+        return new HomeDashboardViewModel
+        {
+            CuposDisponibles = MaxCupos - (totales?.CuposOcupados ?? 0),
+            TramitesActivos = totales?.Activos ?? 0,
+            PartidasEntregadas = totales?.Entregadas ?? 0,
+            SolicitudesRecientes = await recientes.OrderByDescending(x => x.FechaActualizacionUtc)
+                .ThenByDescending(x => x.ExpedienteId).Take(3)
+                .Select(x => new ActividadCiudadanaViewModel(x.ExpedienteId, x.TipoActa, x.Estado, x.FechaActualizacionUtc))
+                .ToListAsync(ct)
+        };
+    }
 
     public Task<List<ExpedienteSummaryViewModel>> ConsultarAsync(string solicitante, Guid? id, CancellationToken ct, int? limite = null)
     {
@@ -56,9 +101,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                         .Select(a => a.TipoActa == TipoActa.Matrimonio && a.TitularSecundario != null
                             ? a.TitularPrincipal + " y " + a.TitularSecundario : a.TitularPrincipal).FirstOrDefault()
                     : null, x.Revision, x.Cupo != null,
-                db.DevolucionesSatV2.Any(d => d.ExpedienteId == x.ExpedienteId &&
-                    (d.Estado == EstadoDevolucionSat.Evaluacion || d.Estado == EstadoDevolucionSat.Autorizada ||
-                    d.Estado == EstadoDevolucionSat.EnEjecucion)),
+                ExpedientesConDevolucionPendiente.Contains(x.ExpedienteId),
                 db.HechosSolicitudes.Where(h => h.ExpedienteId == x.ExpedienteId && h.Estado == EstadoExpediente.CerradaSinPago &&
                     (h.Tipo == TipoHechoSolicitud.AusenciaDefinitiva || h.Tipo == TipoHechoSolicitud.CancelacionCiudadana))
                     .Max(h => (DateTimeOffset?)h.OcurridoUtc),

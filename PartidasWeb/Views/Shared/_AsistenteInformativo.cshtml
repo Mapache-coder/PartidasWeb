@@ -1,0 +1,65 @@
+@model PortalNavigationModel
+@{
+    var solicitud = Model.Links.FirstOrDefault(link => link is { Controller: "RegistroCivil", Action: "BuscarAutenticada" });
+    var acceso = Url.Action("Login", "Cuenta", new { profile = LoginProfile.Ciudadano, id = "" });
+    var consulta = Url.Action("Buscar", "RegistroCivil", new { id = "" });
+    var seguimiento = Model.Citizen ? Url.Action("Seguimiento", "RegistroCivil", new { id = "" }) : acceso;
+    var destinos = new Dictionary<string, (string? Url, string Etiqueta)>
+    {
+        ["solicitud"] = solicitud is not null
+            ? (Url.Action(solicitud.Action, solicitud.Controller, new { id = "" }), "Solicitar partida")
+            : Model.Citizen ? (consulta, "Consultar partida") : (acceso, "Acceso ciudadano"),
+        ["consulta"] = (consulta, "Consultar partida"),
+        ["seguimiento"] = (seguimiento, Model.Citizen ? "Mis trámites" : "Acceso ciudadano"),
+        ["acceso"] = (acceso, "Acceso ciudadano"),
+        ["registro"] = (Url.Action("Register", "Cuenta", new { id = "" }), "Crear cuenta ciudadana"),
+        ["recuperacion"] = (Url.Action("ForgotPassword", "Cuenta", new { id = "" }), "Recuperar contraseña"),
+        ["verificacion"] = (Url.Action("Validar", "MesaPartes", new { id = "" }), "Verificar documento"),
+    };
+}
+<details id="asistente-informativo" class="asistente-informativo">
+    <summary class="btn btn-primary shadow-sm asistente-marco">
+        <partial name="_IconoNavegacion" model="@("asistente")" />
+        Asistente MiPartida
+    </summary>
+    <section class="asistente-panel card shadow-sm asistente-marco" aria-labelledby="asistente-titulo">
+        <div class="asistente-encabezado">
+            <h2 id="asistente-titulo" class="h5 mb-0">
+                <partial name="_IconoNavegacion" model="@("asistente")" />
+                Asistente MiPartida
+            </h2>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-asistente-cerrar hidden>Cerrar</button>
+        </div>
+        <p id="asistente-privacidad" class="text-muted">Haz preguntas generales. Evita escribir DNI, contraseñas, códigos o números de expediente.</p>
+        <div class="form-check asistente-movimiento">
+            <input class="form-check-input" type="checkbox" id="asistente-detener-animacion" />
+            <label class="form-check-label" for="asistente-detener-animacion">Detener animación del borde</label>
+        </div>
+        <div data-asistente-consulta hidden>
+            <label class="form-label" for="asistente-pregunta">Tu pregunta</label>
+            <div class="asistente-entrada">
+                <input id="asistente-pregunta" class="form-control" type="text" maxlength="240"
+                       autocomplete="off" spellcheck="false" aria-describedby="asistente-privacidad" />
+                <button type="button" class="btn btn-primary" data-asistente-enviar>Consultar</button>
+            </div>
+            <div class="asistente-respuesta" data-asistente-respuesta aria-live="polite" aria-atomic="true"></div>
+        </div>
+        <h3 class="h6" id="asistente-faq">Preguntas frecuentes</h3>
+        <div role="group" aria-labelledby="asistente-faq">
+            @foreach (var tema in CatalogoAsistente.Temas)
+            {
+                <details class="asistente-tema" data-asistente-claves="@tema.Claves">
+                    <summary>@tema.Pregunta</summary>
+                    <div class="asistente-tema-respuesta">
+                        <p>@tema.Respuesta</p>
+                        @if (destinos.TryGetValue(tema.Destino, out var destino) && destino.Url is not null)
+                        {
+                            <a href="@destino.Url">@destino.Etiqueta</a>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+        <p class="text-muted small mt-3 mb-0" data-asistente-orientacion>@CatalogoAsistente.Orientacion</p>
+    </section>
+</details>

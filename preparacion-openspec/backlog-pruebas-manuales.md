@@ -53,7 +53,8 @@ El [incremento archivado `v2-interfaz-visual`](../openspec/changes/archive/2026-
 
 ## Pruebas y despliegue
 
-- En `v2-pruebas-integrales`, evaluar la accesibilidad integral frente al objetivo WCAG 2.2 AA, con un recorrido con lector de pantalla interactivo. Comprobar manualmente que el contador decrece al leer un aviso nuevo y verificar el alta efectiva de personal municipal con datos ficticios.
+- En `v2-pruebas-integrales`, evaluar la accesibilidad integral frente al objetivo WCAG 2.2 AA, con un recorrido con lector de pantalla interactivo, y verificar el alta efectiva de personal municipal con datos ficticios.
+- El usuario confirmó manualmente el decremento del contador al leer notificaciones y el flujo completo de solicitud, pago, firma y entrega durante Verify del incremento 17. [Evidencia manual archivada](../openspec/changes/archive/2026-12-04-v2-asistente-inteligente/tasks.md#evidencia-manual-comunicada-por-el-usuario)
 - En `v2-pruebas-integrales`, comprobar manualmente «Consultar partida» desde el ingreso anónimo hasta la precarga después del acceso ciudadano y la búsqueda con el año del hecho. Intentar reproducir también el aviso de validación manual cuya causa sigue abierta. [Pendientes del cierre](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/tasks.md#pendientes-de-pruebas-integrales)
 - Verificar recorridos integrales en un entorno separado y publicar inicialmente desde Visual Studio en Azure App Service mediante Azure for Students, con Azure SQL y PDF privados en Blob Storage.
 - Usar Mailpit solo en desarrollo local y correo real autorizado en Azure. Confirmar proveedor de correo y compatibilidad de una versión de .NET con soporte antes del despliegue público.

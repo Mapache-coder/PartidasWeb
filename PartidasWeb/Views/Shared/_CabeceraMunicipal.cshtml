@@ -17,7 +17,10 @@
                 title="Plegar menú municipal">
             <partial name="_IconoNavegacion" model="@("menu")" />
         </button>
-        <a class="portal-brand" asp-controller="Home" asp-action="Index">MiPartida Digital</a>
+        <a class="portal-brand portal-marca" asp-controller="Home" asp-action="Index">
+            <img class="portal-escudo" src="~/images/escudo-huamanga.jpg" asp-append-version="true" width="144" height="144" alt="" />
+            <span>MiPartida Digital</span>
+        </a>
         <span class="portal-section" title="@module">@module</span>
     </div>
     <partial name="_AccionesPortal" model="Model" />

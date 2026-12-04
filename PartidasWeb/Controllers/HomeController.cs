@@ -25,17 +25,13 @@ namespace PartidasWeb.Controllers
         }
 
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-        public async Task<IActionResult> Index([FromServices] IAssignedExpedientes assignments,
+        public async Task<IActionResult> Index([FromServices] IAssignedExpedientes assignments, [FromServices] PortalAccount cuenta,
             [FromServices] AtencionPagadaService atencion, [FromServices] CertificacionSimulada certificacion,
             [FromServices] DevolucionesSat devoluciones, CancellationToken cancellationToken)
         {
             var nav = await _navigation.ForAsync(User);
             if (nav.Citizen && nav.UserId is { } owner)
-                return View(new HomeDashboardViewModel
-                {
-                    CuposDisponibles = await _solicitudes.CuposDisponiblesAsync(owner, cancellationToken),
-                    SolicitudesRecientes = await _solicitudes.ConsultarAsync(owner, null, cancellationToken, limite: 3)
-                });
+                return View(await _solicitudes.InicioAsync(owner, cancellationToken, await cuenta.GetLegacyCitizenKeyAsync()));
 
             if (!nav.Municipal || nav.UserId is not { } actor)
                 return View(new HomeDashboardViewModel());

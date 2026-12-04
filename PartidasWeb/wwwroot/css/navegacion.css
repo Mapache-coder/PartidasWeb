@@ -3,14 +3,33 @@ html {
 }
 
 .portal-header {
+  --mp-focus: var(--mp-header-ink);
   position: sticky;
   inset-block-start: 0;
   z-index: 1020;
+  background: var(--mp-header-bg) var(--mp-header-gradient);
+  border-block-end: 2px solid var(--mp-highlight);
   box-shadow: var(--mp-shadow);
 }
 
 .portal-header .navbar-brand {
   white-space: normal;
+}
+
+.portal-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-space-2);
+}
+
+.portal-escudo {
+  flex: none;
+  inline-size: 2.25rem;
+}
+
+.portal-brand > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .portal-skip {
@@ -98,8 +117,12 @@ html {
   gap: var(--mp-space-2);
   min-block-size: var(--mp-municipal-bar);
   padding: var(--mp-space-2) clamp(.75rem, 2vw, 1.5rem);
-  background: var(--mp-municipal-nav);
-  border-block-end: 1px solid var(--mp-border);
+}
+
+.portal-municipal-bar .btn-outline-primary {
+  --mp-outline: var(--mp-header-ink);
+  --bs-btn-hover-color: var(--mp-header-control-ink);
+  --bs-btn-active-color: var(--mp-header-control-ink);
 }
 
 .portal-municipal-context {
@@ -122,12 +145,16 @@ html {
 }
 
 .portal-brand {
-  color: var(--mp-ink);
+  color: var(--mp-header-ink);
   font-weight: 700;
 }
 
+.portal-brand:hover {
+  color: var(--mp-header-ink);
+}
+
 .portal-section {
-  color: var(--mp-muted);
+  color: var(--mp-header-muted);
   font-size: .875rem;
 }
 
@@ -148,6 +175,7 @@ html {
 .portal-sidebar {
   --bs-offcanvas-width: min(18rem, calc(100vw - 2rem));
   --bs-offcanvas-bg: var(--mp-sidebar);
+  background-image: var(--mp-sidebar-gradient);
 }
 
 .portal-sidebar .offcanvas-body {
@@ -161,6 +189,7 @@ html {
   border-radius: var(--mp-radius);
   border-inline-start: 2px solid transparent;
   overflow-wrap: anywhere;
+  transition: none;
 }
 
 .portal-sidebar .nav-link:is(:hover, :focus-visible) {
@@ -234,7 +263,7 @@ html {
     inline-size: var(--mp-sidebar-width);
     min-inline-size: 0;
     block-size: calc(100dvh - var(--mp-municipal-bar));
-    background: var(--mp-sidebar) !important;
+    background-color: var(--mp-sidebar) !important;
     border-inline-end: 1px solid var(--mp-border) !important;
     overflow-y: auto;
     overflow-x: hidden;

@@ -18,8 +18,8 @@
 | 14 | [`v2-mejoras-pagos-virtuales`](../openspec/changes/archive/2026-12-03-v2-mejoras-pagos-virtuales/) | Archivado. Pago y devolución virtuales simulados, constancias privadas y motivos controlados. |
 | 15 | [`v2-cierre-funcional`](../openspec/changes/archive/2026-12-03-v2-cierre-funcional/) | Archivado. Sesiones, perfil, cambios seguros de credenciales e imposibilidad definitiva de emisión. |
 | 16 | [`v2-interfaz-visual`](../openspec/changes/archive/2026-12-04-v2-interfaz-visual/tasks.md) | Archivado con 18 tareas y seis deltas consolidados. Temas, navegación por permisos, portal ciudadano y municipal, panel, comunicaciones y carga automática. |
-| 17 | `v2-asistente-inteligente` | Alcance aprobado. Primera versión con preguntas frecuentes institucionales. |
-| 18 | `v2-pruebas-integrales` | Pendiente. Recorridos de extremo a extremo, seguridad, compatibilidad, accesibilidad integral con lector de pantalla, decremento del contador y alta efectiva de personal. |
+| 17 | [`v2-asistente-inteligente`](../openspec/changes/archive/2026-12-04-v2-asistente-inteligente/tasks.md#cierre-del-cambio) | Archivado. Asistente con clasificación local y refinamientos del portal. Verify aprobado, 6/6 tareas y tres deltas consolidados. |
+| 18 | `v2-pruebas-integrales` | Pendiente. Recorridos de extremo a extremo, seguridad, compatibilidad, accesibilidad integral con lector de pantalla y alta efectiva de personal. |
 | 19 | `v2-despliegue-azure` | Alcance aprobado. Demo inicial desde Visual Studio en Azure for Students. |
 
 El [backlog aprobado](backlog-pruebas-manuales.md) detalla alcance y decisiones por ratificar. La implementación vigente se consulta en las [especificaciones consolidadas](../openspec/specs/) y el [historial de cambios](../openspec/changes/archive/). La aprobación de planificación queda pendiente de implementación y verificación. En esta etapa se mantienen .NET 9, EF Core 9, el monolito modular MVC de ocho módulos, ambos DbContext y una base física por entorno.

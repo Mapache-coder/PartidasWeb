@@ -33,28 +33,67 @@
 }
 else if (navigation.Citizen)
 {
-    <h1 class="h2 mb-3">Inicio ciudadano</h1>
-    <section class="card card-body portal-highlight mb-4" aria-labelledby="titulo-cupos">
-        <h2 class="h5" id="titulo-cupos">Cupos disponibles</h2>
-        <p class="display-6 mb-0"><span data-cupos-disponibles>@Model.CuposDisponibles</span> <small class="fs-5">de @SolicitudesCiudadanas.MaxCupos</small></p>
+    <h1 class="h2">Te damos la bienvenida</h1>
+    <p class="text-muted mb-3">Solicita una partida, revisa el estado de tus trámites o descarga tus documentos cuando estén disponibles.</p>
+    <dl class="portal-resumen-ciudadano mb-4" aria-label="Resumen de tus trámites">
+        <div class="card p-3">
+            <dt class="small text-muted">Cupos disponibles</dt>
+            <dd class="fs-4 fw-semibold mb-0"><span data-cupos-disponibles>@Model.CuposDisponibles</span> <small class="fs-6 fw-normal">de @SolicitudesCiudadanas.MaxCupos</small></dd>
+        </div>
+        <div class="card p-3">
+            <dt class="small text-muted">Trámites activos</dt>
+            <dd class="fs-4 fw-semibold mb-0"><span data-tramites-activos>@Model.TramitesActivos</span></dd>
+        </div>
+        <div class="card p-3">
+            <dt class="small text-muted">Partidas entregadas</dt>
+            <dd class="fs-4 fw-semibold mb-0"><span data-partidas-entregadas>@Model.PartidasEntregadas</span></dd>
+        </div>
+    </dl>
+    <section class="mb-4" aria-labelledby="titulo-accesos-rapidos">
+        <h2 class="h3" id="titulo-accesos-rapidos">Accesos rápidos</h2>
+        <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-2 list-unstyled mb-0" role="list">
+            @foreach (var link in navigation.Links.Where(link => link.Quick))
+            {
+                var principal = link.Action == "BuscarAutenticada";
+                var descripcion = link.Action switch
+                {
+                    "BuscarAutenticada" => "Busca por tipo de partida, DNI y año del hecho.",
+                    "Seguimiento" => "Revisa tus solicitudes y documentos disponibles.",
+                    "Validar" => "Comprueba una emisión con su código de verificación.",
+                    _ => null
+                };
+                <li class="col">
+                    <a class="d-flex flex-column gap-1 h-100 p-3 text-decoration-none @(principal ? "btn btn-primary text-start" : "card")"
+                       asp-controller="@link.Controller" asp-action="@link.Action" asp-route-id="">
+                        <span class="fw-semibold"><partial name="_IconoNavegacion" model="link.Icon" /> @link.Label</span>
+                        @if (descripcion is not null)
+                        {
+                            <span class="small @(principal ? "" : "text-muted")">@descripcion</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
     </section>
-    <partial name="_AccesosRapidos" model="navigation.Links" />
     <section aria-labelledby="titulo-recientes">
-        <h2 class="h3" id="titulo-recientes">Últimas solicitudes en línea</h2>
+        <h2 class="h3" id="titulo-recientes">Actividad reciente</h2>
         @if (Model.SolicitudesRecientes.Count == 0)
         {
-            <p class="text-muted">Aún no tienes solicitudes registradas en línea.</p>
+            <p class="text-muted">Aún no tienes trámites para mostrar.</p>
         }
         else
         {
             <ul class="list-group mb-3">
                 @foreach (var item in Model.SolicitudesRecientes)
                 {
-                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
-                        <a class="portal-reference" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">
-                            @item.TipoActa · @item.NumeroExpediente
-                        </a>
+                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <p class="fw-semibold mb-1">@item.TipoActa</p>
+                            <p class="small text-muted mb-0">Actualizado el <time datetime="@item.FechaActualizacionUtc.ToString("O")">@HorarioPeruano.Mostrar(item.FechaActualizacionUtc)</time> (Perú)</p>
+                        </div>
                         <partial name="_EstadoExpediente" model="item.Estado" />
+                        <a class="btn btn-outline-primary btn-sm" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@item.ExpedienteId"
+                           aria-label="Ver seguimiento de la partida de @item.TipoActa, actualizada el @HorarioPeruano.Mostrar(item.FechaActualizacionUtc)">Ver seguimiento</a>
                     </li>
                 }
             </ul>
@@ -85,6 +124,35 @@ else
             </div>
         </section>
     </div>
+    <section class="mb-4" aria-labelledby="titulo-pasos">
+        <h2 class="h3 mb-3" id="titulo-pasos">¿Cómo solicitar mi partida?</h2>
+        <ol class="row g-3 list-unstyled mb-0" role="list">
+            <li class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <h3 class="h5"><partial name="_IconoNavegacion" model="@("buscar")" /> Buscar</h3>
+                    <p class="mb-0">Consulta la partida de nacimiento, matrimonio o defunción que necesitas.</p>
+                </div>
+            </li>
+            <li class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <h3 class="h5"><partial name="_IconoNavegacion" model="@("verificar")" /> Confirmar</h3>
+                    <p class="mb-0">Con tu cuenta ciudadana, revisa los datos y confirma la solicitud de una copia.</p>
+                </div>
+            </li>
+            <li class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <h3 class="h5"><partial name="_IconoNavegacion" model="@("pagos")" /> Pagar</h3>
+                    <p class="mb-0">Completa el pago virtual simulado desde tu trámite.</p>
+                </div>
+            </li>
+            <li class="col-sm-6 col-lg-3">
+                <div class="card card-body h-100">
+                    <h3 class="h5"><partial name="_IconoNavegacion" model="@("descarga")" /> Descargar</h3>
+                    <p class="mb-0">Cuando la partida esté disponible, descárgala desde Mis trámites.</p>
+                </div>
+            </li>
+        </ol>
+    </section>
     <section class="row g-3" aria-label="Servicios de Registro Civil">
         <div class="col-md-6">
             <div class="card card-body h-100">

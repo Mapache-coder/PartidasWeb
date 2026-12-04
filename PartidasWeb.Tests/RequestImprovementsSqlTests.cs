@@ -101,8 +101,14 @@ public sealed partial class CitizenRequestsSqlTests
                 CiudadanoId = "89990001", NumeroExpediente = "LEGADO-SIN-FECHA-CIERRE", Estado = EstadoExpediente.CerradaSinPago,
                 FechaCreacionUtc = clock.GetUtcNow().AddYears(-1), FechaActualizacionUtc = clock.GetUtcNow().AddYears(-1)
             });
+            db.Expedientes.Add(new Expediente
+            {
+                CiudadanoId = "89990001", NumeroExpediente = "LEGADO-ENTREGADO", Estado = EstadoExpediente.Entregado,
+                FechaCreacionUtc = clock.GetUtcNow().AddYears(-1), FechaActualizacionUtc = clock.GetUtcNow().AddYears(-1)
+            });
             await db.SaveChangesAsync();
-            var viejo = Assert.Single(await workflows.GetCitizenExpedientesAsync("89990001", null, Ct));
+            var viejo = Assert.Single(await workflows.GetCitizenExpedientesAsync("89990001", null, Ct),
+                x => x.Estado == EstadoExpediente.CerradaSinPago);
             var inicio = clock.GetUtcNow();
             var propias = await servicio.ConsultarAsync(owner, null, Ct);
             var cerrada = Assert.Single(propias, x => x.ExpedienteId == id);
@@ -132,6 +138,17 @@ public sealed partial class CitizenRequestsSqlTests
             var pendiente = Assert.Single(await servicio.ConsultarAsync(owner, id, Ct));
             Assert.Equal(FiltroSeguimiento.Activas, pendiente.Grupo(clock.GetUtcNow()));
             Assert.False(pendiente.Coincide(FiltroSeguimiento.Finalizadas, clock.GetUtcNow()));
+            var inicioCiudadano = await servicio.InicioAsync(owner, Ct);
+            Assert.Equal(2, inicioCiudadano.CuposDisponibles);
+            Assert.Equal(2, inicioCiudadano.TramitesActivos);
+            Assert.Equal(1, inicioCiudadano.PartidasEntregadas);
+            Assert.Equal(3, inicioCiudadano.SolicitudesRecientes.Count);
+            Assert.Equal(id, inicioCiudadano.SolicitudesRecientes[0].ExpedienteId);
+            var conHistorial = await servicio.InicioAsync(owner, Ct, "89990001");
+            Assert.Equal(2, conHistorial.CuposDisponibles);
+            Assert.Equal(2, conHistorial.TramitesActivos);
+            Assert.Equal(2, conHistorial.PartidasEntregadas);
+            Assert.Equal(inicioCiudadano.SolicitudesRecientes, conHistorial.SolicitudesRecientes);
         }, administracion: true);
 
     [LocalDbFact]

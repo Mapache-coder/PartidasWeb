@@ -1,6 +1,7 @@
 @inject PortalNavigation Navigation
 @{
     var nav = await Navigation.ForAsync(User);
+    var mostrarAsistente = nav.Citizen || User.Identity?.IsAuthenticated != true;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -13,6 +14,10 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/navegacion.css" asp-append-version="true" />
+    @if (mostrarAsistente)
+    {
+        <link rel="stylesheet" href="~/css/asistente.css" asp-append-version="true" />
+    }
     @if (nav.Municipal)
     {
         <link rel="stylesheet" href="~/css/institucional.css" asp-append-version="true" />
@@ -54,13 +59,23 @@
                 }
                 @RenderBody()
             </main>
-            <footer class="border-top footer text-muted">
-                <div class="container">
-                    &copy; 2026 - Municipalidad Provincial de Huamanga
+            <footer class="footer portal-pie">
+                <div class="container d-flex flex-wrap align-items-center gap-3">
+                    <img class="portal-logotipo" src="~/images/logotipo-huamanga.jpg" asp-append-version="true"
+                         width="226" height="70" alt="" loading="lazy" />
+                    <div>
+                        <p class="fw-semibold mb-1">Municipalidad Provincial de Huamanga</p>
+                        <p class="text-muted small mb-0">Demostración académica sin valor oficial.</p>
+                    </div>
                 </div>
             </footer>
         </div>
     </div>
+    @if (mostrarAsistente)
+    {
+        <partial name="_AsistenteInformativo" model="nav" />
+        <script src="~/js/asistente.js" asp-append-version="true" defer></script>
+    }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

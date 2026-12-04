@@ -36,12 +36,15 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         }, cancellationToken);
 
     public Task<List<ExpedienteSummaryViewModel>> GetCitizenExpedientesAsync(string ciudadanoId, Guid? id, CancellationToken cancellationToken) =>
-        db.Expedientes.AsNoTracking()
-            .Where(x => x.SolicitudCiudadana == null && x.CiudadanoId == ciudadanoId && (!id.HasValue || x.ExpedienteId == id))
+        ExpedientesLegados(db, ciudadanoId)
+            .Where(x => !id.HasValue || x.ExpedienteId == id)
             .OrderByDescending(x => x.FechaActualizacionUtc)
             .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.NumeroExpediente, x.TipoActa, x.Estado,
                 x.FechaActualizacionUtc, null, null, null, null, false, null, null, false, false, null, null, false))
             .ToListAsync(cancellationToken);
+
+    internal static IQueryable<Expediente> ExpedientesLegados(AuditoriaDbContext db, string ciudadanoId) =>
+        db.Expedientes.AsNoTracking().Where(x => x.SolicitudCiudadana == null && x.CiudadanoId == ciudadanoId);
 
     public Task<bool> CanSubsanarAsync(Guid id, string owner, CancellationToken cancellationToken) =>
         db.Expedientes.AnyAsync(x => x.SolicitudCiudadana == null && x.ExpedienteId == id && x.CiudadanoId == owner &&
