@@ -2,11 +2,12 @@
 @{ ViewData["Title"] = "Revisión de expediente"; var tarea = Model.Tarea;
     var enSubsanacion = tarea.EstadoTramite == EstadoExpediente.Subsanacion;
     var puedeRevisar = enSubsanacion || tarea.EstadoTramite == EstadoExpediente.EnRevision; }
-<h1>Revisión de @tarea.Numero</h1>
+<h1 class="h2 portal-reference">Revisión de @tarea.Numero</h1>
+<p><partial name="_EstadoExpediente" model="tarea.EstadoTramite" /></p>
 <dl class="row">
     <dt class="col-sm-4">Hito de 24 h (Perú)</dt><dd class="col-sm-8">@PartidasWeb.Services.HorarioPeruano.Local(tarea.Hito24).ToString("g")</dd>
     <dt class="col-sm-4">Hito de 36 h (Perú)</dt><dd class="col-sm-8">@PartidasWeb.Services.HorarioPeruano.Local(tarea.Hito36).ToString("g")</dd>
-    <dt class="col-sm-4">Vencimiento (Perú)</dt><dd class="col-sm-8">@PartidasWeb.Services.HorarioPeruano.Local(tarea.Vence).ToString("g")</dd>
+    <dt class="col-sm-4">Vencimiento (Perú)</dt><dd class="col-sm-8"><partial name="_PlazoMunicipal" model="(DateTimeOffset?)tarea.Vence" /></dd>
 </dl>
 @if (enSubsanacion)
 {
@@ -14,30 +15,30 @@
 }
 else
 {
-    <form asp-action="Subsanar" asp-route-id="@tarea.Id" method="post" class="mb-4">
+    <form asp-action="Subsanar" asp-route-id="@tarea.Id" method="post" class="card card-body mb-4">
         <input type="hidden" name="revision" value="@tarea.Revision" />
         <label for="motivo-subsanacion">Motivo de subsanación</label>
         <input id="motivo-subsanacion" name="motivo" maxlength="500" required class="form-control mb-2" />
-        <button class="btn btn-outline-warning">Abrir subsanación interna</button>
+        <button class="btn btn-outline-warning align-self-start">Abrir subsanación interna</button>
     </form>
 }
 @if (puedeRevisar)
 {
-<form asp-action="Cargar" asp-route-id="@tarea.Id" method="post" enctype="multipart/form-data" class="mb-4">
+<form asp-action="Cargar" asp-route-id="@tarea.Id" method="post" enctype="multipart/form-data" class="card card-body mb-4">
     <input type="hidden" name="revision" value="@tarea.Revision" />
     <label class="form-label" for="pdf">Cargar versión PDF</label>
     <input class="form-control mb-2" id="pdf" type="file" name="pdf" accept=".pdf,application/pdf" required />
-    <button class="btn btn-primary">Cargar PDF</button>
+    <button class="btn btn-primary align-self-start">Cargar PDF</button>
 </form>
 }
-<h2>Versiones</h2>
+<h2 class="h4">Versiones</h2>
 @if (Model.Versiones.Count == 0)
 {
     <p>No hay un original digital registrado.</p>
 }
 @foreach (var original in Model.Versiones)
 {
-    <article class="border rounded p-3 mb-3">
+    <article class="card card-body mb-3">
         <p><a asp-action="Pdf" asp-route-id="@tarea.Id" asp-route-version="@original.Id" target="_blank" rel="noopener">Ver PDF de la versión @original.Version</a> · @original.Estado</p>
         @if (puedeRevisar && !enSubsanacion && original.Vigente && original.Apto == true)
         {
@@ -74,8 +75,8 @@ else
         }
     </article>
 }
-<form asp-controller="Devoluciones" asp-action="Proponer" asp-route-id="@tarea.Id" method="post" class="border rounded p-3 mb-3">
-    <h2>Proponer evaluación de imposibilidad de emisión</h2>
+<form asp-controller="Devoluciones" asp-action="Proponer" asp-route-id="@tarea.Id" method="post" class="card card-body mb-3">
+    <h2 class="h5">Proponer evaluación de imposibilidad de emisión</h2>
     <input type="hidden" name="revision" value="@tarea.Revision" />
     <label class="d-block">Motivo
         <select class="form-select" name="categoria" required>
@@ -87,6 +88,6 @@ else
         </select>
     </label>
     <label class="d-block">Referencia de evidencia<textarea class="form-control" name="evidencia" maxlength="1000" required></textarea></label>
-    <button class="btn btn-outline-primary mt-2">Enviar evaluación</button>
+    <button class="btn btn-outline-primary mt-2 align-self-start">Enviar evaluación</button>
 </form>
 <a asp-action="Bandeja">Volver a la bandeja</a>

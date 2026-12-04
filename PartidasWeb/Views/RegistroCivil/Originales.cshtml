@@ -7,12 +7,12 @@
 <partial name="_ResultadoOperacion" />
 @if (Model.CanUpload)
 {
-    <form asp-action="CargarOriginal" asp-route-id="@Model.ActaId" method="post" enctype="multipart/form-data" class="mb-4">
+    <form asp-action="CargarOriginal" asp-route-id="@Model.ActaId" method="post" enctype="multipart/form-data" class="card card-body mb-4">
         <label for="archivo" class="form-label">Original PDF</label>
         <input id="archivo" name="archivo" type="file" accept="application/pdf,.pdf" required class="form-control" />
         <label for="origen" class="form-label mt-2">Origen registral</label>
         <input id="origen" name="origen" maxlength="100" required class="form-control" />
-        <button type="submit" class="btn btn-primary mt-2">Cargar versión</button>
+        <button type="submit" class="btn btn-primary align-self-start mt-2">Cargar versión</button>
     </form>
 }
 @if (Model.Items.Count == 0)
@@ -21,7 +21,7 @@
 }
 @foreach (var item in Model.Items)
 {
-    <section class="border rounded p-3 mb-3">
+    <section class="card card-body mb-3">
         <h2 class="h5">Versión @item.Version</h2>
         <p>@item.Estado @(item.Vigente ? "· Vigente" : "") @(item.Apto == true ? "· Apta" : item.Apto == false ? "· No apta" : "")</p>
         <a asp-action="LeerOriginal" asp-route-id="@Model.ActaId" asp-route-originalId="@item.Id">Descargar original privado</a>

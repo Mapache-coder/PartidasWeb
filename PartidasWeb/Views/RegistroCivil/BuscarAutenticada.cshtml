@@ -2,40 +2,44 @@
 @{
     ViewData["Title"] = "Búsqueda autenticada de actas";
 }
-<h1>Búsqueda autenticada de actas</h1>
-<form method="post" asp-action="BuscarAutenticada" class="card card-body mb-3">
-    <div asp-validation-summary="All" class="text-danger"></div>
-    <label asp-for="Tipo">Tipo de partida</label>
+<h1 class="h2">Solicitar partida</h1>
+<p class="text-muted">Busca por tipo de partida, DNI del titular y año del hecho.</p>
+<form method="post" asp-action="BuscarAutenticada" class="card card-body mb-3 p-4">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <label asp-for="Tipo" class="form-label">Tipo de partida</label>
     <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select mb-2"
             data-tipo-partida data-nacimiento="@((int)TipoActa.Nacimiento)" data-matrimonio="@((int)TipoActa.Matrimonio)"
-            data-defuncion="@((int)TipoActa.Defuncion)"><option value="">Selecciona</option></select>
-    <fieldset class="row mb-2">
-        <legend class="h5">Por DNI y año del hecho</legend>
-        <div class="col-sm-6"><label asp-for="Dni">DNI</label><input asp-for="Dni" inputmode="numeric" maxlength="8" autocomplete="off" class="form-control" /></div>
-        <div class="col-sm-6"><label asp-for="AnioHecho" data-anio-hecho>@(Model.Tipo switch
+            data-defuncion="@((int)TipoActa.Defuncion)" data-etiqueta-defuncion="Año de fallecimiento"><option value="">Selecciona</option></select>
+    <div class="row g-3 my-2">
+        <div class="col-sm-6">
+            <label asp-for="Dni" class="form-label">DNI del titular</label>
+            <input asp-for="Dni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" class="form-control" />
+        </div>
+        <div class="col-sm-6"><label asp-for="AnioHecho" class="form-label" data-anio-hecho>@(Model.Tipo switch
             {
                 TipoActa.Nacimiento => "Año de nacimiento",
                 TipoActa.Matrimonio => "Año de matrimonio",
-                TipoActa.Defuncion => "Año de defunción",
+                TipoActa.Defuncion => "Año de fallecimiento",
                 _ => "Año del hecho"
             })</label><input asp-for="AnioHecho" class="form-control" /></div>
-    </fieldset>
+    </div>
     <button class="btn btn-primary align-self-start">Buscar actas</button>
 </form>
 @if (Model.Resultados is { } resultados)
 {
     if (resultados.Count == 0)
     {
-        <p>No hay coincidencias disponibles para solicitar.</p>
+        <partial name="_Alert" model="@("No hay coincidencias disponibles para solicitar.")" />
     }
     else
     {
+        <h2 class="h4 mt-4">Actas disponibles</h2>
         <ul class="list-group">
         @foreach (var acta in resultados)
         {
             <li class="list-group-item">
                 <strong>@acta.Numero / @acta.AnioRegistral</strong>
-                <div>@acta.Principal @if (acta.Segundo is { } segundo) { <span>y @segundo</span> }</div>
+                <div class="portal-reference">@acta.Principal @if (acta.Segundo is { } segundo) { <span>y @segundo</span> }</div>
                 <form method="post" asp-action="SeleccionarActa">
                     <input type="hidden" name="seleccion" value="@acta.Seleccion" />
                     <button class="btn btn-outline-primary btn-sm mt-1">Seleccionar acta</button>

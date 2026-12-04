@@ -49,6 +49,8 @@ public sealed class PersonalMunicipal(IdentityDbContext db, UserManager<Applicat
 
     public static IReadOnlyCollection<string> RolesMunicipales => Capacidades.Keys;
     public static IEnumerable<string> PermisosMunicipales => Capacidades.Values.SelectMany(x => x);
+    public static string CapacidadesPredefinidas(string rol) =>
+        string.Join(" ", Capacidades[rol].Where(permiso => permiso != PortalPolicies.DelegarPermisos));
 
     public async Task<List<PersonalFila>> ListarAsync(string actor, int pagina, CancellationToken ct) =>
         await PuedeGestionarAsync(actor) ? await Municipales().OrderBy(x => x.NormalizedUserName).ThenBy(x => x.Id)

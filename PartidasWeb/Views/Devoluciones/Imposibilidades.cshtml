@@ -1,6 +1,6 @@
 @model IReadOnlyList<EvaluacionImposibilidadEmision>
 @{ ViewData["Title"] = "Evaluar imposibilidades de emisión"; }
-<h1>Evaluar imposibilidades de emisión</h1>
+<h1 class="h2">Evaluar imposibilidades de emisión</h1>
 <partial name="_ResultadoOperacion" />
 @if (Model.Count == 0)
 {
@@ -8,8 +8,8 @@
 }
 @foreach (var item in Model)
 {
-    <article class="border rounded p-3 mb-3">
-        <h2>Expediente @item.ExpedienteId</h2>
+    <article class="card card-body mb-3">
+        <h2 class="h5 portal-reference">Expediente @item.ExpedienteId</h2>
         <p>@item.Motivo.Nombre()</p>
         <p>@item.Evidencia</p>
         <form asp-action="ResolverImposibilidad" asp-route-id="@item.Id" method="post">

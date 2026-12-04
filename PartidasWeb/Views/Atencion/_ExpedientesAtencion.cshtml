@@ -1,0 +1,17 @@
+@model IReadOnlyList<AtencionResumen>
+<div class="table-responsive portal-table" role="region" aria-label="Listado de expedientes" tabindex="0">
+    <table class="table table-hover align-middle">
+        <thead><tr><th scope="col">Expediente</th><th scope="col">Estado</th><th scope="col">Vencimiento (Perú)</th><th scope="col">Acción</th></tr></thead>
+        <tbody>
+        @foreach (var tarea in Model)
+        {
+            <tr>
+                <td class="portal-reference">@tarea.Numero</td>
+                <td><partial name="_EstadoExpediente" model="tarea.EstadoTramite" /></td>
+                <td><partial name="_PlazoMunicipal" model="(DateTimeOffset?)tarea.Vence" /></td>
+                <td><a class="btn btn-outline-primary btn-sm" asp-action="Detalle" asp-route-id="@tarea.Id">Ver detalle</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

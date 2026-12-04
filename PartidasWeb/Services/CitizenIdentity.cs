@@ -45,7 +45,7 @@ public sealed class CitizenIdentity(
     private const int MaxAttempts = 5;
     internal static readonly TimeSpan ConfirmationLifetime = TimeSpan.FromHours(24);
     internal static readonly TimeSpan RecoveryLifetime = TimeSpan.FromMinutes(30);
-    private static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan OtpResendInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan LinkResendInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan OtpBlockDuration = TimeSpan.FromMinutes(15);

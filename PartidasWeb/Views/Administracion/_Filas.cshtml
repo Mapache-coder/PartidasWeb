@@ -1,21 +1,55 @@
 @model IReadOnlyList<FilaAdmin>
-@{ var esAuditoria = ViewContext.RouteData.Values["action"]?.ToString() == "Auditoria"; }
-@if (Model.Count == 0)
+@{
+    var accion = ViewContext.RouteData.Values["action"]?.ToString();
+    var esAuditoria = accion == "Auditoria";
+    var supervision = accion == "Supervision";
+    var filas = Model.Take(25).ToArray();
+    var muestraActor = esAuditoria || supervision;
+    var muestraImporte = accion is "Pagos" or "Devoluciones";
+    var muestraIntentos = accion == "Incidencias";
+}
+@if (filas.Length == 0)
 {
-    <p>No hay registros para la consulta.</p>
+    <partial name="_Alert" model="@("No hay registros para la consulta.")" />
 }
 else
 {
-    <div class="table-responsive">
-    <table class="table">
-        <thead><tr><th>@(esAuditoria ? "Fecha UTC" : "Fecha (Perú)")</th><th>Entidad</th><th>Acción</th><th>Estado</th><th>Actor</th><th>Expediente</th><th>Correlación</th><th>Importe PEN</th><th>Intentos</th></tr></thead>
-        <tbody>
-        @foreach (var fila in Model.Take(25))
-        {
-            <tr><td>@(esAuditoria ? fila.Fecha.ToString("u") : HorarioPeruano.Mostrar(fila.Fecha))</td><td>@fila.Entidad</td><td>@fila.Evento</td><td>@fila.Estado</td>
-                <td>@fila.Actor</td><td>@fila.Expediente</td><td>@fila.Correlacion</td><td>@fila.Importe?.ToString("0.00")</td><td>@fila.Intentos</td></tr>
-        }
-        </tbody>
-    </table>
+    <div class="table-responsive portal-table" role="region" aria-label="Resultados de la consulta" tabindex="0">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Fecha (Perú)</th><th scope="col">Entidad</th><th scope="col">Acción</th><th scope="col">Estado</th>
+                    @if (muestraActor) { <th scope="col">@(supervision ? "Responsable" : "Actor")</th> }
+                    <th scope="col">Expediente</th>
+                    @if (!supervision) { <th scope="col">Correlación</th> }
+                    @if (muestraImporte) { <th scope="col">Importe PEN</th> }
+                    @if (muestraIntentos) { <th scope="col">Intentos</th> }
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var fila in filas)
+            {
+                <tr>
+                    <td>
+                        @if (supervision && fila.Evento == "Plazo original")
+                        {
+                            <partial name="_PlazoMunicipal" model="(DateTimeOffset?)fila.Fecha" />
+                        }
+                        else
+                        {
+                            <time datetime="@fila.Fecha.ToString("O")">@HorarioPeruano.Mostrar(fila.Fecha)</time>
+                        }
+                        @if (esAuditoria) { <small class="d-block text-muted">@fila.Fecha.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") UTC</small> }
+                    </td>
+                    <td>@fila.Entidad</td><td class="portal-reference">@fila.Evento</td><td>@fila.Estado</td>
+                    @if (muestraActor) { <td>@(fila.Actor ?? "—")</td> }
+                    <td class="portal-reference">@(fila.Expediente?.ToString() ?? "—")</td>
+                    @if (!supervision) { <td class="portal-reference">@(fila.Correlacion?.ToString() ?? "—")</td> }
+                    @if (muestraImporte) { <td>@(fila.Importe?.ToString("0.00") ?? "—")</td> }
+                    @if (muestraIntentos) { <td>@(fila.Intentos?.ToString() ?? "—")</td> }
+                </tr>
+            }
+            </tbody>
+        </table>
     </div>
 }

@@ -1,39 +1,31 @@
 @model PartidasWeb.Controllers.BandejaAtencion
 @{ ViewData["Title"] = "Atención de expedientes"; }
-<h1>Atención de expedientes</h1>
-<p>Disponibilidad: @(Model.Disponible ? "Disponible" : "No disponible")</p>
-<form asp-action="Disponibilidad" method="post" class="mb-4">
-    <button class="btn btn-outline-primary" name="disponible" value="@(!Model.Disponible ? "true" : "false")">
-        @(Model.Disponible ? "Dejar de recibir expedientes" : "Recibir expedientes")
-    </button>
-</form>
-@if (Model.Tareas.Count == 0)
-{
-    <p>No hay expedientes asignados.</p>
-}
+<div class="portal-screen-heading">
+    <div>
+        <h1 class="h2">Atención de expedientes</h1>
+        <p class="mb-0">Disponibilidad: <strong>@(Model.Disponible ? "Disponible" : "No disponible")</strong></p>
+    </div>
+    <form asp-action="Disponibilidad" method="post">
+        <button class="btn btn-outline-primary" name="disponible" value="@(!Model.Disponible ? "true" : "false")">
+            @(Model.Disponible ? "Dejar de recibir expedientes" : "Recibir expedientes")
+        </button>
+    </form>
+</div>
+<section aria-labelledby="titulo-asignados" class="mb-4">
+    <h2 class="h4" id="titulo-asignados">Expedientes asignados</h2>
+    @if (Model.Tareas.Count == 0)
+    {
+        <partial name="_Alert" model="@("No hay expedientes asignados.")" />
+    }
+    else
+    {
+        <partial name="_ExpedientesAtencion" model="Model.Tareas" />
+    }
+</section>
 @if (Model.Preparadas.Count > 0)
 {
-    <h2 class="h5">Expedientes preparados para firma</h2>
-    <ul>
-    @foreach (var tarea in Model.Preparadas)
-    {
-        <li><a asp-action="Detalle" asp-route-id="@tarea.Id">@tarea.Numero</a></li>
-    }
-    </ul>
-}
-else
-{
-    <table class="table">
-        <thead><tr><th>Expediente</th><th>Estado</th><th>Vencimiento (Perú)</th></tr></thead>
-        <tbody>
-        @foreach (var tarea in Model.Tareas)
-        {
-            <tr>
-                <td><a asp-action="Detalle" asp-route-id="@tarea.Id">@tarea.Numero</a></td>
-                <td><partial name="_EstadoExpediente" model="tarea.EstadoTramite" /></td>
-                <td>@PartidasWeb.Services.HorarioPeruano.Local(tarea.Vence).ToString("g")</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+    <section aria-labelledby="titulo-preparados">
+        <h2 class="h4" id="titulo-preparados">Expedientes preparados para firma</h2>
+        <partial name="_ExpedientesAtencion" model="Model.Preparadas" />
+    </section>
 }

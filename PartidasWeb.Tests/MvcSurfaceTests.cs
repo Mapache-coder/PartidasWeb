@@ -11,9 +11,14 @@ public sealed class MvcSurfaceTests
     {
         var layout = File.ReadAllText(Path.Combine(ProjectRoot, "Views", "Shared", "_Layout.cshtml"));
         Assert.Contains("lang=\"es\"", layout);
-        Assert.Contains("bootswatch@5.3.3", layout);
-        Assert.Contains("RegistroCivil", layout);
-        Assert.Contains("MesaPartes", layout);
+        Assert.Contains("MiPartida Digital", layout);
+        var bootstrap = layout.IndexOf("~/lib/bootstrap/dist/css/bootstrap.min.css", StringComparison.Ordinal);
+        var theme = layout.IndexOf("<script src=\"~/js/tema.js\" asp-append-version=\"true\"></script>", StringComparison.Ordinal);
+        Assert.True(theme >= 0 && theme < bootstrap);
+        Assert.DoesNotContain("bootswatch", layout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("_CabeceraPublica", layout);
+        Assert.Contains("_CabeceraMunicipal", layout);
+        Assert.Contains("_MenuMunicipal", layout);
         Assert.True(File.Exists(Path.Combine(ProjectRoot, "Views", "Shared", "_Alert.cshtml")));
     }
 
@@ -30,15 +35,14 @@ public sealed class MvcSurfaceTests
     public void CompleteViewsExposeRequiredResponsiveComponents()
     {
         var home = File.ReadAllText(Path.Combine(ProjectRoot, "Views", "Home", "Index.cshtml"));
-        Assert.Contains("Sistema de Registro Civil", home);
-        Assert.Contains("bootswatch", File.ReadAllText(Path.Combine(ProjectRoot, "Views", "Shared", "_Layout.cshtml")));
+        Assert.Contains("Inicio institucional", home);
         Assert.Contains("ExpedientesEnRevision", home);
 
         var operatorViews = Path.Combine(ProjectRoot, "Views", "MesaPartes");
         Assert.Contains("method=\"get\"", File.ReadAllText(Path.Combine(operatorViews, "Bandeja.cshtml")));
         Assert.Contains("asp-action=\"Revisar\"", File.ReadAllText(Path.Combine(operatorViews, "Duplicidad.cshtml")));
         Assert.Contains("Previsualización", File.ReadAllText(Path.Combine(operatorViews, "Ocr.cshtml")));
-        Assert.Contains("Exportaciones", File.ReadAllText(Path.Combine(operatorViews, "Reportes.cshtml")));
+        Assert.DoesNotContain("Exportar", File.ReadAllText(Path.Combine(operatorViews, "Reportes.cshtml")));
     }
 
     [Fact]
@@ -66,11 +70,11 @@ public sealed class MvcSurfaceTests
         Assert.Contains("asp-action=\"Register\"", login);
         Assert.Contains("asp-action=\"ForgotPassword\"", login);
 
-        var layout = File.ReadAllText(Path.Combine(ProjectRoot, "Views", "Shared", "_Layout.cshtml"));
-        Assert.Contains("Acceso Ciudadano", layout);
-        Assert.Contains("Acceso Institucional / Intranet", layout);
-        Assert.Contains("Cerrar sesión", layout);
-        Assert.Contains("Cuenta", layout);
+        var actions = File.ReadAllText(Path.Combine(ProjectRoot, "Views", "Shared", "_AccionesPortal.cshtml"));
+        Assert.Contains("Acceso ciudadano", actions);
+        Assert.Contains("Acceso institucional", actions);
+        Assert.Contains("Cerrar sesión", actions);
+        Assert.Contains("asp-action=\"Logout\" method=\"post\"", actions);
 
         var migrations = Path.Combine(ProjectRoot, "Data", "IdentityMigrations");
         var initialMigration = Directory.EnumerateFiles(migrations, "*_IdentityInitial.cs").Single();

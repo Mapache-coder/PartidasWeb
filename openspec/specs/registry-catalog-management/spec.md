@@ -74,9 +74,16 @@ El sistema SHALL exigir capacidad explícita para incorporar actas existentes y 
 
 #### Scenario: Paginación acotada del catálogo
 
-- **WHEN** se abre el catálogo autorizado o se carga el siguiente lote con «Cargar más»
-- **THEN** SQL Server devuelve lotes de 25 registros salvo el último, en orden estable con desempate único y filtros conservados, y la navegación evita peticiones simultáneas y descarta continuaciones de filtros obsoletos
-- **AND** el botón permite avanzar con teclado y el servidor comprueba la capacidad en cada petición
+- **WHEN** se abre el catálogo autorizado, se aproxima el usuario al final con más resultados disponibles o usa «Cargar más»
+- **THEN** SQL Server devuelve lotes de 25 registros salvo el último, en orden estable con desempate único y filtros conservados, sin materializar el catálogo completo
+- **AND** ambos disparadores comparten una sola petición activa, descartan continuaciones y respuestas con filtros obsoletos y evitan filas duplicadas
+- **AND** la alternativa manual permite avanzar con teclado y el servidor comprueba la capacidad en cada petición sin renovar la sesión mediante carga automática
+
+#### Scenario: Error, alternativa manual o fin de listado
+
+- **WHEN** se solicita un lote, falla la carga, se alcanza el último lote o la carga por desplazamiento no está disponible
+- **THEN** se comunica el estado, una falla recuperable admite reintento manual y el listado existente permanece visible
+- **AND** «Cargar más» está disponible mientras queden resultados, y las peticiones de continuación se detienen al agotar el listado o perder autorización
 
 ### Requirement: Importar actas existentes con validación y confirmación
 

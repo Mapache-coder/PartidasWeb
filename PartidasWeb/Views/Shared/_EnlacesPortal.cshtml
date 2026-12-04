@@ -1,0 +1,15 @@
+@model IReadOnlyList<PortalNavLink>
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+}
+@foreach (var link in Model)
+{
+    <li class="nav-item">
+        <a class="nav-link" asp-controller="@link.Controller" asp-action="@link.Action" asp-route-id=""
+           aria-current="@link.Current(controller, action)" data-portal-nav-link>
+            <partial name="_IconoNavegacion" model="link.Icon" />
+            <span class="portal-nav-label">@link.Label</span>
+        </a>
+    </li>
+}

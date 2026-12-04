@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Firma simulada";
 }
-<h1>Firma simulada</h1>
+<h1 class="h2">Firma simulada</h1>
 @if (TempData["CertificacionLista"] is string mensaje)
 {
     <p class="alert alert-success" role="status">@mensaje</p>
@@ -16,9 +16,14 @@
 }
 @foreach (var item in Model)
 {
-    <article class="border rounded p-3 mb-2">
-        <strong>@item.Numero</strong>
+    <article class="card card-body mb-3">
+        <h2 class="h5 portal-reference">@item.Numero</h2>
         <p>@(item.Estado == EstadoEmisionSimulada.Pendiente ? "Pendiente de aprobación" : "Publicación pendiente")</p>
+        @if (item.PlazoUtc is { } plazo)
+        {
+            <p>Vencimiento (Perú): <partial name="_PlazoMunicipal" model="(DateTimeOffset?)plazo" /></p>
+        }
+        <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-outline-secondary" asp-action="Original" asp-route-expedienteId="@item.ExpedienteId"
            asp-route-revisionPreparacion="@item.RevisionPreparacion" asp-route-revisionOriginal="@item.RevisionOriginal"
            target="_blank" rel="noopener">Ver PDF privado</a>
@@ -29,5 +34,6 @@
             <input type="hidden" name="Clave" value="@(item.ClaveAprobacion ?? Guid.NewGuid())" />
             <button class="btn btn-primary">@(item.ClaveAprobacion.HasValue ? "Reanudar publicación" : "Firmar documento")</button>
         </form>
+        </div>
     </article>
 }

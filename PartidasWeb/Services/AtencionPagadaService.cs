@@ -111,11 +111,17 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
 
     public async Task<List<AtencionResumen>> BandejaAsync(string worker, CancellationToken ct, bool preparadas = false) =>
         await EsTrabajadorAsync(worker, ct)
-            ? await Resumen(TareasPagadas().Where(x => x.TrabajadorId == worker && (preparadas
-                    ? x.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion
-                    : x.Estado == EstadoAtencionPagada.Asignada || x.Solicitud.Expediente.Estado == EstadoExpediente.Subsanacion))
+            ? await Resumen(BandejaTrabajador(worker, preparadas)
                 .OrderBy(x => x.Solicitud.PlazoHastaUtc).ThenBy(x => x.ExpedienteId)).ToListAsync(ct)
             : [];
+
+    public async Task<int> ContarBandejaAsync(string worker, CancellationToken ct) =>
+        await EsTrabajadorAsync(worker, ct) ? await BandejaTrabajador(worker, false).CountAsync(ct) : 0;
+
+    private IQueryable<AtencionPagada> BandejaTrabajador(string worker, bool preparadas) =>
+        TareasPagadas().Where(x => x.TrabajadorId == worker && (preparadas
+            ? x.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion
+            : x.Estado == EstadoAtencionPagada.Asignada || x.Solicitud.Expediente.Estado == EstadoExpediente.Subsanacion));
 
     public Task<List<AtencionResumen>> SupervisarAsync(CancellationToken ct, bool incluirPreparadas = false) =>
         Resumen(TareasPagadas().Where(x => incluirPreparadas || x.Estado != EstadoAtencionPagada.Preparada ||

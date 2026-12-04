@@ -1,33 +1,94 @@
-@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Autorizacion
-@using Microsoft.AspNetCore.Authorization
 @model PanelAdmin
-@{ ViewData["Title"] = "Panel administrativo"; var indicadores = Model.Indicadores; }
-<h1>Panel administrativo</h1>
-<form method="get" class="mb-3">
+@{
+    ViewData["Title"] = "Panel administrativo";
+    var indicadores = Model.Indicadores;
+    var economia = System.Globalization.CultureInfo.InvariantCulture;
+    IndicadorPortal[] periodo = [
+        new("Solicitudes registradas", indicadores.Solicitudes.ToString()),
+        new("Entregas publicadas", indicadores.Entregas.ToString()),
+        new("Entregas dentro del plazo", indicadores.ATiempo.ToString(), indicadores.Cumplimiento is { } cumplimiento
+            ? $"{cumplimiento:0.0} % de las entregas" : "Sin entregas para calcular el cumplimiento"),
+        new("Tiempo promedio de atención", indicadores.HorasPromedio is { } horas ? $"{horas:0.00} h" : "Sin datos"),
+        new("Recaudación bruta simulada", $"S/ {indicadores.Bruta.ToString("0.00", economia)}"),
+        new("Devoluciones completadas", $"S/ {indicadores.Devuelta.ToString("0.00", economia)}", "Importe simulado"),
+        new("Recaudación neta simulada", $"S/ {indicadores.Neta.ToString("0.00", economia)}")
+    ];
+    IndicadorPortal[] actual = [
+        new("Expedientes activos con cupo", indicadores.Activos.ToString()),
+        new("Activos con plazo vencido", indicadores.Vencidos.ToString())
+    ];
+}
+<h1 class="h2">Panel administrativo</h1>
+<form method="get" class="card card-body mb-4">
     <partial name="_Filtro" model="Model.Filtro" />
-    <button class="btn btn-primary mt-2">Filtrar</button>
+    <div><button class="btn btn-primary mt-3" type="submit">Aplicar filtros</button></div>
 </form>
-<h2>Movimientos del periodo</h2>
-<dl class="row">
-    <dt class="col-sm-5">Solicitudes registradas</dt><dd class="col-sm-7">@indicadores.Solicitudes</dd>
-    <dt class="col-sm-5">Entregas publicadas</dt><dd class="col-sm-7">@indicadores.Entregas</dd>
-    <dt class="col-sm-5">Entregas dentro del plazo</dt><dd class="col-sm-7">@indicadores.ATiempo (@(indicadores.Cumplimiento?.ToString("0.0") ?? "—") %)</dd>
-    <dt class="col-sm-5">Tiempo promedio desde el pago hasta la entrega</dt><dd class="col-sm-7">@(indicadores.HorasPromedio?.ToString("0.00") ?? "—") h</dd>
-    <dt class="col-sm-5">Recaudación bruta simulada</dt><dd class="col-sm-7">@indicadores.Bruta.ToString("0.00") PEN</dd>
-    <dt class="col-sm-5">Devoluciones completadas simuladas</dt><dd class="col-sm-7">@indicadores.Devuelta.ToString("0.00") PEN</dd>
-    <dt class="col-sm-5">Recaudación neta simulada</dt><dd class="col-sm-7">@indicadores.Neta.ToString("0.00") PEN</dd>
-</dl>
-<h2>Estado actual</h2>
-<dl class="row">
-    <dt class="col-sm-5">Expedientes activos con cupo</dt><dd class="col-sm-7">@indicadores.Activos</dd>
-    <dt class="col-sm-5">Activos con plazo vencido</dt><dd class="col-sm-7">@indicadores.Vencidos</dd>
-</dl>
-<p>El periodo se interpreta en horario peruano. El estado actual se filtra por tipo de partida.</p>
-<nav class="d-flex flex-wrap gap-3" aria-label="Consultas administrativas">
-    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.GestionarPersonal)).Succeeded) { <a asp-controller="Personal" asp-action="Index">Personal</a> }
-    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.SupervisarPlazos)).Succeeded) { <a asp-action="Supervision">Supervisión</a> }
-    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ConsultarFinanzas)).Succeeded)
-    { <a asp-action="Pagos">Pagos</a><a asp-action="Devoluciones">Devoluciones</a> }
-    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ConsultarIncidencias)).Succeeded) { <a asp-action="Incidencias">Incidencias</a> }
-    @if ((await Autorizacion.AuthorizeAsync(User, PortalPolicies.ConsultarAuditoria)).Succeeded) { <a asp-action="Auditoria">Bitácora</a> }
-</nav>
+<section class="mb-4 portal-panel-periodo" aria-labelledby="titulo-periodo">
+    <h2 class="h4" id="titulo-periodo">Movimientos del periodo</h2>
+    <p class="text-muted">Fechas del periodo en horario peruano.</p>
+    <partial name="_IndicadoresPortal" model="periodo" />
+</section>
+<section class="mb-4" aria-labelledby="titulo-actual">
+    <h2 class="h4" id="titulo-actual">Estado actual</h2>
+    <p class="text-muted">La carga actual se filtra por tipo de partida.</p>
+    <partial name="_IndicadoresPortal" model="actual" />
+</section>
+<section class="portal-metricas portal-panel-graficos" aria-label="Gráficos del panel">
+    <figure class="card card-body">
+        <figcaption class="fw-semibold">Distribución financiera simulada · Periodo</figcaption>
+        @if (indicadores.Bruta > 0 && indicadores.Devuelta >= 0 && indicadores.Devuelta <= indicadores.Bruta)
+        {
+            var porcentaje = (indicadores.Devuelta / indicadores.Bruta * 100).ToString("0.0", economia);
+            <div class="portal-anillo" style="--porcentaje-devuelto:@porcentaje%" aria-hidden="true"></div>
+            <p class="mb-0"><strong>Devuelto:</strong> S/ @indicadores.Devuelta.ToString("0.00", economia) (@porcentaje %).
+                <strong>Neto:</strong> S/ @indicadores.Neta.ToString("0.00", economia).</p>
+        }
+        else if (indicadores.Bruta == 0 && indicadores.Devuelta == 0)
+        {
+            <p class="mb-0 text-muted">No hay movimientos financieros en el periodo.</p>
+        }
+        else
+        {
+            <p class="mb-0 text-muted">Los importes del periodo se detallan en las tarjetas. La recaudación y las devoluciones no forman una distribución porcentual para este periodo.</p>
+        }
+    </figure>
+    <figure class="card card-body">
+        <figcaption class="fw-semibold">Cumplimiento del plazo · Periodo</figcaption>
+        @if (indicadores.Entregas > 0)
+        {
+            <meter class="portal-medidor" aria-hidden="true" min="0" max="@indicadores.Entregas" value="@indicadores.ATiempo"></meter>
+            <p class="mb-0">@indicadores.ATiempo de @indicadores.Entregas entregas dentro del plazo.</p>
+        }
+        else
+        {
+            <p class="mb-0 text-muted">No hay entregas en el periodo seleccionado.</p>
+        }
+    </figure>
+    <figure class="card card-body">
+        <figcaption class="fw-semibold">Vencimientos · Estado actual</figcaption>
+        @if (indicadores.Activos > 0)
+        {
+            <meter class="portal-medidor portal-medidor-vencidos" aria-hidden="true" min="0" max="@indicadores.Activos" value="@indicadores.Vencidos"></meter>
+            <p class="mb-0">@indicadores.Vencidos de @indicadores.Activos expedientes activos están vencidos.</p>
+        }
+        else
+        {
+            <p class="mb-0 text-muted">No hay expedientes activos.</p>
+        }
+    </figure>
+</section>
+@inject PortalNavigation Navigation
+@{
+    var nav = await Navigation.ForAsync(User);
+    var consultas = nav.Links.Where(link => (link.Controller == "Administracion" && link.Action != "Index") ||
+        link.Controller is "Personal" or "Devoluciones" && link.Action is "Index" or "Administracion" or "Imposibilidades").ToArray();
+}
+@if (consultas.Length > 0)
+{
+    <nav class="d-flex flex-wrap gap-2" aria-label="Consultas y gestión administrativa">
+        @foreach (var link in consultas)
+        {
+            <a class="btn btn-outline-primary btn-sm" asp-controller="@link.Controller" asp-action="@link.Action">@link.Label</a>
+        }
+    </nav>
+}

@@ -9,10 +9,10 @@
         _ => "Año del hecho"
     };
 }
-<h1>Búsqueda avanzada</h1>
-<p class="text-muted">Consulta una partida de nacimiento, matrimonio o defunción.</p>
-<form asp-action="Buscar" method="post" class="row g-3">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+<h1 class="h2">Búsqueda avanzada</h1>
+<p class="text-muted">Consulta la existencia de un acta por número y año.</p>
+<form asp-action="Buscar" method="post" class="row g-3 p-3 mx-0 card-body border rounded bg-body-tertiary mb-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="col-md-3">
         <label asp-for="TipoActa" class="form-label"></label>
         <select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select" data-tipo-partida
@@ -41,12 +41,13 @@
 </form>
 @if (Model.Resultado is { } resultado)
 {
-    <p class="mt-4" role="status">@(resultado switch
+    var mensaje = resultado switch
     {
         ResultadoConsultaPublica.Coincidencia => "Existe una coincidencia en el índice público.",
         ResultadoConsultaPublica.Ambigua => "No se puede identificar una sola acta con estos datos. Selecciona «Año de inscripción» para precisar la consulta.",
         _ => "No hay una coincidencia visible. Revisa los criterios o consulta a Registro Civil."
-    })</p>
+    };
+    <partial name="_Alert" model="mensaje" />
 }
 <a asp-action="Buscar">Volver a Consultar partida</a>
 @section Scripts {

@@ -2,21 +2,21 @@
 
 @if (Model.Items.Count == 0)
 {
-    <p role="status">No hay más actas que coincidan con los filtros.</p>
+    <div data-catalogo-vacio><partial name="_Alert" model="@("No hay más actas que coincidan con los filtros.")" /></div>
 }
 else
 {
-    <div class="table-responsive">
+    <div class="table-responsive portal-table" role="region" aria-label="Listado registral" tabindex="0">
         <table class="table table-hover align-middle">
             <caption class="visually-hidden">Actas registrales</caption>
             <thead><tr><th>Tipo</th><th>Número/año</th><th>Titular principal</th><th>Disponibilidad documental</th><th>Estado registral</th><th>Acciones</th></tr></thead>
             <tbody data-filas-catalogo>
                 @foreach (var item in Model.Items)
                 {
-                    <tr>
+                    <tr data-acta-id="@item.ActaRegistralId">
                         <td>@item.TipoActa</td><td>@item.NumeroActa / @item.Anio</td><td>@item.TitularPrincipal</td>
                         <td>@(item.OriginalVigente ? "Con original digital vigente" : "Sin original digital vigente")</td>
-                        <td>@(item.Suspendida ? "Suspendida" : "Habilitada")</td>
+                        <td><span class="badge rounded-pill @(item.Suspendida ? "text-bg-warning" : "text-bg-success")">@(item.Suspendida ? "Suspendida" : "Habilitada")</span></td>
                         <td class="text-nowrap">
                             <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.ActaRegistralId">Ver</a>
                             @if (Model.CanEdit)
@@ -32,7 +32,7 @@ else
 }
 @if (Model.Siguiente is { } siguiente)
 {
-    <a class="btn btn-outline-primary" data-siguiente-catalogo asp-action="Index" asp-route-cursor="@siguiente"
+    <a class="btn btn-outline-primary" data-siguiente-catalogo aria-controls="resultados-catalogo" asp-action="Index" asp-route-cursor="@siguiente"
        asp-route-tipoActa="@Model.TipoActa" asp-route-originalVigente="@Model.OriginalVigente"
        asp-route-suspendida="@Model.Suspendida">Cargar más</a>
 }

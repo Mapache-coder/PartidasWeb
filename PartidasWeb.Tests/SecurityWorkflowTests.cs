@@ -382,7 +382,24 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Contains("Historial", status);
         Assert.DoesNotContain("80000100", status);
         var request = status.Substring(status.IndexOf("V2-", StringComparison.Ordinal), 35);
-        Assert.Contains(request, await owner.GetStringAsync("/RegistroCivil/Seguimiento"));
+        Assert.Contains("Solicitud registrada", status);
+        Assert.Contains("portal-timeline", status);
+        Assert.Contains("data-copy-reference", status);
+        var ownerHome = await owner.GetStringAsync("/");
+        Assert.Contains("data-cupos-disponibles>2</span>", ownerHome);
+        Assert.Contains(request, ownerHome);
+        var otherHome = await other.GetStringAsync("/");
+        Assert.Contains("data-cupos-disponibles>3</span>", otherHome);
+        Assert.DoesNotContain(request, otherHome);
+        var links = Regex.Matches(status, """<a\b[^>]*\bhref="(?<url>[^"]+)"[^>]*>(?<body>.*?)</a>""", RegexOptions.Singleline);
+        var backLink = Assert.Single(links.Cast<Match>(), link => link.Groups["body"].Value.Trim() == "Volver a Mis trámites");
+        var headerLink = Assert.Single(links.Cast<Match>(), link =>
+            WebUtility.HtmlDecode(link.Groups["body"].Value).Contains(">Mis trámites</span>", StringComparison.Ordinal));
+        Assert.Equal(new[] { "/RegistroCivil/Seguimiento", "/RegistroCivil/Seguimiento" },
+            new[] { backLink.Groups["url"].Value, headerLink.Groups["url"].Value });
+        var list = await owner.GetStringAsync(backLink.Groups["url"].Value);
+        Assert.Contains(request, list);
+        Assert.Contains("Filtrar trámites", list);
         Assert.DoesNotContain(request, await other.GetStringAsync("/RegistroCivil/Seguimiento"));
         using var notOwned = await other.GetAsync(detail);
         Assert.Equal(HttpStatusCode.NotFound, notOwned.StatusCode);
@@ -582,10 +599,15 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Contains("Consultar partida", initial);
         Assert.Contains("Búsqueda avanzada", initial);
         Assert.DoesNotContain("ingresa un DNI de ocho dígitos", initial);
+        var home = await browser.GetStringAsync("/");
+        Assert.Contains("action=\"/RegistroCivil/ConsultarPartida\"", home);
+        Assert.Contains("S/ 13.40", home);
+        Assert.Contains("48 horas", home);
+        Assert.DoesNotContain("data-cupos-disponibles", home);
         var fields = new Dictionary<string, string> { ["Tipo"] = "0", ["Dni"] = targetDni };
         using var unprotected = await Portal.PostAsync(browser, post, fields);
         Assert.Equal(HttpStatusCode.BadRequest, unprotected.StatusCode);
-        fields["__RequestVerificationToken"] = Portal.Token(initial);
+        fields["__RequestVerificationToken"] = Portal.Token(home);
         using var unseen = await Portal.PostAsync(browser, post, new(fields) { ["Dni"] = "87774444" });
         using var submitted = await Portal.PostAsync(browser, post, fields);
         Assert.Equal(HttpStatusCode.Redirect, submitted.StatusCode);
@@ -633,7 +655,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         const string publicSearch = "/RegistroCivil/Buscar";
 
         var home = await citizen.GetStringAsync("/RegistroCivil/BusquedaAvanzada");
-        Assert.Matches("<a[^>]*href=\"/RegistroCivil/BuscarAutenticada\"[^>]*>Solicitar partida</a>", home);
+        Assert.Matches("<a[^>]*href=\"/RegistroCivil/BuscarAutenticada\"[^>]*>(?:(?!</a>)[\\s\\S])*Solicitar partida[\\s\\S]*?</a>", home);
         Assert.Contains("name=\"NumeroActa\"", home);
         Assert.DoesNotContain("name=\"Dni\"", home);
         foreach (var path in new[] { search, legacy })
@@ -656,6 +678,66 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
     }
 
     [Fact]
+    public async Task PortalNavigationUsesEffectiveCapabilitiesAcrossProfiles()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        await isolated.UpdateAdministratorAsync(async (users, user) =>
+        {
+            Assert.True((await users.AddToRoleAsync(user, PortalPolicies.Trabajador)).Succeeded);
+            foreach (var capability in new[] { PortalPolicies.GestionarPersonal, PortalPolicies.SupervisarPlazos,
+                PortalPolicies.ConsultarFinanzas, PortalPolicies.ConsultarIncidencias, PortalPolicies.ConsultarAuditoria,
+                PortalPolicies.AutorizarDevolucionSat, PortalPolicies.ResolverImposibilidadEmision })
+                Assert.True((await users.AddClaimAsync(user, new Claim(PortalPolicies.TipoPermiso, capability))).Succeeded);
+        });
+
+        using var visitor = isolated.Client();
+        var publicPage = WebUtility.HtmlDecode(await visitor.GetStringAsync("/"));
+        Assert.Contains("Consultar partida", publicPage);
+        Assert.Contains("Verificar documento", publicPage);
+        Assert.Contains("Acceso institucional", publicPage);
+        Assert.DoesNotContain("id=\"menu-municipal\"", publicPage);
+        Assert.DoesNotContain("data-unread-count", publicPage);
+
+        using var worker = await isolated.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+        using var signer = await isolated.SignInAsync("firmante-autorizado", LoginProfile.PersonalMunicipal);
+        using var withoutGrant = await isolated.SignInAsync("firmante", LoginProfile.PersonalMunicipal);
+        using var cashier = await isolated.SignInAsync("caja-sat", LoginProfile.PersonalMunicipal);
+        using var admin = await isolated.SignInAsync("administrador", LoginProfile.PersonalMunicipal);
+        var workerMenu = Menu(await worker.GetStringAsync("/RegistroCivil/Index"));
+        Assert.Contains("Catálogo registral", workerMenu);
+        Assert.Contains("aria-current=\"page\"", workerMenu);
+        Assert.Contains("Reportes asignados", workerMenu);
+        Assert.DoesNotContain("Atención pagada", workerMenu);
+        Assert.Contains("Pendientes de firma", Menu(await signer.GetStringAsync("/")));
+        Assert.DoesNotContain("Pendientes de firma", Menu(await withoutGrant.GetStringAsync("/")));
+        Assert.Contains("Caja SAT simulada", Menu(await cashier.GetStringAsync("/")));
+        Assert.DoesNotContain("Devoluciones SAT", Menu(await cashier.GetStringAsync("/")));
+        var adminMenu = Menu(await admin.GetStringAsync("/"));
+        foreach (var link in new[] { "Mesa de partes", "Personal y permisos", "Supervisión de plazos", "Evaluar devoluciones",
+            "Evaluar imposibilidades", "Consulta de pagos", "Consulta de devoluciones", "Incidencias", "Bitácora" })
+            Assert.Contains(link, adminMenu);
+        Assert.DoesNotContain("Panel administrativo", adminMenu);
+        Assert.DoesNotContain("Verificar documento", adminMenu);
+
+        await isolated.RevokeMaintenanceAsync();
+        Assert.DoesNotContain("Catálogo registral", Menu(await worker.GetStringAsync("/")));
+        using var denied = await worker.GetAsync("/RegistroCivil/Index");
+        Assert.Equal("/Cuenta/AccesoDenegado", denied.Headers.Location?.AbsolutePath);
+
+        using var invalidLogout = await worker.PostAsync("/Cuenta/Logout", null);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidLogout.StatusCode);
+        var page = await worker.GetStringAsync("/");
+        using var logout = await Portal.PostAsync(worker, "/Cuenta/Logout", new() { ["__RequestVerificationToken"] = Portal.Token(page) });
+        Assert.Equal(HttpStatusCode.Redirect, logout.StatusCode);
+        using var protectedAfterLogout = await worker.GetAsync("/MesaPartes/Bandeja");
+        Assert.Equal("/Cuenta/Login", protectedAfterLogout.Headers.Location?.AbsolutePath);
+
+        static string Menu(string page) => WebUtility.HtmlDecode(
+            Regex.Match(page, "<nav aria-label=\"Navegación municipal\">([\\s\\S]*?)</nav>").Groups[1].Value);
+    }
+
+    [Fact]
     public async Task PublicRegistrySearchKeepsMenusAndSessionsWithoutRenewingActivity()
     {
         await using var isolated = new Portal();
@@ -669,7 +751,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         for (var ronda = 0; ronda < 2; ronda++)
         {
             foreach (var (client, menu) in new[]
-                { (citizen, "Mis trámites"), (municipal, "Catálogo registral"), (visitor, "Acceso Ciudadano") })
+                { (citizen, "Mis trámites"), (municipal, "Catálogo registral"), (visitor, "Acceso ciudadano") })
             {
                 using var get = await NavigateAsync(client, "/RegistroCivil/BusquedaAvanzada");
                 Assert.Equal(HttpStatusCode.OK, get.StatusCode);
@@ -714,7 +796,10 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.DoesNotContain("900 / 2026", pagina);
         Assert.DoesNotContain("903 / 2026", pagina);
         Assert.Matches("<option[^>]*selected=\"selected\"[^>]*value=\"2\"|<option[^>]*value=\"2\"[^>]*selected=\"selected\"", pagina);
-        Assert.Contains("904 / 2026", await maintainer.GetStringAsync(ruta + "&fragmento=true"));
+        isolated.Clock.Advance(TimeSpan.FromMinutes(29));
+        using var fragmento = await NavigateAsync(maintainer, ruta + "&fragmento=true");
+        Assert.Contains("904 / 2026", await fragmento.Content.ReadAsStringAsync());
+        Assert.Contains("\"restante\":60", await maintainer.GetStringAsync("/Cuenta/EstadoSesion"));
         Assert.Equal(HttpStatusCode.BadRequest, (await maintainer.GetAsync(ruta + "&cursor=incorrecto")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await maintainer.GetAsync("/RegistroCivil/Index?TipoActa=500")).StatusCode);
         await isolated.RevokeMaintenanceAsync();
@@ -758,6 +843,12 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(requested.Headers.Location, repeat.Headers.Location);
         var bandeja = WebUtility.HtmlDecode(await owner.GetStringAsync("/Notificaciones?leidos=false"));
         Assert.Contains("1 sin leer", bandeja);
+        Assert.Contains("aria-label=\"Notificaciones, 1 sin leer\"", await owner.GetStringAsync("/"));
+        Assert.Contains("aria-label=\"Notificaciones, 0 sin leer\"", await other.GetStringAsync("/"));
+        isolated.Clock.Advance(TimeSpan.FromMinutes(10));
+        using var opened = await NavigateAsync(owner, "/Notificaciones");
+        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+        Assert.Contains("\"restante\":3000", await owner.GetStringAsync("/Cuenta/EstadoSesion"));
         var notice = Assert.Single(Regex.Matches(bandeja, "/Notificaciones/Detalle/([a-f0-9-]+)"));
         Assert.Contains("Tu solicitud se registró.", bandeja);
         Assert.DoesNotContain("Tu solicitud se registró.", await other.GetStringAsync("/Notificaciones"));
@@ -1522,7 +1613,24 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
                     message.GetProperty("To").EnumerateArray().Any(recipient => recipient.GetProperty("Address").GetString() == email));
                 var id = match.GetProperty("ID").GetString();
                 using var capture = await inbox.GetFromJsonAsync<JsonDocument>($"/api/v1/message/{Uri.EscapeDataString(id!)}");
-                return capture!.RootElement.GetProperty("Text").GetString()!.Trim();
+                var message = capture!.RootElement;
+                var plain = message.GetProperty("Text").GetString()!.Trim();
+                var html = message.GetProperty("HTML").GetString()!;
+                Assert.Equal(0, match.GetProperty("Attachments").GetInt32());
+                Assert.Contains("#115e59", html);
+                Assert.DoesNotContain("<img", html, StringComparison.OrdinalIgnoreCase);
+                if (subject == "Código de acceso")
+                {
+                    var otp = plain.Split('\n')[0].Trim();
+                    Assert.Contains($">{otp}<", html);
+                    Assert.Contains("32px", html);
+                    Assert.Contains("No compartas", plain);
+                    Assert.Contains("No compartas", html);
+                    return otp;
+                }
+                else
+                    Assert.Contains($"href=\"{WebUtility.HtmlEncode(plain)}\"", html);
+                return plain;
             }
         }
         finally
@@ -1650,6 +1758,11 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddSingleton<PdfEmisionSimulada>();
             builder.Services.AddSingleton(new CertificacionOptions());
             builder.Services.AddScoped<PagosSatV2>();
+            builder.Services.AddScoped<DevolucionesSat>();
+            builder.Services.AddScoped<ImposibilidadEmision>();
+            builder.Services.AddScoped<ConsultasAdministrativas>();
+            builder.Services.AddScoped<PersonalMunicipal>();
+            builder.Services.AddScoped<SmtpIdentityMail>();
             builder.Services.AddScoped<ConstanciasFinancieras>();
             builder.Services.AddSingleton<RecibosSatSimulados>();
             builder.Configuration["RegistryCatalog:PrivateRoot"] = RegistryFolder;
@@ -1681,7 +1794,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             await using var scope = app.Services.CreateAsyncScope();
             var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             foreach (var role in new[] { ApplicationRoles.Ciudadano, ApplicationRoles.OperadorMesaPartes, ApplicationRoles.Registrador, ApplicationRoles.Administrador, ApplicationRoles.CajeroSat })
-                Assert.True((await roles.CreateAsync(new IdentityRole(role))).Succeeded);
+                if (!await roles.RoleExistsAsync(role))
+                    Assert.True((await roles.CreateAsync(new IdentityRole(role))).Succeeded);
 
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             await CreateUserAsync(users, "80000001", ApplicationRoles.Ciudadano, "80000001", new Claim("Dni", "80000001"));

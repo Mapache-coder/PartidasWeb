@@ -36,6 +36,7 @@ public static class PortalPolicies
     {
         services.AddHttpContextAccessor();
         services.AddScoped<PortalAccount>();
+        services.AddScoped<PortalNavigation>();
         services.AddScoped<IAuthorizationHandler>(provider => new PortalPolicyHandler(provider.GetRequiredService<PortalAccount>()));
         services.AddScoped<IAssignedExpedientes, UnavailableAssignments>();
         return services.AddAuthorization(options =>

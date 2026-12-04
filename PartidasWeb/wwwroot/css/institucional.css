@@ -1,0 +1,82 @@
+.portal-municipal .portal-workspace > main {
+  max-inline-size: 96rem;
+  padding-inline: clamp(.75rem, 2.5vw, 2rem);
+}
+
+.portal-screen-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--mp-space-3);
+  margin-block-end: var(--mp-space-4);
+}
+
+.portal-metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--mp-space-3);
+}
+
+.portal-medidor {
+  inline-size: 100%;
+  block-size: 1.25rem;
+  margin-block: var(--mp-space-2);
+  --mp-medidor: var(--mp-link);
+}
+
+.portal-medidor-vencidos {
+  --mp-medidor: var(--mp-warning);
+}
+
+.portal-medidor::-webkit-meter-bar {
+  background: var(--mp-canvas);
+  border: 1px solid var(--mp-control-border);
+}
+
+.portal-medidor::-webkit-meter-optimum-value {
+  background: var(--mp-medidor);
+}
+
+.portal-table {
+  padding-inline: .25rem;
+}
+
+.portal-table th {
+  vertical-align: bottom;
+  font-size: .875rem;
+}
+
+.portal-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.portal-admin-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--mp-space-3);
+}
+
+.portal-panel-periodo .portal-metricas {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+@media (min-width: 1200px) {
+  .portal-panel-periodo .portal-metricas {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.portal-panel-graficos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.portal-anillo {
+  inline-size: 7rem;
+  aspect-ratio: 1;
+  margin: 1rem auto;
+  border: 1px solid var(--mp-control-border);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--mp-surface) 47%, transparent 48%),
+    conic-gradient(var(--mp-control-border) var(--porcentaje-devuelto), var(--mp-link) 0);
+}

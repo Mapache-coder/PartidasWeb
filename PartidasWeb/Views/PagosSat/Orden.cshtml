@@ -3,11 +3,12 @@
 @{
     ViewData["Title"] = "Orden SAT simulada";
 }
-<h1>Orden SAT simulada</h1>
+<section class="portal-narrow card card-body p-4">
+<h1 class="h2">Orden SAT simulada</h1>
 @if (Model.Orden is { } orden)
 {
     <p>Simulación sin valor monetario.</p>
-    <dl>
+    <dl class="portal-reference">
         <dt>Referencia</dt><dd>@orden.Referencia</dd>
         <dt>Importe</dt><dd>S/ @orden.Importe.ToString("0.00", CultureInfo.InvariantCulture) @orden.Moneda · una copia</dd>
         <dt>Vence (Perú)</dt><dd>@HorarioPeruano.Mostrar(orden.VenceUtc)</dd>
@@ -33,3 +34,4 @@
         <button type="submit" class="btn btn-primary">@(Model.Orden is null ? "Generar orden" : "Emitir nueva orden")</button>
     </form>
 }
+</section>

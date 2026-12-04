@@ -1,0 +1,24 @@
+@model PortalNavigationModel
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    var module = Model.Links.FirstOrDefault(link => link.Current(controller, action) is not null)?.Label
+        ?? (ViewData["Title"] as string ?? "MiPartida Digital");
+}
+<header class="portal-header portal-municipal-bar">
+    <div class="portal-municipal-context">
+        <button class="btn btn-outline-primary portal-sidebar-mobile" type="button" id="control-menu-movil"
+                data-bs-toggle="offcanvas" data-bs-target="#menu-municipal" aria-controls="menu-municipal"
+                aria-expanded="false" aria-label="Abrir menú municipal">
+            <partial name="_IconoNavegacion" model="@("menu")" />
+        </button>
+        <button class="btn btn-outline-primary portal-sidebar-desktop" type="button" id="control-menu-municipal"
+                aria-controls="menu-municipal" aria-expanded="true" aria-label="Plegar menú municipal"
+                title="Plegar menú municipal">
+            <partial name="_IconoNavegacion" model="@("menu")" />
+        </button>
+        <a class="portal-brand" asp-controller="Home" asp-action="Index">MiPartida Digital</a>
+        <span class="portal-section" title="@module">@module</span>
+    </div>
+    <partial name="_AccionesPortal" model="Model" />
+</header>

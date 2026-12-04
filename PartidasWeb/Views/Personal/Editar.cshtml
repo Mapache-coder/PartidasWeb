@@ -1,35 +1,96 @@
 @model CambioPersonal
-@{ ViewData["Title"] = "Cuenta municipal"; }
-<h1>Cuenta municipal</h1>
+@{
+    var alta = Model.Id is null;
+    ViewData["Title"] = alta ? "Nueva cuenta municipal" : "Editar cuenta municipal";
+}
+<h1 class="h2">@ViewData["Title"]</h1>
 @if (TempData["AccesoEnviado"] is string estado) { <p role="status">@estado</p> }
-<form asp-action="Guardar" method="post">
+<form asp-action="Guardar" method="post" class="card card-body mb-3">
     <input asp-for="Id" type="hidden" /><input asp-for="Revision" type="hidden" />
-    <div asp-validation-summary="All"></div>
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <label asp-for="Usuario" class="form-label"></label><input asp-for="Usuario" class="form-control" />
     <label asp-for="Nombre" class="form-label"></label><input asp-for="Nombre" class="form-control" />
     <label asp-for="Correo" class="form-label">Correo municipal</label><input asp-for="Correo" class="form-control" />
     <label class="form-check mt-2"><input asp-for="Habilitado" /> Habilitada</label>
-    <fieldset class="mt-3"><legend>Roles</legend>
+    @if (alta)
+    {
+        <div id="perfil-predefinido" class="mt-3" hidden>
+            <label class="form-label" for="selector-perfil">Perfil predefinido</label>
+            <select id="selector-perfil" class="form-select">
+                <option value="">Selección manual</option>
+                @foreach (var rol in PersonalMunicipal.RolesMunicipales)
+                {
+                    <option value="@rol" data-capacidades="@PersonalMunicipal.CapacidadesPredefinidas(rol)">@NombreRol(rol)</option>
+                }
+            </select>
+            <p class="form-text">La plantilla preselecciona permisos. El servidor valida tu alcance al guardar.</p>
+        </div>
+    }
+    <section class="mt-3" aria-labelledby="permisos-seleccionados">
+        <h2 class="h5" id="permisos-seleccionados">Permisos seleccionados</h2>
+        <ul id="resumen-permisos" aria-live="polite">
+            @foreach (var permiso in Model.Permisos) { <li>@NombrePermiso(permiso)</li> }
+            @if (Model.Permisos.Length == 0) { <li>Sin permisos seleccionados.</li> }
+        </ul>
+    </section>
+    <details class="mb-3" open="@(!ViewData.ModelState.IsValid)">
+    <summary class="fw-semibold">Configuración avanzada</summary>
+    <div class="portal-admin-columns">
+    <fieldset class="mt-3"><legend class="h5">Roles</legend>
         @foreach (var rol in PersonalMunicipal.RolesMunicipales)
-        { <label class="form-check"><input type="checkbox" name="Roles" value="@rol" checked="@Model.Roles.Contains(rol)" /> @rol</label> }
+        { <label class="form-check"><input class="form-check-input" type="checkbox" name="Roles" value="@rol" checked="@Model.Roles.Contains(rol)" /> @NombreRol(rol)</label> }
     </fieldset>
-    <fieldset class="mt-3"><legend>Capacidades de operación</legend>
+    <fieldset class="mt-3"><legend class="h5">Capacidades de operación</legend>
         @foreach (var permiso in PersonalMunicipal.PermisosMunicipales)
-        { <label class="form-check"><input type="checkbox" name="Permisos" value="@permiso" checked="@Model.Permisos.Contains(permiso)" /> @permiso</label> }
+        { <label class="form-check"><input class="form-check-input" type="checkbox" name="Permisos" value="@permiso" checked="@Model.Permisos.Contains(permiso)" /> @NombrePermiso(permiso)</label> }
     </fieldset>
-    <fieldset class="mt-3"><legend>Alcance de delegación</legend>
+    <fieldset class="mt-3"><legend class="h5">Alcance de delegación</legend>
         @foreach (var permiso in PersonalMunicipal.PermisosMunicipales)
-        { <label class="form-check"><input type="checkbox" name="Delegables" value="@permiso" checked="@Model.Delegables.Contains(permiso)" /> @permiso</label> }
+        { <label class="form-check"><input class="form-check-input" type="checkbox" name="Delegables" value="@permiso" checked="@Model.Delegables.Contains(permiso)" /> @NombrePermiso(permiso)</label> }
     </fieldset>
+    </div>
+    </details>
     <label asp-for="Motivo" class="form-label mt-2"></label><input asp-for="Motivo" class="form-control" required />
-    <button class="btn btn-primary mt-2" type="submit">Guardar</button>
+    <button class="btn btn-primary align-self-start mt-2" type="submit">Guardar</button>
 </form>
 @if (Model.Id is not null && Model.Habilitado)
 {
-    <form asp-action="EnviarAcceso" method="post" class="mt-4">
+    <form asp-action="EnviarAcceso" method="post" class="card card-body mt-4">
         <input asp-for="Id" type="hidden" />
         <label class="form-label" for="motivo-acceso">Motivo de activación o recuperación</label>
         <input id="motivo-acceso" name="motivo" maxlength="500" required class="form-control" />
-        <button class="btn btn-outline-primary mt-2" type="submit">Enviar enlace de acceso</button>
+        <button class="btn btn-outline-primary align-self-start mt-2" type="submit">Enviar enlace de acceso</button>
     </form>
+}
+<script src="~/js/personal-municipal.js" asp-append-version="true" defer></script>
+@functions {
+    private static string NombreRol(string rol) => rol switch
+    {
+        PortalPolicies.Trabajador => "Trabajador de Mesa de Partes",
+        PortalPolicies.Firmante => "Firmante",
+        PortalPolicies.CajeroSat => "Cajero SAT",
+        PortalPolicies.Administrador => "Administrador",
+        _ => rol
+    };
+    private static string NombrePermiso(string permiso) => permiso switch
+    {
+        PortalPolicies.AtenderExpediente => "Atender expedientes",
+        PortalPolicies.CatalogoLectura => "Consultar el catálogo",
+        PortalPolicies.CatalogoEscritura => "Editar el catálogo",
+        PortalPolicies.CatalogoAptitud => "Evaluar originales registrales",
+        PortalPolicies.FirmarEmisionSimulada => "Aprobar firma simulada",
+        PortalPolicies.CajaSatPago => "Operar la caja SAT",
+        PortalPolicies.EjecutarDevolucionSat => "Ejecutar devoluciones SAT",
+        PortalPolicies.GestionarPersonal => "Gestionar al personal",
+        PortalPolicies.DelegarPermisos => "Delegar permisos",
+        PortalPolicies.ConsultarPanelAdministrativo => "Consultar el panel administrativo",
+        PortalPolicies.ConsultarFinanzas => "Consultar pagos y devoluciones",
+        PortalPolicies.ConsultarIncidencias => "Consultar incidencias",
+        PortalPolicies.ConsultarAuditoria => "Consultar la bitácora",
+        PortalPolicies.ReasignarExpediente => "Reasignar expedientes",
+        PortalPolicies.SupervisarPlazos => "Supervisar plazos",
+        PortalPolicies.AutorizarDevolucionSat => "Evaluar y autorizar devoluciones",
+        PortalPolicies.ResolverImposibilidadEmision => "Resolver imposibilidades de emisión",
+        _ => permiso
+    };
 }

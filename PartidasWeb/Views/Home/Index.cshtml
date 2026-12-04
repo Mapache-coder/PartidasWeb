@@ -1,49 +1,104 @@
 @model HomeDashboardViewModel
+@inject PortalNavigation Navigation
+@inject RegistryCatalogOptions Catalogo
 @{
     ViewData["Title"] = "Portal de Registro Civil";
+    var navigation = await Navigation.ForAsync(User);
 }
-<section class="p-5 mb-4 bg-primary text-white rounded-3 shadow-sm">
-    <div class="container-fluid py-3">
-        <p class="text-uppercase fw-semibold mb-2">Municipalidad Provincial de Huamanga</p>
-        <h1 class="display-5 fw-bold">Sistema de Registro Civil y Mesa de Partes</h1>
-        <p class="lead mb-0">Gestiona solicitudes, actas registrales y expedientes con trazabilidad y atención segura.</p>
-    </div>
-</section>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h2 class="h3">Accesos rápidos</h2>
-        <p class="text-muted">Selecciona un servicio para continuar.</p>
-    </div>
-</div>
-<div class="row g-3 mb-4">
-    <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="RegistroCivil" asp-action="Buscar"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">⌕</div><h3 class="h5">Buscar acta</h3><p class="text-muted mb-0">Consulta partidas de nacimiento, matrimonio y defunción.</p></div></a></div>
-    <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.Ciudadano"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">＋</div><h3 class="h5">Acceso Ciudadano</h3><p class="text-muted mb-0">Solicita actas y revisa tus trámites.</p></div></a></div>
-    @if (Model.IsOperator)
+@if (navigation.Municipal)
+{
+    <h1 class="h2 mb-3">Inicio institucional</h1>
+    <partial name="_AccesosRapidos" model="navigation.Links" />
+    @if (Model.IndicadoresMunicipales.Count > 0)
     {
-        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Bandeja"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">☷</div><h3 class="h5">Bandeja de expedientes</h3><p class="text-muted mb-0">Revisa y atiende solicitudes pendientes.</p></div></a></div>
-    }
-    @if (Model.IsOperator)
-    {
-        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="ReportesAsignados"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▥</div><h3 class="h5">Reportes asignados</h3><p class="text-muted mb-0">Consulta los indicadores de tus expedientes asignados.</p></div></a></div>
+        <section aria-labelledby="indicadores-asignados">
+            <h2 class="h4" id="indicadores-asignados">Trabajo operativo</h2>
+            <partial name="_IndicadoresPortal" model="Model.IndicadoresMunicipales" />
+        </section>
     }
     @if (Model.CanReadReports)
     {
-        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="MesaPartes" asp-action="Reportes"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▥</div><h3 class="h5">Reportes</h3><p class="text-muted mb-0">Consulta indicadores operativos autorizados.</p></div></a></div>
+        IndicadorPortal[] resumen = [
+            new("En revisión", Model.ExpedientesEnRevision.ToString()),
+            new("Actas registradas", Model.ActasRegistradas.ToString()),
+            new("Solicitudes atendidas", Model.SolicitudesAtendidas.ToString()),
+            new("En subsanación", Model.AlertasPendientes.ToString())
+        ];
+        <section aria-labelledby="resumen-institucional">
+            <h2 class="h4" id="resumen-institucional">Resumen del sistema</h2>
+            <partial name="_IndicadoresPortal" model="resumen" />
+            <a asp-controller="Administracion" asp-action="Index">Ver panel administrativo</a>
+        </section>
     }
-    @if (User.Identity?.IsAuthenticated != true)
-    {
-        <div class="col-md-6 col-xl-3"><a class="card h-100 text-decoration-none border-primary" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.PersonalMunicipal"><div class="card-body"><div class="fs-2 text-primary" aria-hidden="true">▣</div><h3 class="h5">Acceso Institucional</h3><p class="text-muted mb-0">Ingresa a la intranet como personal autorizado.</p></div></a></div>
-    }
-</div>
-
-@if (Model.CanReadReports)
+}
+else if (navigation.Citizen)
 {
-<h2 class="h3 mb-3">Resumen del sistema</h2>
-<div class="row g-3">
-    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">En revisión</p><p class="display-6 mb-0">@Model.ExpedientesEnRevision</p></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">Actas registradas</p><p class="display-6 mb-0">@Model.ActasRegistradas</p></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">Solicitudes atendidas</p><p class="display-6 mb-0">@Model.SolicitudesAtendidas</p></div></div></div>
-    <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><p class="text-muted mb-1">Alertas pendientes</p><p class="display-6 mb-0">@Model.AlertasPendientes</p></div></div></div>
-</div>
+    <h1 class="h2 mb-3">Inicio ciudadano</h1>
+    <section class="card card-body portal-highlight mb-4" aria-labelledby="titulo-cupos">
+        <h2 class="h5" id="titulo-cupos">Cupos disponibles</h2>
+        <p class="display-6 mb-0"><span data-cupos-disponibles>@Model.CuposDisponibles</span> <small class="fs-5">de @SolicitudesCiudadanas.MaxCupos</small></p>
+    </section>
+    <partial name="_AccesosRapidos" model="navigation.Links" />
+    <section aria-labelledby="titulo-recientes">
+        <h2 class="h3" id="titulo-recientes">Últimas solicitudes en línea</h2>
+        @if (Model.SolicitudesRecientes.Count == 0)
+        {
+            <p class="text-muted">Aún no tienes solicitudes registradas en línea.</p>
+        }
+        else
+        {
+            <ul class="list-group mb-3">
+                @foreach (var item in Model.SolicitudesRecientes)
+                {
+                    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <a class="portal-reference" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">
+                            @item.TipoActa · @item.NumeroExpediente
+                        </a>
+                        <partial name="_EstadoExpediente" model="item.Estado" />
+                    </li>
+                }
+            </ul>
+        }
+        <a asp-controller="RegistroCivil" asp-action="Seguimiento">Ver todos mis trámites</a>
+    </section>
+}
+else
+{
+    <div class="row g-4 align-items-center mb-4">
+        <section class="col-lg-5">
+            <p class="text-muted mb-2">Municipalidad Provincial de Huamanga</p>
+            <h1 class="display-5 fw-semibold">MiPartida Digital</h1>
+            <p class="lead">Consulta y solicita partidas de nacimiento, matrimonio y defunción.</p>
+            <p>Una copia cuesta <strong>S/ @SolicitudesCiudadanas.Tarifa.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</strong>.
+                El plazo de atención es de <strong>@SolicitudesCiudadanas.PlazoAtencion.TotalHours horas</strong> desde el pago confirmado.</p>
+            <p class="text-muted mb-0">Demostración académica con pagos y emisiones simulados, sin valor oficial.</p>
+        </section>
+        <section class="col-lg-7" aria-labelledby="titulo-consulta">
+            <div class="card card-body portal-highlight p-4">
+                <h2 class="h3" id="titulo-consulta">Consultar partida</h2>
+                @if (Catalogo.FictionalCitizenSearch)
+                {
+                    <partial name="~/Views/RegistroCivil/_ConsultaPorDni.cshtml" model="@(new InicioConsultaPartidaViewModel())" />
+                    <hr />
+                }
+                <a asp-controller="RegistroCivil" asp-action="BusquedaAvanzada">Búsqueda avanzada por número de acta y año</a>
+            </div>
+        </section>
+    </div>
+    <section class="row g-3" aria-label="Servicios de Registro Civil">
+        <div class="col-md-6">
+            <div class="card card-body h-100">
+                <h2 class="h5"><partial name="_IconoNavegacion" model="@("expedientes")" /> Seguimiento de solicitudes</h2>
+                <p>Consulta el estado, los documentos disponibles y las devoluciones de tus trámites.</p>
+                <a asp-controller="RegistroCivil" asp-action="Seguimiento">Ir a Mis trámites</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card card-body h-100">
+                <h2 class="h5"><partial name="_IconoNavegacion" model="@("verificar")" /> Verificación pública</h2>
+                <p>Consulta el registro de una emisión simulada con su código de verificación.</p>
+                <a asp-controller="MesaPartes" asp-action="Validar">Verificar documento</a>
+            </div>
+        </div>
+    </section>
 }

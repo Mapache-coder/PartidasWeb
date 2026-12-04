@@ -1,22 +1,29 @@
 @model PartidasWeb.Controllers.EstadoDevolucionesViewModel
 @{ ViewData["Title"] = "Estado de devolución"; }
-<h1>Estado de devolución</h1>
+<h1 class="h2">Estado de devolución</h1>
 @if (Model.Casos.Count == 0)
 {
-    <p>Este trámite aún no tiene una devolución registrada.</p>
+    <partial name="_Alert" model="@("Este trámite aún no tiene una devolución registrada.")" />
 }
 @foreach (var caso in Model.Casos)
 {
-    <article class="border rounded p-3 mb-2">
-        <p>@caso.Estado · @caso.Importe.ToString("0.00") @caso.Moneda · Simulada</p>
+    var estado = caso.Estado switch
+    {
+        EstadoDevolucionSat.Evaluacion => "En evaluación",
+        EstadoDevolucionSat.EnEjecucion => "En verificación",
+        _ => caso.Estado.ToString()
+    };
+    <article class="card card-body mb-3">
+        <h2 class="h5">@estado</h2>
+        <p>Importe simulado: @SolicitudesCiudadanas.MostrarImporte(caso.Importe, caso.Moneda)</p>
         @if (caso.Estado == EstadoDevolucionSat.Autorizada && caso.MotivoControlado is null)
         {
-            <a asp-action="Orden" asp-route-id="@caso.Id">Ver e imprimir orden de devolución</a>
+            <a class="align-self-start" asp-action="Orden" asp-route-id="@caso.Id">Ver e imprimir orden de devolución</a>
         }
         @if (Model.Constancias.Contains(caso.Id) && caso.CompletadaUtc is { } completada)
         {
-            <p>Comprobante @caso.Id · @HorarioPeruano.Mostrar(completada) (Perú)</p>
-            <a asp-action="Constancia" asp-route-id="@caso.Id">Descargar constancia de devolución</a>
+            <p class="portal-reference">Comprobante @caso.Id · @HorarioPeruano.Mostrar(completada) (Perú)</p>
+            <a class="btn btn-outline-primary align-self-start" asp-action="Constancia" asp-route-id="@caso.Id">Descargar constancia de devolución</a>
         }
     </article>
 }

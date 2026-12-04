@@ -1,23 +1,12 @@
 @model InicioConsultaPartidaViewModel
 @inject RegistryCatalogOptions Catalogo
 @{ ViewData["Title"] = "Consultar partida"; }
-<h1>Consultar partida</h1>
-@if (Catalogo.FictionalCitizenSearch)
-{
-    <p>Inicia sesión como ciudadano y completa el año del hecho para realizar la consulta por DNI.</p>
-    <form asp-action="ConsultarPartida" method="post" class="row g-3 mb-3">
-        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-        <div class="col-md-4">
-            <label asp-for="Tipo" class="form-label"></label>
-            <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select" required>
-                <option value="">Seleccione</option>
-            </select>
-        </div>
-        <div class="col-md-4">
-            <label asp-for="Dni" class="form-label"></label>
-            <input asp-for="Dni" class="form-control" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" required />
-        </div>
-        <div class="col-12"><button type="submit" class="btn btn-primary">Consultar partida</button></div>
-    </form>
-}
-<a asp-action="BusquedaAvanzada">Búsqueda avanzada</a>
+<section class="portal-narrow card card-body p-4">
+    <h1 class="h2">Consultar partida</h1>
+    @if (Catalogo.FictionalCitizenSearch)
+    {
+        <partial name="_ConsultaPorDni" model="Model" />
+        <hr />
+    }
+    <a asp-action="BusquedaAvanzada">Búsqueda avanzada</a>
+</section>

@@ -1,9 +1,11 @@
 @model OrdenDevolucion
 @{ ViewData["Title"] = "Orden de devolución"; }
-<h1>Orden de devolución simulada</h1>
+<section class="portal-narrow card card-body p-4">
+<h1 class="h2">Orden de devolución simulada</h1>
 <p>Demostración académica sin valor monetario.</p>
-<p>Importe @Model.Caso.Importe.ToString("0.00") @Model.Caso.Moneda</p>
+<p>Importe @SolicitudesCiudadanas.MostrarImporte(Model.Caso.Importe, Model.Caso.Moneda)</p>
 <p>Vencimiento del código @HorarioPeruano.Mostrar(Model.VenceUtc) (Perú)</p>
 @Html.Raw(Codigo128Sat.Renderizar(Model.Referencia))
-<p>@Model.Referencia</p>
-<button class="btn btn-outline-primary" type="button" onclick="window.print()">Imprimir orden</button>
+<p class="portal-reference">@Model.Referencia</p>
+<button class="btn btn-outline-primary align-self-start d-print-none" type="button" onclick="window.print()">Imprimir orden</button>
+</section>

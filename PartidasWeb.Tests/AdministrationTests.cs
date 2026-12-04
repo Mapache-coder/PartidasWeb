@@ -133,6 +133,26 @@ public sealed partial class CitizenRequestsSqlTests
         Assert.Equal(refunded, Assert.Single(await admin.DevolucionesAsync(filter, 1, Ct)).Expediente);
         Assert.NotEmpty(await admin.IncidenciasAsync(filter, 1, Ct));
         Assert.Equal(active, Assert.Single((await admin.SupervisionAsync(filter, 1, Ct)).Expedientes).Expediente);
+        await using var portal = await OpenClosurePortalAsync(provider, acts[0]);
+        var permisoPanel = new System.Security.Claims.Claim(PortalPolicies.TipoPermiso, PortalPolicies.ConsultarPanelAdministrativo);
+        await portal.UpdateAdministratorAsync(async (users, user) => Assert.True((await users.AddClaimAsync(user, permisoPanel)).Succeeded));
+        using var navegador = await portal.SignInAsync("administrador", LoginProfile.PersonalMunicipal);
+        var panel = System.Net.WebUtility.HtmlDecode(await navegador.GetStringAsync(
+            $"/Administracion?desde={filter.Desde:yyyy-MM-dd}&hasta={filter.Hasta:yyyy-MM-dd}"));
+        Assert.Contains("Estado actual", panel);
+        Assert.Contains("1 de 1 entregas dentro del plazo", panel);
+        Assert.Contains("S/ 26.80", panel);
+        Assert.Contains("portal-anillo", panel);
+        var solicitud = scope.ServiceProvider.GetRequiredService<SolicitudesCiudadanas>();
+        var historial = (await solicitud.HistorialAsync(OwnerRefund, refunded, Ct)).Select(x => x.Titulo).ToList();
+        Assert.Contains("Devolución autorizada", historial);
+        Assert.True(historial.IndexOf("Devolución autorizada") < historial.IndexOf("Devolución completada"));
+        var sinMovimientos = System.Net.WebUtility.HtmlDecode(await navegador.GetStringAsync(
+            "/Administracion?desde=2000-01-01&hasta=2000-01-07"));
+        Assert.Contains("Sin entregas para calcular el cumplimiento", sinMovimientos);
+        Assert.DoesNotContain("NaN", sinMovimientos);
+        Assert.DoesNotContain("portal-anillo", sinMovimientos);
+        Assert.DoesNotContain("Exportar", sinMovimientos);
     }, administracion: true);
 
     [LocalDbFact]

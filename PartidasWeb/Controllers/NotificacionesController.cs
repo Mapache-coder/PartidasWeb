@@ -35,6 +35,7 @@ public sealed class NotificacionesController(AvisosOperativos avisos, PortalAcco
     {
         if (await DestinatarioAsync() is not { } destinatario) return Forbid();
         if (!await avisos.LeerAsync(destinatario.Id, id, ct, Institucional)) return NotFound();
+        TempData["ResultadoOperacion"] = "Notificación leída.";
         PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "LECTURA_CONFIRMADA");
         return RedirectToAction(nameof(Index), new { leidos });
     }

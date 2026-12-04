@@ -287,10 +287,10 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
         }
         var ahora = solicitudes.AhoraUtc;
         if (!id.HasValue)
-            results = results.Where(x => filtro == FiltroSeguimiento.Vigentes
-                ? x.Grupo(ahora) != FiltroSeguimiento.Archivadas : x.Grupo(ahora) == filtro).ToList();
+            results = results.Where(x => x.Coincide(filtro, ahora)).ToList();
         return View(new SeguimientoSolicitudViewModel(results.OrderByDescending(x => x.FechaActualizacionUtc).ToList(),
-            historial, filtro, await solicitudes.CuposDisponiblesAsync(owner.Id, cancellationToken), ahora, id.HasValue));
+            historial, filtro, await solicitudes.CuposDisponiblesAsync(owner.Id, cancellationToken), ahora, id.HasValue,
+            catalogoOptions.FictionalCitizenSearch));
     }
 
     [HttpPost]

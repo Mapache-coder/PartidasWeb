@@ -56,6 +56,9 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         assignedIds.Count == 0 ? Task.FromResult(false) : AssignedWork(assignedIds)
             .AnyAsync(x => x.ExpedienteId == id && x.Estado == EstadoExpediente.EnRevision, cancellationToken);
 
+    public Task<int> ContarMesaPartesAsync(IReadOnlyCollection<Guid> assignedIds, CancellationToken ct) =>
+        assignedIds.Count == 0 ? Task.FromResult(0) : AssignedWork(assignedIds).CountAsync(ct);
+
     public async Task<HomeDashboardViewModel> GetDashboardAsync(bool isOperator, bool canReadReports, CancellationToken cancellationToken = default)
     {
         if (!canReadReports)

@@ -1,17 +1,34 @@
 @model PartidasWeb.Controllers.BandejaDevoluciones
 @{ ViewData["Title"] = "Administrar devoluciones"; }
-<h1>Administrar devoluciones</h1>
-@foreach (var caso in Model.Casos)
+<h1 class="h2">Administrar devoluciones</h1>
+<h2 class="h4">Casos registrados</h2>
+@if (Model.Casos.Count == 0)
 {
-    <p><a asp-action="Revision" asp-route-id="@caso.Id">@caso.ExpedienteId</a> · @caso.Estado</p>
+    <partial name="_Alert" model="@("No hay devoluciones para revisar.")" />
 }
-<h2>Cobros excepcionales pendientes de conciliación</h2>
+else
+{
+    <ul class="list-group mb-4">
+        @foreach (var caso in Model.Casos)
+        {
+            <li class="list-group-item d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <span class="portal-reference">Expediente @caso.ExpedienteId · @caso.Estado</span>
+                <a class="btn btn-outline-primary btn-sm" asp-action="Revision" asp-route-id="@caso.Id">Revisar caso</a>
+            </li>
+        }
+    </ul>
+}
+<h2 class="h4">Cobros excepcionales pendientes de conciliación</h2>
+@if (Model.Tardios.Count == 0)
+{
+    <p class="text-muted">No hay cobros excepcionales pendientes.</p>
+}
 @foreach (var cobro in Model.Tardios)
 {
-    <form asp-action="Conciliar" asp-route-id="@cobro.ExpedienteId" method="post" class="border rounded p-3 mb-2">
+    <form asp-action="Conciliar" asp-route-id="@cobro.ExpedienteId" method="post" class="card card-body mb-3">
         <input type="hidden" name="cobro" value="@cobro.Cobro" />
         <input type="hidden" name="clave" value="@Guid.NewGuid()" />
-        <p>@cobro.ExpedienteId · @cobro.Importe.ToString("0.00") PEN · @HorarioPeruano.Mostrar(cobro.FechaUtc) (Perú)</p>
+        <p class="portal-reference">@cobro.ExpedienteId · @cobro.Importe.ToString("0.00") PEN · @HorarioPeruano.Mostrar(cobro.FechaUtc) (Perú)</p>
         <label class="d-block">Motivo
             <select class="form-select" name="categoria" required>
                 <option value="">Selecciona el motivo</option>

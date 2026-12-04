@@ -1,0 +1,14 @@
+@model IReadOnlyList<IndicadorPortal>
+<dl class="portal-metricas">
+    @foreach (var indicador in Model)
+    {
+        <div class="card card-body">
+            <dt class="text-muted">@indicador.Etiqueta</dt>
+            <dd class="fs-3 fw-semibold mb-0">@indicador.Valor</dd>
+            @if (indicador.Nota is { } nota)
+            {
+                <dd class="small mb-0">@nota</dd>
+            }
+        </div>
+    }
+</dl>

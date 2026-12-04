@@ -1,0 +1,16 @@
+@model IReadOnlyList<PortalNavLink>
+<aside class="offcanvas-lg offcanvas-start portal-sidebar" id="menu-municipal" tabindex="-1"
+       aria-labelledby="titulo-menu-municipal">
+    <div class="offcanvas-header">
+        <h2 class="offcanvas-title h5" id="titulo-menu-municipal">Menú municipal</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#menu-municipal"
+                aria-label="Cerrar menú municipal"></button>
+    </div>
+    <div class="offcanvas-body">
+        <nav aria-label="Navegación municipal">
+            <ul class="nav flex-column">
+                <partial name="_EnlacesPortal" model="Model" />
+            </ul>
+        </nav>
+    </div>
+</aside>

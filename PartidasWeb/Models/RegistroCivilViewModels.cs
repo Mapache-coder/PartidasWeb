@@ -47,10 +47,24 @@ public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string Numero
     bool TieneDevolucion = false)
 {
     public bool MostrarPlazoEmision => PlazoHastaUtc.HasValue && Estado is not
-        (EstadoExpediente.Entregado or EstadoExpediente.NoEmitible or EstadoExpediente.EnDevolucion or EstadoExpediente.Devuelta);
+        (EstadoExpediente.CerradaSinPago or EstadoExpediente.Entregado or EstadoExpediente.NoEmitible or
+         EstadoExpediente.EnDevolucion or EstadoExpediente.Devuelta);
 
     public bool PuedeSolicitarCancelacion => Estado == EstadoExpediente.PendientePago && CupoOcupado &&
         !ObligacionFinancieraPendiente && !EnConciliacion && Revision.HasValue;
+
+    public bool Coincide(FiltroSeguimiento filtro, DateTimeOffset ahoraUtc)
+    {
+        var grupo = Grupo(ahoraUtc);
+        return filtro switch
+        {
+            FiltroSeguimiento.Vigentes => grupo != FiltroSeguimiento.Archivadas,
+            FiltroSeguimiento.Entregadas => Estado == EstadoExpediente.Entregado,
+            FiltroSeguimiento.Finalizadas => grupo != FiltroSeguimiento.Activas &&
+                Estado is EstadoExpediente.CerradaSinPago or EstadoExpediente.Entregado or EstadoExpediente.Devuelta or EstadoExpediente.NoEmitible,
+            _ => grupo == filtro
+        };
+    }
 
     public FiltroSeguimiento Grupo(DateTimeOffset ahoraUtc)
     {
@@ -70,13 +84,49 @@ public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string Numero
     }
 }
 
-public enum FiltroSeguimiento { Vigentes, Activas, Recientes, Archivadas }
+public enum FiltroSeguimiento { Vigentes, Activas, Recientes, Archivadas, Entregadas, Finalizadas }
 
-public sealed record HitoSolicitudViewModel(EstadoExpediente Estado, DateTimeOffset FechaUtc, bool EnConciliacion = false);
+public enum HitoComplementario { ImposibilidadConfirmada, DevolucionAutorizada }
+
+public sealed record HitoSolicitudViewModel(EstadoExpediente Estado, DateTimeOffset FechaUtc,
+    bool EnConciliacion = false, TipoHechoSolicitud? Tipo = null, HitoComplementario? Complemento = null)
+{
+    public int OrdenEnEmpate => (Tipo, Complemento) switch
+    {
+        (null, null) => 0,
+        (TipoHechoSolicitud.PagoIncierto, _) => 1,
+        (TipoHechoSolicitud.PagoConfirmado, _) => 2,
+        (_, HitoComplementario.ImposibilidadConfirmada) => 4,
+        (_, HitoComplementario.DevolucionAutorizada) => 5,
+        (TipoHechoSolicitud.DevolucionCompletada, _) => 6,
+        _ => 3
+    };
+
+    public string Titulo => Complemento switch
+    {
+        HitoComplementario.ImposibilidadConfirmada => "Imposibilidad de emisión confirmada",
+        HitoComplementario.DevolucionAutorizada => "Devolución autorizada",
+        _ => TituloDelHecho
+    };
+
+    private string TituloDelHecho => Tipo switch
+    {
+        null => "Solicitud registrada",
+        TipoHechoSolicitud.PagoIncierto => "Pago en verificación",
+        TipoHechoSolicitud.PagoConfirmado when EnConciliacion => "Pago en conciliación",
+        TipoHechoSolicitud.PagoConfirmado => "Pago confirmado",
+        TipoHechoSolicitud.AusenciaDefinitiva => "Cierre sin pago",
+        TipoHechoSolicitud.Publicacion => "Documento disponible",
+        TipoHechoSolicitud.DevolucionCompletada => "Devolución completada",
+        TipoHechoSolicitud.OrdenAnulada => "Orden de pago anulada",
+        TipoHechoSolicitud.CancelacionCiudadana => "Cancelación sin pago",
+        _ => "Actualización del trámite"
+    };
+}
 
 public sealed record SeguimientoSolicitudViewModel(IReadOnlyList<ExpedienteSummaryViewModel> Expedientes,
     IReadOnlyList<HitoSolicitudViewModel> Historial, FiltroSeguimiento Filtro, int CuposDisponibles,
-    DateTimeOffset AhoraUtc, bool EsDetalle);
+    DateTimeOffset AhoraUtc, bool EsDetalle, bool BusquedaHabilitada);
 
 public sealed class SubsanacionViewModel
 {
@@ -98,8 +148,13 @@ public sealed class OperatorDecisionViewModel
 
 public sealed record OperatorInboxItemViewModel(Guid ExpedienteId, string NumeroExpediente, TipoActa TipoActa, EstadoExpediente Estado, DateTimeOffset FechaActualizacionUtc);
 
+public sealed record IndicadorPortal(string Etiqueta, string Valor, string? Nota = null);
+
 public sealed class HomeDashboardViewModel
 {
+    public List<IndicadorPortal> IndicadoresMunicipales { get; } = [];
+    public int? CuposDisponibles { get; init; }
+    public IReadOnlyList<ExpedienteSummaryViewModel> SolicitudesRecientes { get; init; } = [];
     public int ExpedientesEnRevision { get; init; }
     public int ActasRegistradas { get; init; }
     public int SolicitudesAtendidas { get; init; }

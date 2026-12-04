@@ -1,0 +1,19 @@
+@model InicioConsultaPartidaViewModel
+<form asp-controller="RegistroCivil" asp-action="ConsultarPartida" method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="col-sm-6">
+        <label asp-for="Tipo" class="form-label">Tipo de partida</label>
+        <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select" required>
+            <option value="">Selecciona un tipo</option>
+        </select>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="Dni" class="form-label">DNI del titular</label>
+        <input asp-for="Dni" class="form-control" inputmode="numeric" maxlength="8" pattern="[0-9]{8}"
+               autocomplete="off" required aria-describedby="consulta-dni-ayuda" />
+    </div>
+    <div class="col-12">
+        <p class="form-text mt-0" id="consulta-dni-ayuda">La búsqueda se realiza después de iniciar sesión como ciudadano e ingresar el año del hecho.</p>
+        <button type="submit" class="btn btn-primary">Consultar partida</button>
+    </div>
+</form>

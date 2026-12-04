@@ -1,0 +1,46 @@
+@model PortalNavigationModel
+@inject AvisosOperativos Avisos
+@{
+    var buttonClass = Model.Municipal ? "btn-outline-primary" : "btn-outline-light";
+}
+<div class="portal-actions">
+    <partial name="_SelectorTema" model="buttonClass" />
+    @if (Model.UserId is { } userId)
+    {
+        var unread = ViewData["NoLeidos"] is int total
+            ? total
+            : await Avisos.NoLeidosAsync(userId, Model.Municipal, Context.RequestAborted);
+        var unreadLabel = unread == 1 ? "1 sin leer" : $"{unread} sin leer";
+        var profile = Model.Municipal ? "Personal municipal" : "Ciudadano";
+        <a class="btn btn-sm @buttonClass portal-notifications" asp-controller="Notificaciones" asp-action="Index"
+           aria-label="Notificaciones, @unreadLabel" aria-current="@(ViewContext.RouteData.Values["controller"] as string == "Notificaciones" ? "page" : null)">
+            <partial name="_IconoNavegacion" model="@("campana")" />
+            <span data-unread-count aria-hidden="true">@unread</span>
+        </a>
+        <div class="dropdown">
+            <button class="btn btn-sm @buttonClass dropdown-toggle portal-user-toggle" type="button"
+                    id="menu-usuario" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de usuario, @profile">
+                <partial name="_IconoNavegacion" model="@("usuario")" />
+                <span class="portal-user-label">@profile</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menu-usuario">
+                @if (!string.IsNullOrWhiteSpace(Model.Name))
+                {
+                    <span class="dropdown-header text-wrap">@Model.Name</span>
+                }
+                @if (Model.Citizen)
+                {
+                    <a class="dropdown-item" asp-controller="Cuenta" asp-action="Perfil">Mi perfil</a>
+                }
+                <form asp-controller="Cuenta" asp-action="Logout" method="post">
+                    <button class="dropdown-item" type="submit">Cerrar sesión</button>
+                </form>
+            </div>
+        </div>
+    }
+    else
+    {
+        <a class="btn btn-light btn-sm" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.Ciudadano">Acceso ciudadano</a>
+        <a class="btn btn-outline-light btn-sm" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.PersonalMunicipal">Acceso institucional</a>
+    }
+</div>

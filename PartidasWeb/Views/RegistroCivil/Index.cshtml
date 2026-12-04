@@ -2,11 +2,11 @@
 @{
     ViewData["Title"] = "Registro de actas";
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h1>Registro de actas</h1><p class="text-muted mb-0">Consulta y administra actas autorizadas.</p></div>
+<div class="portal-screen-heading">
+    <div><h1 class="h2">Registro de actas</h1></div>
     @if (Model.CanEdit)
     {
-        <div class="d-flex gap-2"><a class="btn btn-outline-primary" asp-action="Importar">Importar catálogo</a><a class="btn btn-primary" asp-action="Create">Nueva acta</a></div>
+        <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" asp-action="Importar">Importar catálogo</a><a class="btn btn-primary" asp-action="Create">Nueva acta</a></div>
     }
 </div>
 <form asp-action="Index" method="get" class="card card-body mb-4" id="filtros-catalogo">
@@ -26,5 +26,6 @@
 <section id="resultados-catalogo" aria-label="Actas del catálogo">
     <partial name="_PaginaCatalogo" model="Model" />
 </section>
-<p id="estado-carga-catalogo" role="status"></p>
+<p id="estado-carga-catalogo" class="portal-status" role="status"></p>
+<div id="fin-catalogo" aria-hidden="true" style="height:1px"></div>
 <script src="~/js/catalogo-paginado.js" asp-append-version="true" defer></script>

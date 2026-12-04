@@ -1,0 +1,18 @@
+@model IReadOnlyList<PortalNavLink>
+@if (Model.Any(link => link.Quick))
+{
+    <section class="mb-4" aria-labelledby="titulo-accesos-rapidos">
+        <h2 class="h3" id="titulo-accesos-rapidos">Accesos rápidos</h2>
+        <ul class="list-unstyled d-flex flex-wrap gap-2">
+            @foreach (var link in Model.Where(link => link.Quick))
+            {
+                <li>
+                    <a class="btn btn-outline-primary" asp-controller="@link.Controller" asp-action="@link.Action">
+                        <partial name="_IconoNavegacion" model="link.Icon" />
+                        @link.Label
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}

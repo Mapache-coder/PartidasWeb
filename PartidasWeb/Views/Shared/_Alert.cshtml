@@ -1,5 +1,5 @@
 @model string?
 @if (!string.IsNullOrWhiteSpace(Model))
 {
-    <div class="alert alert-info" role="status">@Model</div>
+    @await Html.PartialAsync("_Mensaje", (Model, "info", "status"))
 }

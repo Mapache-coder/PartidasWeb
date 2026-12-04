@@ -122,6 +122,13 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Null(row.PlazoHastaUtc);
             Assert.Contains(id, await SlotsAsync(provider, owner));
             Assert.Empty(await db.AvisosTramite.Where(x => x.ExpedienteId == id && x.Tipo == TipoAvisoTramite.PagoConfirmado).ToListAsync());
+            var historial = await scope.ServiceProvider.GetRequiredService<SolicitudesCiudadanas>().HistorialAsync(owner, id, Ct);
+            var verificacion = Assert.Single(historial, hito => hito.Tipo == TipoHechoSolicitud.PagoIncierto);
+            var conciliacion = Assert.Single(historial, hito => hito.Tipo == TipoHechoSolicitud.PagoConfirmado);
+            Assert.Equal(verificacion.FechaUtc, conciliacion.FechaUtc);
+            Assert.Equal(new[] { "Pago en verificación", "Pago en conciliación" },
+                historial.Where(hito => hito.Tipo is TipoHechoSolicitud.PagoIncierto or TipoHechoSolicitud.PagoConfirmado)
+                    .Select(hito => hito.Titulo));
         }, administracion: true);
 
     [LocalDbFact]

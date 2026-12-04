@@ -2,17 +2,20 @@
 @{
     ViewData["Title"] = "Verificar acceso ciudadano";
 }
-<h1 class="h3">Verificar acceso ciudadano</h1>
+<section class="portal-narrow card card-body p-4">
+<h1 class="h2">Verificar acceso ciudadano</h1>
 @if (ViewData["Status"] is string status)
 {
-    <p role="status">@status</p>
+    <partial name="_Alert" model="status" />
 }
 <form asp-action="VerifyCode" method="post" class="mb-3">
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <input type="hidden" name="Context" value="@Model.Context" />
     <div class="mb-3">
         <label asp-for="Code" class="form-label"></label>
-        <input name="Code" id="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+        <input name="Code" id="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="6" pattern="[0-9]{6}" required aria-describedby="codigo-ayuda" />
+        <div class="form-text" id="codigo-ayuda">Ingresa los seis dígitos del código enviado a tu correo.</div>
     </div>
     <button type="submit" class="btn btn-primary">Verificar código</button>
 </form>
@@ -21,3 +24,4 @@
     <button type="submit" class="btn btn-outline-secondary">Reenviar código</button>
     <a asp-action="Login" class="btn btn-link">Volver al acceso</a>
 </form>
+</section>

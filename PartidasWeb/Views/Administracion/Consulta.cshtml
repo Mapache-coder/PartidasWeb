@@ -1,7 +1,7 @@
 @model ConsultaAdmin
 @{ ViewData["Title"] = Model.Titulo; var accion = ViewContext.RouteData.Values["action"]?.ToString(); }
-<h1>@Model.Titulo</h1>
-<form method="get" class="mb-3">
+<h1 class="h2">@Model.Titulo</h1>
+<form method="get" class="card card-body mb-3">
     <partial name="_Filtro" model="Model.Filtro" />
     @if (accion == "Auditoria")
     {
@@ -17,8 +17,10 @@
             </label>
         </div>
     }
-    <button class="btn btn-primary mt-2" name="pagina" value="1">Filtrar</button>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+    <button class="btn btn-primary" name="pagina" value="1">Filtrar</button>
     @if (Model.Pagina > 1) { <button class="btn btn-outline-primary mt-2" name="pagina" value="@(Model.Pagina - 1)">Anterior</button> }
     @if (Model.Filas.Count > 25) { <button class="btn btn-outline-primary mt-2" name="pagina" value="@(Model.Pagina + 1)">Siguiente</button> }
+    </div>
 </form>
 <partial name="_Filas" model="Model.Filas" />

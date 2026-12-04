@@ -1,162 +1,70 @@
-@inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
-@inject PartidasWeb.Services.RegistryCatalogOptions CatalogoRegistral
-@using PartidasWeb.Services
-@using Microsoft.AspNetCore.Authorization
+@inject PortalNavigation Navigation
 @{
-    var worker = (await Authorization.AuthorizeAsync(User, PortalPolicies.Trabajador)).Succeeded;
-    var citizen = (await Authorization.AuthorizeAsync(User, PortalPolicies.Ciudadano)).Succeeded;
-    var catalog = (await Authorization.AuthorizeAsync(User, PortalPolicies.CatalogoLectura)).Succeeded;
-    var cajaSat = (await Authorization.AuthorizeAsync(User, PortalPolicies.CajaSatPago)).Succeeded;
-    var atencion = (await Authorization.AuthorizeAsync(User, PortalPolicies.AtenderExpediente)).Succeeded;
-    var supervision = (await Authorization.AuthorizeAsync(User, PortalPolicies.ReasignarExpediente)).Succeeded;
-    var certificacion = (await Authorization.AuthorizeAsync(User, PortalPolicies.FirmarEmisionSimulada)).Succeeded;
-    var evaluarDevoluciones = (await Authorization.AuthorizeAsync(User, PortalPolicies.AutorizarDevolucionSat)).Succeeded;
-    var resolverImposibilidad = (await Authorization.AuthorizeAsync(User, PortalPolicies.ResolverImposibilidadEmision)).Succeeded;
-    var cajaDevoluciones = (await Authorization.AuthorizeAsync(User, PortalPolicies.EjecutarDevolucionSat)).Succeeded;
-    var panelAdmin = (await Authorization.AuthorizeAsync(User, PortalPolicies.ConsultarPanelAdministrativo)).Succeeded;
+    var nav = await Navigation.ForAsync(User);
 }
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Registro Civil MuniHuamanga</title>
+    <title>@ViewData["Title"] - MiPartida Digital</title>
+    <script src="~/js/tema.js" asp-append-version="true"></script>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.3/dist/flatly/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/navegacion.css" asp-append-version="true" />
+    @if (nav.Municipal)
+    {
+        <link rel="stylesheet" href="~/css/institucional.css" asp-append-version="true" />
+    }
     <link rel="stylesheet" href="~/PartidasWeb.styles.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary border-bottom shadow-sm mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">MuniHuamanga · Registro Civil</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-controller="Home" asp-action="Index">Inicio</a>
-                        </li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Buscar">Buscar acta</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Validar">Consultar emisión</a></li>
-                        @if (citizen)
-                        {
-                            @if (CatalogoRegistral.FictionalCitizenSearch)
-                            {
-                                <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="BuscarAutenticada">Solicitar partida</a></li>
-                            }
-                            <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Seguimiento">Mis trámites</a></li>
-                        }
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Notificaciones" asp-action="Index">Notificaciones</a></li>
-                        }
-                        @if (worker)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="Bandeja">Mesa de Partes</a></li>
-                        }
-                        @if (catalog)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="RegistroCivil" asp-action="Index">Catálogo registral</a></li>
-                        }
-                        @if (worker)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="MesaPartes" asp-action="ReportesAsignados">Reportes asignados</a></li>
-                        }
-                        @if (cajaSat)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="PagosSat" asp-action="Caja">Caja SAT simulada</a></li>
-                        }
-                        @if (atencion)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Atencion" asp-action="Bandeja">Atención pagada</a></li>
-                        }
-                        @if (supervision)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Atencion" asp-action="Supervision">Supervisión</a></li>
-                        }
-                        @if (certificacion)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Certificacion" asp-action="Bandeja">Firma simulada</a></li>
-                        }
-                        @if (evaluarDevoluciones)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Administracion">Evaluar devoluciones</a></li>
-                        }
-                        @if (resolverImposibilidad)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Imposibilidades">Evaluar imposibilidades</a></li>
-                        }
-                        @if (cajaDevoluciones)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Devoluciones" asp-action="Bandeja">Devoluciones SAT</a></li>
-                        }
-                        @if (panelAdmin)
-                        {
-                            <li class="nav-item"><a class="nav-link" asp-controller="Administracion" asp-action="Index">Panel administrativo</a></li>
-                        }
-                    </ul>
-                    <div class="d-flex align-items-center gap-2">
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            var role = User.FindFirst(CitizenIdentity.ProfileClaim)?.Value == CitizenIdentity.CitizenProfile
-                                ? "Ciudadano"
-                                : User.IsInRole(PortalPolicies.Administrador) ? "Administrador" :
-                                    User.IsInRole(PortalPolicies.Firmante) ? "Firmante" :
-                                    User.IsInRole(PortalPolicies.Trabajador) ? "Trabajador de Mesa de Partes" :
-                                    User.IsInRole(PortalPolicies.CajeroSat) ? "Cajero SAT" : "Cuenta autenticada";
-                            <span class="navbar-text small">@role</span>
-                            @if (User.FindFirst(CitizenIdentity.ProfileClaim)?.Value == CitizenIdentity.CitizenProfile)
-                            {
-                                <a class="btn btn-outline-light btn-sm" asp-controller="Cuenta" asp-action="Perfil">Mi perfil</a>
-                            }
-                            <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
-                                <button class="btn btn-outline-light btn-sm" type="submit">Cerrar sesión</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <a class="btn btn-light btn-sm" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.Ciudadano">Acceso Ciudadano</a>
-                            <a class="btn btn-outline-light btn-sm" asp-controller="Cuenta" asp-action="Login" asp-route-profile="@LoginProfile.PersonalMunicipal">Acceso Institucional / Intranet</a>
-                        }
-                    </div>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @if (User.FindFirst(CitizenIdentity.ProfileClaim)?.Value is CitizenIdentity.CitizenProfile or CitizenIdentity.InstitutionalProfile)
-            {
-                <aside id="aviso-sesion" class="alert alert-warning" hidden>
-                    <p id="mensaje-sesion" role="status"></p>
-                    <form asp-controller="Cuenta" asp-action="ContinuarSesion" method="post" class="d-inline" id="continuar-sesion"
-                          data-estado="@Url.Action("EstadoSesion", "Cuenta")">
-                        <button type="submit" class="btn btn-primary btn-sm">Continuar sesión</button>
-                    </form>
-                    <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
-                        <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
-                    </form>
-                    <a asp-controller="Cuenta" asp-action="Login" id="nuevo-acceso" hidden>Volver a iniciar sesión</a>
-                </aside>
-                <script src="~/js/aviso-sesion.js" asp-append-version="true" defer></script>
-            }
-            @RenderBody()
-        </main>
-    </div>
+<body class="@(nav.Municipal ? "portal-municipal" : "portal-publico")">
+    <a class="portal-skip visually-hidden-focusable" href="#contenido-principal">Ir al contenido principal</a>
+    @if (nav.Municipal)
+    {
+        <partial name="_CabeceraMunicipal" model="nav" />
+    }
+    else
+    {
+        <partial name="_CabeceraPublica" model="nav" />
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Municipalidad Provincial de Huamanga
+    <div class="portal-page">
+        @if (nav.Municipal)
+        {
+            <partial name="_MenuMunicipal" model="nav.Links" />
+        }
+        <div class="portal-workspace">
+            <main id="contenido-principal" class="container py-3" tabindex="-1">
+                @if (nav.UserId is not null)
+                {
+                    <aside id="aviso-sesion" class="alert alert-warning" hidden>
+                        <p id="mensaje-sesion" role="status"></p>
+                        <form asp-controller="Cuenta" asp-action="ContinuarSesion" method="post" class="d-inline" id="continuar-sesion"
+                              data-estado="@Url.Action("EstadoSesion", "Cuenta")">
+                            <button type="submit" class="btn btn-primary btn-sm">Continuar sesión</button>
+                        </form>
+                        <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Cerrar sesión</button>
+                        </form>
+                        <a asp-controller="Cuenta" asp-action="Login" asp-route-profile="@nav.Profile" id="nuevo-acceso" hidden>Volver a iniciar sesión</a>
+                    </aside>
+                    <script src="~/js/aviso-sesion.js" asp-append-version="true" defer></script>
+                }
+                @RenderBody()
+            </main>
+            <footer class="border-top footer text-muted">
+                <div class="container">
+                    &copy; 2026 - Municipalidad Provincial de Huamanga
+                </div>
+            </footer>
         </div>
-    </footer>
+    </div>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/navegacion.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

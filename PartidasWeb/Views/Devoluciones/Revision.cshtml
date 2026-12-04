@@ -1,6 +1,6 @@
 @model EvidenciaDevolucion
 @{ ViewData["Title"] = "Revisar devolución"; var caso = Model.Caso; }
-<h1>Revisar devolución</h1>
+<h1 class="h2">Revisar devolución</h1>
 <partial name="_ResultadoOperacion" />
 <dl>
     <dt>Expediente</dt><dd>@caso.ExpedienteId</dd>
@@ -16,7 +16,7 @@
 @if (caso.Estado is EstadoDevolucionSat.Evaluacion or EstadoDevolucionSat.Denegada ||
     caso.Estado == EstadoDevolucionSat.Autorizada && caso.MotivoControlado is null)
 {
-    <form asp-action="Gestionar" asp-route-id="@caso.Id" method="post">
+    <form asp-action="Gestionar" asp-route-id="@caso.Id" method="post" class="card card-body mb-3">
         <input type="hidden" name="clave" value="@Guid.NewGuid()" />
         <input type="hidden" name="revision" value="@caso.Revision" />
         <label class="d-block">Motivo de la decisión<input class="form-control" name="motivo" maxlength="500" required /></label>

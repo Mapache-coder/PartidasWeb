@@ -1,0 +1,28 @@
+@model ActaEditViewModel
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="TipoActa" class="form-label"></label>
+        <select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select"
+                data-tipo-partida data-nacimiento="@((int)TipoActa.Nacimiento)" data-matrimonio="@((int)TipoActa.Matrimonio)"
+                data-defuncion="@((int)TipoActa.Defuncion)" data-etiqueta-defuncion="Año de fallecimiento">
+            <option value="">Selecciona un tipo</option>
+        </select>
+        <span asp-validation-for="TipoActa" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="NumeroActa" class="form-label"></label>
+        <input asp-for="NumeroActa" class="form-control" />
+        <span asp-validation-for="NumeroActa" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Anio" class="form-label">Año de inscripción</label>
+        <input asp-for="Anio" class="form-control" />
+        <span asp-validation-for="Anio" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AnioHecho" class="form-label" data-anio-hecho>Año del hecho</label>
+        <input asp-for="AnioHecho" class="form-control" />
+        <span asp-validation-for="AnioHecho" class="text-danger"></span>
+    </div>
+    <partial name="_ParticipantesActa" model="Model" />
+</div>

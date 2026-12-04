@@ -2,8 +2,10 @@
 @{
     ViewData["Title"] = "Confirmar correo";
 }
-<h1 class="h3">Confirmar correo</h1>
+<section class="portal-narrow card card-body p-4">
+<h1 class="h2">Confirmar correo</h1>
 <form asp-action="ConfirmEmail" method="post">
     @await Html.PartialAsync("_AccountLinkToken", Model)
     <button type="submit" class="btn btn-primary">Confirmar mi correo</button>
 </form>
+</section>

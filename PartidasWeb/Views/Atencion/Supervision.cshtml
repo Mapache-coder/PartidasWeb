@@ -1,6 +1,6 @@
 @model PartidasWeb.Controllers.SupervisionAtencion
 @{ ViewData["Title"] = "Supervisión de atención"; }
-<h1>Supervisión de atención</h1>
+<h1 class="h2">Supervisión de atención</h1>
 @if (Model.Tareas.Count == 0)
 {
     <p>No hay expedientes pendientes de preparación.</p>
@@ -11,8 +11,8 @@
 }
 @foreach (var tarea in Model.Tareas)
 {
-    <article class="border rounded p-3 mb-3">
-        <p><strong>@tarea.Numero</strong> · <partial name="_EstadoExpediente" model="tarea.EstadoTramite" /> · Vence @HorarioPeruano.Mostrar(tarea.Vence) (Perú)</p>
+    <article class="card card-body mb-3">
+        <p><strong class="portal-reference">@tarea.Numero</strong> · <partial name="_EstadoExpediente" model="tarea.EstadoTramite" /> · Vence <partial name="_PlazoMunicipal" model="(DateTimeOffset?)tarea.Vence" /></p>
         @if (tarea.Estado != EstadoAtencionPagada.Cola && Model.Trabajadores.Any(x => x != tarea.Trabajador))
         {
             <form asp-action="Reasignar" asp-route-id="@tarea.Id" method="post" class="row g-2">

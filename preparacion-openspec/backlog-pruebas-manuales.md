@@ -42,17 +42,18 @@ Alcances aprobados durante las pruebas manuales y la planificación. Su implemen
 
 - Rediseño institucional adaptable y accesible, con modo oscuro, navegación y formularios consistentes.
 - Menús según rol y permisos efectivos, con las opciones públicas innecesarias del personal municipal ocultas.
-- Carga automática al desplazarse sobre la paginación existente, con los mismos filtros y «Cargar más». La carga automática quedó sin demostrar en la segunda ronda manual.
+- Carga automática al desplazarse sobre la paginación existente, con los mismos filtros y «Cargar más». Ambas alternativas quedaron verificadas en el incremento 16.
 - Diseño de notificaciones y etiquetas dinámicas de nacimiento, matrimonio y fallecimiento.
 - Identificadores de expediente legibles sin cambiar claves internas.
 - Tablas administrativas y bandejas con información pertinente, filtros y acciones explícitas.
 - Mejor presentación de las constancias de pago y devolución, y correos con diseño institucional y enlaces seguros al portal.
 - Mejor presentación de cupos, estados, plazos y trámites históricos.
 
-Estas mejoras corresponden a `v2-interfaz-visual`. El [diseño archivado de la segunda ronda](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/design.md) registra la evidencia manual y los cambios funcionales previos.
+El [incremento archivado `v2-interfaz-visual`](../openspec/changes/archive/2026-12-04-v2-interfaz-visual/tasks.md#cierre-del-cambio) incorporó estas mejoras en seis fases. Su [diseño](../openspec/changes/archive/2026-12-04-v2-interfaz-visual/design.md) documenta las pantallas, los permisos y los criterios de accesibilidad. El [diseño archivado de la segunda ronda](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/design.md) registra la evidencia manual y los cambios funcionales previos. El procedimiento ciudadano para actas históricas sin DNI sigue pendiente de decisión funcional.
 
 ## Pruebas y despliegue
 
+- En `v2-pruebas-integrales`, evaluar la accesibilidad integral frente al objetivo WCAG 2.2 AA, con un recorrido con lector de pantalla interactivo. Comprobar manualmente que el contador decrece al leer un aviso nuevo y verificar el alta efectiva de personal municipal con datos ficticios.
 - En `v2-pruebas-integrales`, comprobar manualmente «Consultar partida» desde el ingreso anónimo hasta la precarga después del acceso ciudadano y la búsqueda con el año del hecho. Intentar reproducir también el aviso de validación manual cuya causa sigue abierta. [Pendientes del cierre](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/tasks.md#pendientes-de-pruebas-integrales)
 - Verificar recorridos integrales en un entorno separado y publicar inicialmente desde Visual Studio en Azure App Service mediante Azure for Students, con Azure SQL y PDF privados en Blob Storage.
 - Usar Mailpit solo en desarrollo local y correo real autorizado en Azure. Confirmar proveedor de correo y compatibilidad de una versión de .NET con soporte antes del despliegue público.
@@ -69,7 +70,7 @@ La [auditoría funcional](revision-funcional-y-segunda-ronda.md) fundamenta el [
 | Inactividad ciudadana de 60 minutos | Implementada | `CitizenSessionStore` controla la expiración en SQL. Verificar que las consultas automáticas nuevas no registren actividad ni renueven sesión. |
 | Advertencia de expiración | Implementada en el incremento 15 | Aviso pasivo a dos minutos con continuación voluntaria o cierre. Verificar presentación durante las pruebas integrales. |
 | Comunicación de imposibilidad definitiva de emisión | Parcial | Incorporar decisión administrativa, aviso específico y vinculación con la devolución cuando proceda. |
-| Línea de tiempo del expediente | Implementación parcial | Conservar hechos auditados. Resolver presentación y selección de información visible en `v2-interfaz-visual`. |
+| Línea de tiempo del expediente | Implementada en el incremento 16 | Verificar en recorridos integrales la cronología basada en hechos persistidos y la visibilidad del expediente propio. |
 | Avisos del nuevo flujo financiero | Implementado | Conservar avisos vigentes y separar la comunicación de imposibilidad del resultado financiero. |
 | Exportación CSV administrativa | Opcional, RF-10 diferido | Ratificar alcance, capacidad, filtros, minimización y auditoría antes de incorporarla. |
 | Desacoplamiento de proveedores y almacenamiento | Implementación parcial | Verificar contratos, dependencias y cobertura al cambiar proveedor. Consultar el [inventario de adaptadores](../arquitectura/integraciones-externas.md#9-evolución-de-proveedores). |

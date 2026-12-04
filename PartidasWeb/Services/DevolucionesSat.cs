@@ -180,13 +180,20 @@ public sealed class DevolucionesSat(AuditoriaDbContext db, IdentityDbContext ide
     public async Task<IReadOnlyList<DevolucionVirtualPendiente>> BandejaVirtualAsync(string actor, CancellationToken ct)
     {
         if (!await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)) return [];
-        var casos = await db.DevolucionesSatV2.AsNoTracking().Where(x => x.MotivoControlado != null && x.AutorizadorId != actor &&
-            (x.Estado == EstadoDevolucionSat.EnEjecucion || x.Estado == EstadoDevolucionSat.Autorizada))
+        var casos = await CasosVirtuales(actor)
             .OrderByDescending(x => x.Estado).ThenBy(x => x.Id)
             .Select(x => new { Caso = new CasoDevolucion(x.Id, x.ExpedienteId, x.Revision, x.Estado, x.Excepcional,
                 x.Importe, x.Moneda, x.CompletadaUtc, x.MotivoControlado), x.ClaveEjecucion }).ToListAsync(ct);
         return casos.Select(x => new DevolucionVirtualPendiente(x.Caso, x.ClaveEjecucion ?? Guid.NewGuid())).ToList();
     }
+
+    public async Task<int> ContarBandejaVirtualAsync(string actor, CancellationToken ct) =>
+        await AutorizadoAsync(actor, PortalPolicies.CajeroSat, PortalPolicies.EjecutarDevolucionSat, ct)
+            ? await CasosVirtuales(actor).CountAsync(ct) : 0;
+
+    private IQueryable<DevolucionSatV2> CasosVirtuales(string actor) =>
+        db.DevolucionesSatV2.AsNoTracking().Where(x => x.MotivoControlado != null && x.AutorizadorId != actor &&
+            (x.Estado == EstadoDevolucionSat.EnEjecucion || x.Estado == EstadoDevolucionSat.Autorizada));
 
     public async Task<ResultadoDevolucion> EjecutarVirtualAsync(string actor, Guid id, Guid clave, Guid correlacion, CancellationToken ct)
     {

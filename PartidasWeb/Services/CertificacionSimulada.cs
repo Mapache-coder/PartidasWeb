@@ -8,7 +8,7 @@ using PdfSharp.Pdf.IO;
 namespace PartidasWeb.Services;
 
 public sealed record FirmaPendiente(Guid ExpedienteId, string Numero, Guid RevisionPreparacion, Guid RevisionOriginal,
-    EstadoEmisionSimulada Estado, Guid? ClaveAprobacion);
+    EstadoEmisionSimulada Estado, Guid? ClaveAprobacion, DateTimeOffset? PlazoUtc = null);
 public sealed record ComandoFirma(Guid ExpedienteId, Guid RevisionPreparacion, Guid RevisionOriginal, Guid Clave);
 public sealed record ResultadoFirma(string Codigo)
 {
@@ -112,16 +112,22 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
     {
         if (!await Firmantes().AnyAsync(x => x == actor, ct))
             return [];
-        return await db.EmisionesSimuladas.AsNoTracking().Where(x => x.FirmanteId == actor &&
+        return await FirmasPendientes(actor)
+            .OrderBy(x => x.Atencion.Solicitud.PlazoHastaUtc).ThenBy(x => x.ExpedienteId)
+            .Select(x => new FirmaPendiente(x.ExpedienteId, x.Atencion.Solicitud.Expediente.NumeroExpediente,
+                x.RevisionPreparacion, x.RevisionOriginal, x.Estado, x.ClaveAprobacion, x.Atencion.Solicitud.PlazoHastaUtc)).ToListAsync(ct);
+    }
+
+    public async Task<int> ContarBandejaAsync(string actor, CancellationToken ct) =>
+        await Firmantes().AnyAsync(x => x == actor, ct) ? await FirmasPendientes(actor).CountAsync(ct) : 0;
+
+    private IQueryable<EmisionSimulada> FirmasPendientes(string actor) =>
+        db.EmisionesSimuladas.AsNoTracking().Where(x => x.FirmanteId == actor &&
                 x.Estado != EstadoEmisionSimulada.Publicada && x.Estado != EstadoEmisionSimulada.Invalidada &&
                 x.Atencion.Estado == EstadoAtencionPagada.Preparada && x.Atencion.Revision == x.RevisionPreparacion &&
                 !db.ActasRegistrales.Any(a => a.ActaRegistralId == x.Atencion.Solicitud.ActaRegistralId && a.Suspendida) &&
                 x.Atencion.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion &&
-                x.Atencion.TrabajadorId != actor && !x.Atencion.Solicitud.ConciliacionExcepcional && !x.Atencion.Solicitud.PagoIncierto)
-            .OrderBy(x => x.Atencion.Solicitud.PlazoHastaUtc).ThenBy(x => x.ExpedienteId)
-            .Select(x => new FirmaPendiente(x.ExpedienteId, x.Atencion.Solicitud.Expediente.NumeroExpediente,
-                x.RevisionPreparacion, x.RevisionOriginal, x.Estado, x.ClaveAprobacion)).ToListAsync(ct);
-    }
+                x.Atencion.TrabajadorId != actor && !x.Atencion.Solicitud.ConciliacionExcepcional && !x.Atencion.Solicitud.PagoIncierto);
 
     public async Task<Stream?> PrevisualizarAsync(string actor, ComandoFirma comando, Guid correlacion, CancellationToken ct)
     {

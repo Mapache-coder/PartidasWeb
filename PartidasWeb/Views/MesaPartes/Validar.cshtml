@@ -1,13 +1,14 @@
 @model bool
 @{
-    ViewData["Title"] = "Consultar emisión";
+    ViewData["Title"] = "Verificar documento";
     ViewData["ConsultaPublica"] = true;
 }
-<h1>Consultar emisión</h1>
-<form asp-action="Validar" method="get" class="card card-body mb-4">
+<section class="portal-narrow card card-body p-4">
+<h1 class="h2">Verificar documento</h1>
+<form asp-action="Validar" method="get" class="mb-3">
     <label class="form-label" for="codigo-verificacion">Código de emisión</label>
     <input id="codigo-verificacion" name="codigo" class="form-control mb-3" />
-    <button class="btn btn-outline-primary" type="submit">Consultar</button>
+    <button class="btn btn-primary" type="submit">Verificar emisión</button>
 </form>
 @if (Model)
 {
@@ -18,3 +19,4 @@ else
 {
     <div class="alert alert-info" role="status">No hay una emisión verificable para esta consulta.</div>
 }
+</section>

@@ -180,7 +180,12 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Equal(0, match.GetProperty("Attachments").GetInt32());
             var id = Uri.EscapeDataString(match.GetProperty("ID").GetString()!);
             using var message = await inbox.GetFromJsonAsync<JsonDocument>($"/api/v1/message/{id}", Ct);
-            Assert.Equal("Se confirmó el pago simulado de tu solicitud. Consulta el portal.", message!.RootElement.GetProperty("Text").GetString()!.Trim());
+            var texto = message!.RootElement.GetProperty("Text").GetString()!;
+            var html = message.RootElement.GetProperty("HTML").GetString()!;
+            Assert.StartsWith("Se confirmó el pago simulado de tu solicitud. Consulta el portal.", texto);
+            Assert.Contains("http://localhost", texto);
+            Assert.Contains("href=\"http://localhost/\"", html);
+            Assert.DoesNotContain(expediente.ToString(), texto + html);
             var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
             Assert.Equal(EstadoCorreoTramite.Aceptado, (await db.CorreosTramite.SingleAsync(Ct)).Estado);
             Assert.Contains(await db.AuditoriaLogs.Where(a => a.ExpedienteId == expediente).ToListAsync(Ct), x => x.CodigoError == "SMTP_ACEPTADO");

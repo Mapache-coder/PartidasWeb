@@ -111,6 +111,11 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Equal(FiltroSeguimiento.Archivadas, cerrada.Grupo(inicio.AddHours(24)));
             Assert.Equal(FiltroSeguimiento.Recientes, entrega.Grupo(inicio.AddDays(90).AddSeconds(-1)));
             Assert.Equal(FiltroSeguimiento.Archivadas, entrega.Grupo(inicio.AddDays(90)));
+            Assert.True(entrega.Coincide(FiltroSeguimiento.Entregadas, inicio.AddDays(90)));
+            Assert.True(cerrada.Coincide(FiltroSeguimiento.Finalizadas, inicio.AddHours(24)));
+            Assert.False(entrega.MostrarPlazoEmision);
+            var historial = await servicio.HistorialAsync(owner, publicada, Ct);
+            Assert.Contains(historial, x => x.Tipo == TipoHechoSolicitud.Publicacion && x.Titulo == "Documento disponible");
             Assert.Equal(FiltroSeguimiento.Recientes, viejo.Grupo(inicio.AddYears(1)));
             Assert.Equal(FiltroSeguimiento.Activas, Assert.Single(propias, x => x.ExpedienteId == retenida.ExpedienteId).Grupo(inicio.AddYears(1)));
             Assert.Equal(inicio.AddHours(48), entrega.PlazoHastaUtc);
@@ -124,7 +129,9 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Null(await UseCertAsync(provider, x => x.DescargarAsync("otro-ciudadano", publicada, Ct)));
             var evidencia = Seal(provider, new(orden.Referencia, id, Guid.NewGuid(), orden.Importe, orden.Moneda, inicio));
             Assert.Equal("CONCILIACION_EXCEPCIONAL", (await ReceiveAsync(provider, evidencia)).Codigo);
-            Assert.Equal(FiltroSeguimiento.Activas, Assert.Single(await servicio.ConsultarAsync(owner, id, Ct)).Grupo(clock.GetUtcNow()));
+            var pendiente = Assert.Single(await servicio.ConsultarAsync(owner, id, Ct));
+            Assert.Equal(FiltroSeguimiento.Activas, pendiente.Grupo(clock.GetUtcNow()));
+            Assert.False(pendiente.Coincide(FiltroSeguimiento.Finalizadas, clock.GetUtcNow()));
         }, administracion: true);
 
     [LocalDbFact]

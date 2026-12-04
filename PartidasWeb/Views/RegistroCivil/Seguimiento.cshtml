@@ -2,11 +2,19 @@
 @{
     ViewData["Title"] = "Mis trámites";
 }
-<h1>Mis trámites</h1>
-<p>Cupos disponibles: <strong>@Model.CuposDisponibles</strong></p>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h2 mb-1">Mis trámites</h1>
+        <p class="mb-0">Cupos disponibles: <strong>@Model.CuposDisponibles de @SolicitudesCiudadanas.MaxCupos</strong></p>
+    </div>
+    @if (Model.BusquedaHabilitada)
+    {
+        <a asp-action="BuscarAutenticada" class="btn btn-primary">Solicitar partida</a>
+    }
+</div>
 @if (!Model.EsDetalle)
 {
-    <nav class="mb-3" aria-label="Filtrar trámites">
+    <nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Filtrar trámites">
         @foreach (var filtro in Enum.GetValues<FiltroSeguimiento>())
         {
             <a asp-action="Seguimiento" asp-route-filtro="@filtro" class="btn btn-outline-primary @(filtro == Model.Filtro ? "active" : "")"
@@ -16,98 +24,126 @@
 }
 @if (Model.Expedientes.Count == 0)
 {
-    <p>No hay trámites en esta vista.</p>
+    <partial name="_Alert" model="@("No hay trámites en esta vista.")" />
 }
 else
 {
-    <div class="table-responsive">
-        <table class="table table-striped">
-            <thead><tr><th>Expediente</th><th>Tipo</th><th>Estado</th><th>Actualizado (Perú)</th><th>Reserva de pago</th><th>Plazo de atención</th><th>Tarifa</th></tr></thead>
-            <tbody>
-            @foreach (var item in Model.Expedientes)
-            {
-                <tr>
-                    <td><a asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">@item.NumeroExpediente</a>
-                        @if (item.TieneDevolucion)
+    <div class="row g-3 mb-4">
+        @foreach (var item in Model.Expedientes)
+        {
+            <article class="@(Model.EsDetalle ? "col-12" : "col-lg-6")">
+                <div class="card card-body h-100">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                        <h2 class="h5 mb-0">Partida de @(item.TipoActa == TipoActa.Defuncion ? "defunción" : item.TipoActa.ToString().ToLowerInvariant())</h2>
+                        <partial name="_EstadoExpediente" model="item.Estado" />
+                    </div>
+                    <p class="text-muted mt-2 mb-2">Expediente
+                        <code class="portal-expediente d-block" id="ref-@item.ExpedienteId">@item.NumeroExpediente</code>
+                        @if (Model.EsDetalle)
                         {
-                            <a class="d-block" asp-controller="Devoluciones" asp-action="Estado" asp-route-id="@item.ExpedienteId">Consultar devolución</a>
+                            <button type="button" class="btn btn-sm btn-link" data-copy-reference="ref-@item.ExpedienteId"
+                                    aria-label="Copiar referencia del expediente" hidden>Copiar</button>
+                            <span role="status" class="d-block portal-status" id="copia-referencia"></span>
                         }
-                    </td>
-                    <td>@item.TipoActa @if (item.Titulares is { } titulares) { <span class="d-block">@titulares</span> }</td>
-                    <td>@Estado(item.Estado) @(item.EnConciliacion ? "· En conciliación" : "")</td>
-                    <td>@Fecha(item.FechaActualizacionUtc)</td>
-                    <td>@Fecha(item.ReservaHastaUtc)<span class="d-block">@Restante(item.ReservaHastaUtc, Model.AhoraUtc)</span></td>
-                    <td>@Fecha(item.PlazoHastaUtc)
-                        @if (item.MostrarPlazoEmision)
+                    </p>
+                    <dl class="row g-1 mb-3">
+                        @if (item.Titulares is { } titulares)
                         {
-                            <span class="d-block">@Restante(item.PlazoHastaUtc, Model.AhoraUtc)</span>
+                            <dt class="col-sm-5">@(item.TipoActa == TipoActa.Matrimonio ? "Contrayentes" : "Titular")</dt>
+                            <dd class="col-sm-7 portal-reference">@titulares</dd>
                         }
-                    </td>
-                    <td>
-                        @(item.Importe is { } importe ? $"{importe:0.00} {item.Moneda}" : "—")
+                        <dt class="col-sm-5">Actualizado (Perú)</dt>
+                        <dd class="col-sm-7"><time datetime="@item.FechaActualizacionUtc.ToString("O")">@HorarioPeruano.Mostrar(item.FechaActualizacionUtc)</time></dd>
+                        @if (item.ReservaHastaUtc is { } reserva)
+                        {
+                            <dt class="col-sm-5">Reserva de pago (Perú)</dt>
+                            <dd class="col-sm-7">@HorarioPeruano.Mostrar(reserva)<span class="d-block">@Restante(reserva, Model.AhoraUtc)</span></dd>
+                        }
+                        @if (item.PlazoHastaUtc is { } plazo)
+                        {
+                            <dt class="col-sm-5">@(item.MostrarPlazoEmision ? "Plazo de atención (Perú)" : "Plazo histórico de atención (Perú)")</dt>
+                            <dd class="col-sm-7">
+                                @HorarioPeruano.Mostrar(plazo)
+                                @if (item.MostrarPlazoEmision)
+                                {
+                                    <span class="d-block">@Restante(plazo, Model.AhoraUtc)</span>
+                                }
+                            </dd>
+                        }
+                        @if (item.Importe is { } importe)
+                        {
+                            <dt class="col-sm-5">Tarifa</dt>
+                            <dd class="col-sm-7">@SolicitudesCiudadanas.MostrarImporte(importe, item.Moneda)</dd>
+                        }
+                    </dl>
+                    @if (item.EnConciliacion)
+                    {
+                        <partial name="_Alert" model="@("Operación financiera en conciliación.")" />
+                    }
+                    <div class="d-flex flex-wrap gap-2 mt-auto">
+                        @if (!Model.EsDetalle)
+                        {
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Seguimiento" asp-route-id="@item.ExpedienteId"
+                               aria-label="Ver seguimiento del expediente @item.NumeroExpediente">Ver seguimiento</a>
+                        }
                         @if (item.Importe.HasValue && item.Estado == EstadoExpediente.PendientePago)
                         {
-                            <a class="d-block" asp-controller="PagosSat" asp-action="Orden" asp-route-id="@item.ExpedienteId">Pago SAT simulado</a>
-                        }
-                        @if (item.PlazoHastaUtc.HasValue)
-                        {
-                            <a class="d-block" asp-controller="PagosSat" asp-action="Constancia" asp-route-id="@item.ExpedienteId">Descargar constancia de pago</a>
+                            <a class="btn btn-primary btn-sm" asp-controller="PagosSat" asp-action="Orden" asp-route-id="@item.ExpedienteId">Pago SAT simulado</a>
                         }
                         @if (item.Estado == EstadoExpediente.Entregado)
                         {
-                            <a class="d-block" asp-action="Descargar" asp-route-id="@item.ExpedienteId">Descargar emisión simulada</a>
+                            <a class="btn btn-primary btn-sm" asp-action="Descargar" asp-route-id="@item.ExpedienteId">Descargar emisión simulada</a>
                         }
-                        @if (Model.EsDetalle && item.PuedeSolicitarCancelacion)
+                        @if (item.PlazoHastaUtc.HasValue)
                         {
-                            <form asp-action="CancelarSolicitud" asp-route-id="@item.ExpedienteId" method="post" class="mt-2">
-                                <input type="hidden" name="revision" value="@item.Revision" />
-                                <input type="hidden" name="clave" value="@Guid.NewGuid()" />
-                                <button class="btn btn-outline-danger btn-sm">Confirmar cancelación sin pago</button>
-                            </form>
+                            <a class="btn btn-outline-primary btn-sm" asp-controller="PagosSat" asp-action="Constancia" asp-route-id="@item.ExpedienteId">Descargar constancia de pago</a>
                         }
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
+                        @if (item.TieneDevolucion)
+                        {
+                            <a class="btn btn-outline-primary btn-sm" asp-controller="Devoluciones" asp-action="Estado" asp-route-id="@item.ExpedienteId">Consultar devolución</a>
+                        }
+                    </div>
+                    @if (Model.EsDetalle && item.PuedeSolicitarCancelacion)
+                    {
+                        <form asp-action="CancelarSolicitud" asp-route-id="@item.ExpedienteId" method="post" class="mt-3">
+                            <input type="hidden" name="revision" value="@item.Revision" />
+                            <input type="hidden" name="clave" value="@Guid.NewGuid()" />
+                            <button class="btn btn-outline-danger btn-sm">Confirmar cancelación sin pago</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
     </div>
 }
-@if (Model.Historial.Count > 0)
-{
-    <h2>Historial</h2>
-    <ul>
-    @foreach (var hito in Model.Historial)
-    {
-        <li>@Fecha(hito.FechaUtc) (Perú) · @Estado(hito.Estado) @(hito.EnConciliacion ? "· En conciliación" : "")</li>
-    }
-    </ul>
-}
-<a asp-action="BuscarAutenticada" class="btn btn-outline-primary">Solicitar partida</a>
 @if (Model.EsDetalle)
 {
-    <a asp-action="Seguimiento" class="btn btn-link">Volver a Mis trámites</a>
+    <section class="card card-body mb-3" aria-labelledby="titulo-historial">
+        <h2 class="h4" id="titulo-historial">Historial</h2>
+        @if (Model.Historial.Count == 0)
+        {
+            <p class="text-muted mb-0">No hay hitos registrados para este trámite.</p>
+        }
+        else
+        {
+            <ol class="portal-timeline ms-2 mb-0">
+            @foreach (var hito in Model.Historial)
+            {
+                <li><strong class="d-block">@hito.Titulo</strong>
+                    <time class="text-muted" datetime="@hito.FechaUtc.ToString("O")">@HorarioPeruano.Mostrar(hito.FechaUtc) (Perú)</time>
+                </li>
+            }
+            </ol>
+        }
+    </section>
+    <a asp-action="Seguimiento" asp-route-id="" class="btn btn-outline-primary">Volver a Mis trámites</a>
+    <script src="~/js/referencia-expediente.js" asp-append-version="true" defer></script>
 }
 
 @functions {
-    private static string Fecha(DateTimeOffset? fecha) => HorarioPeruano.Mostrar(fecha);
-    private static string Restante(DateTimeOffset? vence, DateTimeOffset ahora)
+    private static string Restante(DateTimeOffset vence, DateTimeOffset ahora)
     {
-        if (vence is null)
-            return "";
-        var minutos = (long)Math.Ceiling((vence.Value - ahora).TotalMinutes);
+        var minutos = (long)Math.Ceiling((vence - ahora).TotalMinutes);
         return minutos <= 0 ? "Vencido" : $"Restan {minutos / 60} h {minutos % 60} min";
     }
-    private static string Estado(EstadoExpediente estado) => estado switch
-    {
-        EstadoExpediente.PendientePago => "Pendiente de pago",
-        EstadoExpediente.CerradaSinPago => "Cerrada sin pago",
-        EstadoExpediente.EnRevision => "En revisión",
-        EstadoExpediente.ColaTrabajador => "En cola de atención",
-        EstadoExpediente.Preparacion => "Preparada para firma",
-        EstadoExpediente.Subsanacion => "En subsanación interna",
-        EstadoExpediente.NoEmitible => "Emisión no viable",
-        EstadoExpediente.EnDevolucion => "Devolución autorizada",
-        EstadoExpediente.Devuelta => "Devuelta",
-        _ => estado.ToString()
-    };
 }

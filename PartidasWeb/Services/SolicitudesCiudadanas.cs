@@ -26,19 +26,28 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
     public const decimal Tarifa = 13.40m;
     public const string Moneda = "PEN";
     private static readonly TimeSpan Reserva = TimeSpan.FromMinutes(15);
-    private static readonly TimeSpan Plazo = TimeSpan.FromHours(48);
-    internal const int MaxCupos = 3;
+    public static TimeSpan PlazoAtencion { get; } = TimeSpan.FromHours(48);
+    public const int MaxCupos = 3;
+
+    public static string MostrarImporte(decimal importe, string? moneda)
+    {
+        var cantidad = importe.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+        return moneda == Moneda ? $"S/ {cantidad}" : $"{cantidad} {moneda}".TrimEnd();
+    }
 
     public DateTimeOffset AhoraUtc => clock.GetUtcNow();
 
     public async Task<int> CuposDisponiblesAsync(string propietario, CancellationToken ct) =>
         MaxCupos - await db.CuposSolicitudes.AsNoTracking().CountAsync(x => x.SolicitanteId == propietario, ct);
 
-    public Task<List<ExpedienteSummaryViewModel>> ConsultarAsync(string solicitante, Guid? id, CancellationToken ct) =>
-        db.SolicitudesCiudadanas.AsNoTracking()
+    public Task<List<ExpedienteSummaryViewModel>> ConsultarAsync(string solicitante, Guid? id, CancellationToken ct, int? limite = null)
+    {
+        var solicitudes = db.SolicitudesCiudadanas.AsNoTracking()
             .Where(x => x.SolicitanteId == solicitante && (!id.HasValue || x.ExpedienteId == id))
             .OrderByDescending(x => x.Expediente.FechaActualizacionUtc)
-            .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.Expediente.NumeroExpediente, x.Expediente.TipoActa,
+            .ThenByDescending(x => x.ExpedienteId);
+        var acotadas = limite is { } maximo ? solicitudes.Take(maximo) : solicitudes;
+        return acotadas.Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.Expediente.NumeroExpediente, x.Expediente.TipoActa,
                 x.Expediente.Estado, x.Expediente.FechaActualizacionUtc,
                 x.Expediente.Estado == EstadoExpediente.PendientePago ? x.ReservaHastaUtc : null,
                 x.PlazoHastaUtc, x.Importe, x.Moneda, x.PagoIncierto || x.ConciliacionExcepcional,
@@ -57,6 +66,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                     .Select(e => e.PublicadaUtc).FirstOrDefault(),
                 db.DevolucionesSatV2.Any(d => d.ExpedienteId == x.ExpedienteId)))
             .ToListAsync(ct);
+    }
 
     public async Task<IReadOnlyList<HitoSolicitudViewModel>> HistorialAsync(string solicitante, Guid id, CancellationToken ct)
     {
@@ -66,11 +76,22 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
         if (created is null)
             return [];
         var hechos = await db.HechosSolicitudes.AsNoTracking().Where(x => x.ExpedienteId == id && x.Tipo != TipoHechoSolicitud.OrdenAsociada)
-            .OrderBy(x => x.OcurridoUtc)
+            .OrderBy(x => x.OcurridoUtc).ThenBy(x => x.Referencia)
             .Select(x => new HitoSolicitudViewModel(x.Estado, x.OcurridoUtc,
-                x.Tipo == TipoHechoSolicitud.PagoIncierto || x.Resultado == "CONCILIACION_EXCEPCIONAL")).ToListAsync(ct);
+                x.Tipo == TipoHechoSolicitud.PagoIncierto || x.Resultado == "CONCILIACION_EXCEPCIONAL", x.Tipo, null)).ToListAsync(ct);
         hechos.Insert(0, new(EstadoExpediente.PendientePago, created.Value));
-        return hechos;
+        hechos.AddRange(await db.EvaluacionesImposibilidadEmision.AsNoTracking()
+            .Where(x => x.ExpedienteId == id && x.Estado == EstadoImposibilidadEmision.Confirmada && x.DecisionUtc.HasValue)
+            .OrderBy(x => x.Id)
+            .Select(x => new HitoSolicitudViewModel(EstadoExpediente.NoEmitible, x.DecisionUtc!.Value,
+                false, null, HitoComplementario.ImposibilidadConfirmada)).ToListAsync(ct));
+        hechos.AddRange(await (from evento in db.EventosDevolucionSat.AsNoTracking()
+                               join caso in db.DevolucionesSatV2.AsNoTracking() on evento.DevolucionId equals caso.Id
+                               where caso.ExpedienteId == id && evento.Operacion == "Autorizar"
+                               orderby evento.DevolucionId, evento.Clave
+                               select new HitoSolicitudViewModel(EstadoExpediente.EnDevolucion, evento.FechaUtc,
+                                   false, null, HitoComplementario.DevolucionAutorizada)).ToListAsync(ct));
+        return hechos.OrderBy(x => x.FechaUtc).ThenBy(x => x.OrdenEnEmpate).ToList();
     }
 
     public async Task<ResultadoSolicitud> CrearAsync(string solicitante, Guid actaId, Guid clave, bool confirmada,
@@ -243,7 +264,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
             case TipoHechoSolicitud.PagoConfirmado when pendiente:
                 solicitud.PagoIncierto = false;
                 solicitud.PagoConfirmadoUtc = hecho.OcurridoUtc.ToUniversalTime();
-                solicitud.PlazoHastaUtc = solicitud.PagoConfirmadoUtc + Plazo;
+                solicitud.PlazoHastaUtc = solicitud.PagoConfirmadoUtc + PlazoAtencion;
                 solicitud.Expediente.Estado = EstadoExpediente.Pagada;
                 avisos?.Registrar(hecho.ExpedienteId, hecho.Referencia, TipoAvisoTramite.PagoConfirmado, solicitante, hecho.Correlacion);
                 if (suspendida)

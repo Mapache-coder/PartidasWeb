@@ -2,45 +2,64 @@
 @{
     ViewData["Title"] = "Notificaciones";
     var leidos = ViewData["Leidos"] as bool?;
+    var detalle = string.Equals(ViewContext.RouteData.Values["action"] as string, "Detalle", StringComparison.OrdinalIgnoreCase);
 }
-<h1>Notificaciones</h1>
+<h1 class="h2">Notificaciones</h1>
+<partial name="_ResultadoOperacion" />
 @if (ViewData["NoLeidos"] is int noLeidos)
 {
-    <p>@noLeidos sin leer</p>
+    <p class="text-muted">@noLeidos sin leer</p>
 }
-<nav class="d-flex gap-3 mb-3" aria-label="Filtrar notificaciones">
-    <a asp-action="Index">Todas</a>
-    <a asp-action="Index" asp-route-leidos="false">No leídas</a>
-    <a asp-action="Index" asp-route-leidos="true">Leídas</a>
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Filtrar notificaciones">
+    @foreach (var (filtro, titulo) in new (bool?, string)[] { (null, "Todas"), (false, "No leídas"), (true, "Leídas") })
+    {
+        var activo = !detalle && filtro == leidos;
+        <a class="btn btn-outline-primary @(activo ? "active" : "")" aria-current="@(activo ? "page" : null)"
+           asp-action="Index" asp-route-leidos="@filtro">@titulo</a>
+    }
 </nav>
 @if (Model.Count == 0)
 {
-    <p>No hay notificaciones en esta vista.</p>
+    <partial name="_Alert" model="@("No hay notificaciones en esta vista.")" />
 }
-<ul class="list-group">
+<ul class="list-unstyled">
 @foreach (var aviso in Model)
 {
-    <li class="list-group-item">
-        <p class="mb-1"><a asp-action="Detalle" asp-route-id="@aviso.Id">@AvisosOperativos.Texto(aviso.Tipo)</a></p>
-        <time datetime="@aviso.CreadoUtc.ToString("O")">@HorarioPeruano.Mostrar(aviso.CreadoUtc) (Perú)</time>
-        @if (aviso.LeidoUtc is null)
-        {
-            <form asp-action="Leer" asp-route-id="@aviso.Id" asp-route-leidos="@leidos" method="post" class="mt-2">
-                <button type="submit" class="btn btn-outline-primary btn-sm">Marcar como leída</button>
-            </form>
-        }
-        else
-        {
-            <span class="ms-2">Leída</span>
-        }
-        @if (aviso.Ambito == AmbitoAvisoTramite.Ciudadano)
-        {
-            <a class="d-block mt-2" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@aviso.ExpedienteId">Ver trámite</a>
-        }
-        else
-        {
-            <p class="mb-0 mt-2">Expediente @aviso.ExpedienteId</p>
-        }
+    var sinLeer = aviso.LeidoUtc is null;
+    var mensaje = AvisosOperativos.Texto(aviso.Tipo);
+    var icono = aviso.Ambito == AmbitoAvisoTramite.Ciudadano ? "campana" : "aviso";
+    <li class="card card-body mb-3">
+        <div class="d-flex flex-wrap gap-2 align-items-start justify-content-between">
+            <h2 class="h6 mb-0">
+                <partial name="_IconoNavegacion" model="icono" />
+                @if (detalle)
+                {
+                    @mensaje
+                }
+                else
+                {
+                    <a asp-action="Detalle" asp-route-id="@aviso.Id">@mensaje</a>
+                }
+            </h2>
+            <span class="badge rounded-pill @(sinLeer ? "text-bg-primary" : "text-bg-secondary")">@(sinLeer ? "No leída" : "Leída")</span>
+        </div>
+        <time class="small text-muted my-2" datetime="@aviso.CreadoUtc.ToString("O")">@HorarioPeruano.Mostrar(aviso.CreadoUtc) (Perú)</time>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (aviso.Ambito == AmbitoAvisoTramite.Ciudadano)
+            {
+                <a class="btn btn-outline-primary btn-sm" asp-controller="RegistroCivil" asp-action="Seguimiento" asp-route-id="@aviso.ExpedienteId">Ver trámite</a>
+            }
+            else
+            {
+                <p class="small text-muted portal-reference mb-0">Expediente @aviso.ExpedienteId</p>
+            }
+            @if (sinLeer)
+            {
+                <form asp-action="Leer" asp-route-id="@aviso.Id" asp-route-leidos="@leidos" method="post">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Marcar como leída</button>
+                </form>
+            }
+        </div>
     </li>
 }
 </ul>

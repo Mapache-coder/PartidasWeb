@@ -42,7 +42,7 @@ public sealed class CitizenSessionActivityFilter(CitizenSessionStore sessions) :
 
     private static bool IsSuccessfulResult(IActionResult result) => result switch
     {
-        ChallengeResult or ForbidResult => false,
+        ChallengeResult or ForbidResult or PartialViewResult => false,
         ViewResult view => view.StatusCode is null or >= 200 and < 400,
         IStatusCodeActionResult status => status.StatusCode is null or >= 200 and < 400,
         FileResult or RedirectToActionResult or LocalRedirectResult => true,

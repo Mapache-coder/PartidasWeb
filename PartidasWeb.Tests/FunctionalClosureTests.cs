@@ -183,7 +183,7 @@ public sealed partial class CitizenRequestsSqlTests
             await using var portal = await OpenClosurePortalAsync(provider, acts[0], mailpit: true);
             using var browser = portal.Client();
             using var inbox = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
-                { BaseAddress = new Uri("http://127.0.0.1:8025"), Timeout = TimeSpan.FromSeconds(5) };
+                { BaseAddress = MailpitPruebas.Bandeja, Timeout = TimeSpan.FromSeconds(5) };
             const string oldEmail = "80000001@example.test";
             var newEmail = $"cierre-{Guid.NewGuid():N}@example.test";
             using var first = await portal.StartLoginAsync(browser, "80000001", LoginProfile.Ciudadano);
@@ -210,7 +210,8 @@ public sealed partial class CitizenRequestsSqlTests
                             continue;
                         var id = Uri.EscapeDataString(message.GetProperty("ID").GetString()!);
                         using var content = await inbox.GetFromJsonAsync<JsonDocument>($"/api/v1/message/{id}");
-                        return content!.RootElement.GetProperty("Text").GetString()!.Trim();
+                        var texto = content!.RootElement.GetProperty("Text").GetString()!.Trim();
+                        return subject == "Código de acceso" ? texto.Split('\n')[0].Trim() : texto;
                     }
                     await Task.Delay(250);
                 }
@@ -254,6 +255,10 @@ public sealed partial class CitizenRequestsSqlTests
             var aviso = Assert.Single(await avisos.BandejaAsync(OwnerRefund, null, Ct), x => x.Tipo == TipoAvisoTramite.EmisionFisicoIrrecuperable);
             Assert.Null(await avisos.ConsultarAsync("ajeno", aviso.Id, false, Ct));
             Assert.DoesNotContain("privada", AvisosOperativos.Texto(aviso.Tipo));
+            var solicitudes = scope.ServiceProvider.GetRequiredService<SolicitudesCiudadanas>();
+            var historial = await solicitudes.HistorialAsync(OwnerRefund, id, Ct);
+            Assert.Single(historial, x => x.Titulo == "Imposibilidad de emisión confirmada");
+            Assert.Empty(await solicitudes.HistorialAsync("ajeno", id, Ct));
             Assert.Equal(1, await db.CorreosTramite.CountAsync(x => x.AvisoId == aviso.Id));
         }, administracion: true);
 

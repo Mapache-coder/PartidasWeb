@@ -3,18 +3,19 @@
 @{
     ViewData["Title"] = "Solicitar acta";
 }
-<h1>Solicitar acta</h1>
+<section class="portal-narrow card card-body portal-highlight p-4">
+<h1 class="h2">Confirmar solicitud</h1>
 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
 @if (Model.Acta is { } acta && Model.Clave is { } clave)
 {
-    <dl>
-        <dt>Tipo de partida</dt><dd>@acta.Tipo</dd>
-        <dt>Número de acta</dt><dd>@acta.Numero</dd>
-        <dt>Año de inscripción</dt><dd>@acta.Anio</dd>
-        <dt>Año del hecho</dt><dd>@acta.AnioHecho</dd>
-        <dt>@(acta.Tipo == TipoActa.Matrimonio ? "Contrayentes" : "Titular")</dt>
-        <dd>@acta.Principal @if (acta.Segundo is { } segundo) { <span>y @segundo</span> }</dd>
-        <dt>Tarifa</dt><dd>S/ @SolicitudesCiudadanas.Tarifa.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) por una copia</dd>
+    <dl class="row g-1">
+        <dt class="col-sm-5">Tipo de partida</dt><dd class="col-sm-7">@acta.Tipo</dd>
+        <dt class="col-sm-5">Número de acta</dt><dd class="col-sm-7 portal-reference">@acta.Numero</dd>
+        <dt class="col-sm-5">Año de inscripción</dt><dd class="col-sm-7">@acta.Anio</dd>
+        <dt class="col-sm-5">Año del hecho</dt><dd class="col-sm-7">@acta.AnioHecho</dd>
+        <dt class="col-sm-5">@(acta.Tipo == TipoActa.Matrimonio ? "Contrayentes" : "Titular")</dt>
+        <dd class="col-sm-7 portal-reference">@acta.Principal @if (acta.Segundo is { } segundo) { <span>y @segundo</span> }</dd>
+        <dt class="col-sm-5">Tarifa</dt><dd class="col-sm-7">S/ @SolicitudesCiudadanas.Tarifa.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) por una copia</dd>
     </dl>
     <form asp-action="Solicitar" method="post" class="mb-3">
         <input type="hidden" name="ActaId" value="@acta.Id" />
@@ -36,4 +37,5 @@ else
         <p>La búsqueda para nuevas solicitudes no está disponible.</p>
     }
 }
-<a class="btn btn-outline-primary" asp-action="Seguimiento">Ver mis trámites</a>
+<a class="align-self-start" asp-action="Seguimiento">Ver mis trámites</a>
+</section>
