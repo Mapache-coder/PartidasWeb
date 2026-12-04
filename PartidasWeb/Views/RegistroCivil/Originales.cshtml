@@ -4,6 +4,7 @@
     ViewData["Title"] = "Originales registrales";
 }
 <h1 class="h3">Originales registrales</h1>
+<partial name="_ResultadoOperacion" />
 @if (Model.CanUpload)
 {
     <form asp-action="CargarOriginal" asp-route-id="@Model.ActaId" method="post" enctype="multipart/form-data" class="mb-4">

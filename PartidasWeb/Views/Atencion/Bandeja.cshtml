@@ -30,7 +30,7 @@ else
         {
             <tr>
                 <td><a asp-action="Detalle" asp-route-id="@tarea.Id">@tarea.Numero</a></td>
-                <td>@tarea.EstadoTramite</td>
+                <td><partial name="_EstadoExpediente" model="tarea.EstadoTramite" /></td>
                 <td>@PartidasWeb.Services.HorarioPeruano.Local(tarea.Vence).ToString("g")</td>
             </tr>
         }

@@ -1,0 +1,55 @@
+@model ActaSearchViewModel
+@{
+    ViewData["Title"] = "Búsqueda avanzada";
+    var etiquetaAnio = Model.Criterio == CriterioAnioPublico.Inscripcion ? "Año de inscripción" : Model.TipoActa switch
+    {
+        TipoActa.Nacimiento => "Año de nacimiento",
+        TipoActa.Matrimonio => "Año de matrimonio",
+        TipoActa.Defuncion => "Año de fallecimiento",
+        _ => "Año del hecho"
+    };
+}
+<h1>Búsqueda avanzada</h1>
+<p class="text-muted">Consulta una partida de nacimiento, matrimonio o defunción.</p>
+<form asp-action="Buscar" method="post" class="row g-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="col-md-3">
+        <label asp-for="TipoActa" class="form-label"></label>
+        <select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select" data-tipo-partida
+                data-nacimiento="@((int)TipoActa.Nacimiento)" data-matrimonio="@((int)TipoActa.Matrimonio)"
+                data-defuncion="@((int)TipoActa.Defuncion)" data-etiqueta-defuncion="Año de fallecimiento">
+            <option value="">Seleccione</option>
+        </select>
+        <span asp-validation-for="TipoActa" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="NumeroActa" class="form-label"></label>
+        <input asp-for="NumeroActa" class="form-control" />
+        <span asp-validation-for="NumeroActa" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Criterio" class="form-label">Buscar por</label>
+        <select asp-for="Criterio" asp-items="Html.GetEnumSelectList<CriterioAnioPublico>()" class="form-select"
+                data-criterio-anio data-inscripcion="@((int)CriterioAnioPublico.Inscripcion)"></select>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Anio" class="form-label" data-anio-hecho>@etiquetaAnio</label>
+        <input asp-for="Anio" class="form-control" required />
+        <span asp-validation-for="Anio" class="text-danger"></span>
+    </div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Buscar</button></div>
+</form>
+@if (Model.Resultado is { } resultado)
+{
+    <p class="mt-4" role="status">@(resultado switch
+    {
+        ResultadoConsultaPublica.Coincidencia => "Existe una coincidencia en el índice público.",
+        ResultadoConsultaPublica.Ambigua => "No se puede identificar una sola acta con estos datos. Selecciona «Año de inscripción» para precisar la consulta.",
+        _ => "No hay una coincidencia visible. Revisa los criterios o consulta a Registro Civil."
+    })</p>
+}
+<a asp-action="Buscar">Volver a Consultar partida</a>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/tipo-partida.js" asp-append-version="true" defer></script>
+}

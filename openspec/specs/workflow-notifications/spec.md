@@ -46,6 +46,13 @@ La bandeja SHALL mostrar avisos leídos y no leídos únicamente al destinatario
 - **THEN** se oculta la alerta y se deniega el marcado sin modificar el registro histórico de auditoría
 - **AND** el ciudadano conserva el acceso a los avisos de sus propias solicitudes
 
+#### Scenario: Consultar un aviso generado por un hecho confirmado
+
+- **WHEN** el portal confirma un hecho que genera un aviso ciudadano y su propietario abre la bandeja con sesión completa
+- **THEN** el aviso persistido aparece una sola vez en los filtros aplicables y en el contador cuando esté sin leer, con la misma propiedad en detalle y marcado
+- **AND** esa consulta no renueva la sesión y la entrega de correo no condiciona el acceso ni crea avisos duplicados
+- **AND** se conservan las notificaciones municipales y sus alertas de 24, 36 y 48 horas con las reglas vigentes de acceso y destinatario
+
 ### Requirement: Alertar y escalar usando el plazo original
 
 El sistema SHALL crear alertas internas a las 24 y 36 horas y escalar al vencer las 48 horas desde el pago confirmado ordinario, con destinatarios autorizados. SHALL excluir expedientes definitivamente cerrados, conservar el plazo original y deduplicar cada hito (PD-03, RF-15/23, RN-08/31).

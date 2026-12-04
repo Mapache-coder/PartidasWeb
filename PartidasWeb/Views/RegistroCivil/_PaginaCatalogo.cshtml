@@ -1,0 +1,38 @@
+@model ActaListViewModel
+
+@if (Model.Items.Count == 0)
+{
+    <p role="status">No hay más actas que coincidan con los filtros.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <caption class="visually-hidden">Actas registrales</caption>
+            <thead><tr><th>Tipo</th><th>Número/año</th><th>Titular principal</th><th>Disponibilidad documental</th><th>Estado registral</th><th>Acciones</th></tr></thead>
+            <tbody data-filas-catalogo>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td>@item.TipoActa</td><td>@item.NumeroActa / @item.Anio</td><td>@item.TitularPrincipal</td>
+                        <td>@(item.OriginalVigente ? "Con original digital vigente" : "Sin original digital vigente")</td>
+                        <td>@(item.Suspendida ? "Suspendida" : "Habilitada")</td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.ActaRegistralId">Ver</a>
+                            @if (Model.CanEdit)
+                            {
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.ActaRegistralId">Editar</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.Siguiente is { } siguiente)
+{
+    <a class="btn btn-outline-primary" data-siguiente-catalogo asp-action="Index" asp-route-cursor="@siguiente"
+       asp-route-tipoActa="@Model.TipoActa" asp-route-originalVigente="@Model.OriginalVigente"
+       asp-route-suspendida="@Model.Suspendida">Cargar más</a>
+}

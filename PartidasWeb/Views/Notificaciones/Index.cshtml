@@ -22,7 +22,7 @@
 {
     <li class="list-group-item">
         <p class="mb-1"><a asp-action="Detalle" asp-route-id="@aviso.Id">@AvisosOperativos.Texto(aviso.Tipo)</a></p>
-        <time datetime="@aviso.CreadoUtc.ToString("O")">@aviso.CreadoUtc.ToString("u")</time>
+        <time datetime="@aviso.CreadoUtc.ToString("O")">@HorarioPeruano.Mostrar(aviso.CreadoUtc) (Perú)</time>
         @if (aviso.LeidoUtc is null)
         {
             <form asp-action="Leer" asp-route-id="@aviso.Id" asp-route-leidos="@leidos" method="post" class="mt-2">

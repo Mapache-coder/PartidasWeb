@@ -1,10 +1,7 @@
 @model OrdenDevolucion?
 @{ ViewData["Title"] = "Caja de devoluciones"; }
 <h1>Caja de devoluciones simuladas</h1>
-@if (TempData["Devolucion"] is string resultado)
-{
-    <p class="alert alert-success" role="status">@resultado Sin valor monetario.</p>
-}
+<partial name="_ResultadoOperacion" />
 <form asp-action="Caja" method="get" class="mb-3">
     <label class="d-block">Escanea o ingresa el código<input class="form-control" name="referencia" inputmode="numeric" required /></label>
     <button class="btn btn-primary mt-2">Consultar orden</button>

@@ -100,7 +100,7 @@ public sealed class RegistryUniquenessSqlTests(ITestOutputHelper output)
                 .Select(i => (char)i).Where(char.IsWhiteSpace).ToArray());
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE dbo.ActasRegistrales SET VisibleEnConsulta = 1 WHERE ActaRegistralId = {acta}");
             var services = new MvcWorkflowServices(db);
-            Assert.True(await services.FindActaAsync(new ActaSearchViewModel
+            Assert.Equal(ResultadoConsultaPublica.Coincidencia, await services.ConsultarActaPublicaAsync(new ActaSearchViewModel
             {
                 TipoActa = TipoActa.Nacimiento, Anio = 2001,
                 NumeroActa = whitespace[..12] + "cláve\t-٠١" + whitespace[12..]

@@ -1,0 +1,31 @@
+@model ActaEditViewModel
+@{
+    var matrimonio = Model.TipoActa == TipoActa.Matrimonio;
+}
+<div class="col-md-6">
+    <label asp-for="TitularPrincipal" data-primer-participante class="form-label">@(matrimonio ? "Primer contrayente" : "Titular")</label>
+    <input asp-for="TitularPrincipal" class="form-control" required
+           data-msg-required="Ingresa el nombre del titular o del primer contrayente." />
+    <span asp-validation-for="TitularPrincipal" class="text-danger"></span>
+</div>
+<div class="col-md-6">
+    <label asp-for="DniTitularPrincipal" data-dni-primer-participante class="form-label">@(matrimonio ? "DNI del primer contrayente" : "DNI del titular")</label>
+    <input asp-for="DniTitularPrincipal" class="form-control" />
+    <span asp-validation-for="DniTitularPrincipal" class="text-danger"></span>
+</div>
+<fieldset class="col-12" data-segundo-contrayente>
+    <legend class="h6">Segundo contrayente (solo matrimonio)</legend>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="TitularSecundario" class="form-label">Nombre del segundo contrayente</label>
+            <input asp-for="TitularSecundario" class="form-control" required="@matrimonio"
+                   data-msg-required="Ingresa el nombre del segundo contrayente." />
+            <span asp-validation-for="TitularSecundario" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="DniTitularSecundario" class="form-label">DNI del segundo contrayente</label>
+            <input asp-for="DniTitularSecundario" class="form-control" />
+            <span asp-validation-for="DniTitularSecundario" class="text-danger"></span>
+        </div>
+    </div>
+</fieldset>

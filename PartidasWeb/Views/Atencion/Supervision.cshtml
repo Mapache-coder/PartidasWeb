@@ -12,7 +12,7 @@
 @foreach (var tarea in Model.Tareas)
 {
     <article class="border rounded p-3 mb-3">
-        <p><strong>@tarea.Numero</strong> · @tarea.EstadoTramite · Vence @PartidasWeb.Services.HorarioPeruano.Local(tarea.Vence).ToString("g") (Perú)</p>
+        <p><strong>@tarea.Numero</strong> · <partial name="_EstadoExpediente" model="tarea.EstadoTramite" /> · Vence @HorarioPeruano.Mostrar(tarea.Vence) (Perú)</p>
         @if (tarea.Estado != EstadoAtencionPagada.Cola && Model.Trabajadores.Any(x => x != tarea.Trabajador))
         {
             <form asp-action="Reasignar" asp-route-id="@tarea.Id" method="post" class="row g-2">

@@ -1,0 +1,74 @@
+## MODIFIED Requirements
+
+### Requirement: Conservar participantes y datos históricos por acta
+
+El catálogo SHALL conservar nombres históricos, DNI opcionales y el año del hecho cuando esté acreditado. SHALL representar ambos contrayentes del matrimonio cuando consten y conservar identificadores, relaciones e historial del acta (RF-02/17/33).
+
+#### Scenario: Matrimonio con dos contrayentes
+
+- **WHEN** el acta de matrimonio identifica a dos contrayentes
+- **THEN** conserva ambos nombres históricos y cada DNI disponible, manteniendo sus datos asociados al acta
+
+#### Scenario: Registro heredado incompleto
+
+- **WHEN** un acta histórica carece de DNI, año del hecho o datos de un contrayente
+- **THEN** conserva los valores disponibles y sus relaciones, sin inventar identidades ni inferir el año del hecho a partir del año registral
+
+#### Scenario: Corregir un participante con historial
+
+- **WHEN** el personal autorizado confirma una corrección válida de participante sobre la versión vigente del acta
+- **THEN** se guarda la nueva revisión del participante junto con la corrección del acta y se conserva la revisión anterior
+- **AND** una versión obsoleta no crea una revisión ni modifica el acta
+
+#### Scenario: Formularios y detalle según el tipo de partida
+
+- **WHEN** el personal autorizado crea, edita o consulta el detalle de un acta
+- **THEN** nacimiento y defunción muestran un titular y matrimonio muestra ambos contrayentes según los datos acreditados
+- **AND** los formularios de alta y edición exigen ambos nombres para matrimonio antes de enviar, mantienen el DNI opcional y excluyen los campos secundarios al cambiar a nacimiento o defunción
+- **AND** el servidor exige los participantes aplicables para nuevas escrituras, rechaza combinaciones inválidas y conserva los datos históricos sin eliminar ni inferir información
+
+### Requirement: Administrar registros existentes con capacidad vigente
+
+El sistema SHALL exigir capacidad explícita para incorporar actas existentes y corregir, suspender o rehabilitar registros. SHALL comprobar versión y motivo y conservar expedientes, historial y documentos emitidos. Una suspensión SHALL bloquear nuevas solicitudes y habilitar solo el cierre impagado acreditado.
+
+#### Scenario: Corrección o cambio de elegibilidad
+
+- **WHEN** el personal autorizado confirma una incorporación, corrección, suspensión o rehabilitación con datos vigentes
+- **THEN** se aplica el cambio registral permitido y se registra actor, fecha, acción, resultado y motivo
+- **AND** se preservan las relaciones, hechos de trámite, originales y documentos ya emitidos
+
+#### Scenario: Cuenta sin capacidad o versión obsoleta
+
+- **WHEN** la concesión fue revocada o un cambio concurrente vuelve obsoleta la versión
+- **THEN** se rechaza la operación sin modificar el registro ni exponer sus datos privados
+
+#### Scenario: Suspensión con órdenes impagadas o inciertas
+
+- **WHEN** un acta se suspende mientras tiene órdenes o reservas en curso
+- **THEN** el servidor deniega cobros nuevos y permite cerrar impagadas solo después de acreditar ausencia definitiva de pago
+- **AND** las operaciones inciertas conservan su evidencia y cupo y siguen las reglas vigentes de conciliación y devolución
+
+#### Scenario: Suspensión con expedientes pagados
+
+- **WHEN** un expediente pagado se vincula a un acta suspendida
+- **THEN** queda en revisión registral y se bloquean preparación automática y nuevas emisiones hasta resolver la incidencia
+- **AND** el pago, el plazo original, el historial, las preparaciones y los documentos emitidos se preservan
+- **AND** la suspensión y un evento de revisión por cada expediente pagado con cupo ocupado se guardan en una sola transacción
+
+#### Scenario: Reintento o retroceso de una suspensión
+
+- **WHEN** dos operaciones intentan suspender la misma revisión o falla la escritura de auditoría
+- **THEN** solo la transición confirmada genera los eventos correspondientes, sin duplicarlos al reintentar
+- **AND** si se revierte la transacción, el acta y los eventos conservan su estado anterior
+
+#### Scenario: Catálogo filtrado por tipo, disponibilidad documental y estado registral
+
+- **WHEN** el personal con capacidad vigente filtra por tipo de acta, presencia de original digital vigente, estado registral habilitado o suspendido, o una combinación de estos criterios
+- **THEN** SQL Server aplica los filtros antes de materializar y conserva los criterios en el listado y sus páginas posteriores
+- **AND** la disponibilidad se deriva de la versión vigente y el estado registral de la suspensión del acta, incluso sin expediente y sin duplicar datos ni alterar la aptitud
+
+#### Scenario: Paginación acotada del catálogo
+
+- **WHEN** se abre el catálogo autorizado o se carga el siguiente lote con «Cargar más»
+- **THEN** SQL Server devuelve lotes de 25 registros salvo el último, en orden estable con desempate único y filtros conservados, y la navegación evita peticiones simultáneas y descarta continuaciones de filtros obsoletos
+- **AND** el botón permite avanzar con teclado y el servidor comprueba la capacidad en cada petición

@@ -29,7 +29,7 @@
         <dt>Referencia</dt><dd>@orden.Referencia</dd>
         <dt>Importe</dt><dd>S/ @orden.Importe.ToString("0.00", CultureInfo.InvariantCulture) @orden.Moneda</dd>
         <dt>Estado</dt><dd>@orden.Estado</dd>
-        <dt>Vence (UTC)</dt><dd>@orden.VenceUtc.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+        <dt>Vence (Perú)</dt><dd>@HorarioPeruano.Mostrar(orden.VenceUtc)</dd>
         @if (orden.Comprobante is { } comprobante)
         {
             <dt>Referencia de cobro</dt><dd>@comprobante</dd>

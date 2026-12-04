@@ -227,11 +227,101 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
     }
 
     [Fact]
+    public async Task AuthenticatedRegistrySearchUsesOnlyFormDataAndKeepsDniOutOfGeneratedUrls()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        using var owner = await isolated.SignInAsync("80000003", LoginProfile.Ciudadano);
+        using var visitor = isolated.Client();
+        using var municipal = await isolated.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+        const string path = "/RegistroCivil/BuscarAutenticada";
+        const string dni = "80000100";
+        const string otherDni = "80000199";
+        var form = await owner.GetStringAsync(path);
+        var token = Portal.Token(form);
+        var criteria = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token, ["Tipo"] = "0", ["Dni"] = dni, ["AnioHecho"] = "2024"
+        };
+
+        using var onlyInQuery = await Portal.PostAsync(owner, $"{path}?Dni={dni}",
+            new(criteria.Where(field => field.Key != "Dni")));
+        using var mixed = await Portal.PostAsync(owner, $"{path}?dNi={otherDni}&Tipo=1&AnioHecho=2025", criteria);
+        using var wrongPath = await Portal.PostAsync(owner, $"{path}/{otherDni}", criteria);
+        using var invalidForm = await Portal.PostAsync(owner, path, new(criteria) { ["AnioHecho"] = otherDni });
+        using var unauthenticated = await visitor.GetAsync($"{path}?Dni={dni}");
+        using var denied = await municipal.GetAsync($"{path}/{otherDni}?Dni={dni}");
+        Assert.Equal("/Cuenta/Login", unauthenticated.Headers.Location?.AbsolutePath);
+        Assert.Equal("/Cuenta/AccesoDenegado", denied.Headers.Location?.AbsolutePath);
+
+        foreach (var response in new[] { onlyInQuery, mixed, wrongPath, invalidForm })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var rejected = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain(dni, rejected);
+            Assert.DoesNotContain(otherDni, rejected);
+            Assert.DoesNotContain("name=\"seleccion\"", rejected);
+            Assert.Null(response.Headers.Location);
+        }
+        foreach (var response in new[] { unauthenticated, denied })
+        {
+            var url = Uri.UnescapeDataString(response.Headers.Location!.OriginalString);
+            Assert.DoesNotContain(dni, url);
+            Assert.DoesNotContain(otherDni, url);
+            Assert.Contains($"ReturnUrl={path}", url);
+        }
+
+        using var withoutToken = await Portal.PostAsync(owner, path, new(criteria.Where(field => field.Key != "__RequestVerificationToken")));
+        Assert.Equal(HttpStatusCode.BadRequest, withoutToken.StatusCode);
+        using var valid = await Portal.PostAsync(owner, path, criteria);
+        Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
+        var results = await valid.Content.ReadAsStringAsync();
+        Assert.Contains("name=\"seleccion\"", results);
+        Assert.Contains(Portal.PrivateName, WebUtility.HtmlDecode(results));
+        foreach (Match match in Regex.Matches(results, "\\b(?:action|href)=\"([^\"]+)\""))
+            Assert.DoesNotContain(dni, Uri.UnescapeDataString(WebUtility.HtmlDecode(match.Groups[1].Value)));
+
+        using var selected = await Portal.PostAsync(owner, "/RegistroCivil/SeleccionarActa", new()
+        {
+            ["seleccion"] = Portal.Field(results, "seleccion"), ["__RequestVerificationToken"] = Portal.Token(results)
+        });
+        Assert.Equal(HttpStatusCode.OK, selected.StatusCode);
+        var confirmation = await selected.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(dni, confirmation);
+        using var created = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar",
+            new(Portal.Confirmacion(confirmation)) { ["__RequestVerificationToken"] = Portal.Token(confirmation) });
+        Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
+        Assert.DoesNotContain(dni, Uri.UnescapeDataString(created.Headers.Location!.OriginalString));
+
+        const string operation = "RegistroCivil.BuscarAutenticada";
+        await isolated.WaitForAuditAsync(rows => rows.Any(row => row.Operacion == operation &&
+            row.CodigoError == "CONSULTA_REGISTRAL_AUTORIZADA"));
+        var audit = (await isolated.AuditAsync()).Where(row => row.Operacion == operation).ToList();
+        Assert.Contains(audit, row => row.Resultado == ResultadoAuditoria.Rechazo && row.CodigoError == "CRITERIO_REGISTRAL_INVALIDO");
+        Assert.All(audit, row =>
+        {
+            var data = $"{row.ActorId} {row.Recurso} {row.CodigoError}";
+            Assert.DoesNotContain(dni, data);
+            Assert.DoesNotContain(otherDni, data);
+        });
+        isolated.FailNextAuditFor(operation);
+        using var rejectedWithAuditFailure = await Portal.PostAsync(owner, $"{path}?Dni={otherDni}", criteria);
+        Assert.Equal(HttpStatusCode.BadRequest, rejectedWithAuditFailure.StatusCode);
+        var diagnosticPrefix = $"Fallo de auditoría de {operation}";
+        await isolated.WaitForDiagnosticAsync(diagnosticPrefix);
+        var diagnostic = Assert.Single(isolated.Diagnostics, line => line.StartsWith(diagnosticPrefix, StringComparison.Ordinal));
+        Assert.DoesNotContain(dni, diagnostic);
+        Assert.DoesNotContain(otherDni, diagnostic);
+    }
+
+    [Fact]
     public async Task CitizenRequestsRequireConfirmationAndProtectOwnership()
     {
+        await using var portal = new Portal();
+        await portal.InitializeAsync();
         using var owner = await portal.SignInAsync("80000003", LoginProfile.Ciudadano);
         using var other = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
-        var page = await owner.GetStringAsync("/RegistroCivil/Solicitar");
+        var page = await owner.GetStringAsync("/RegistroCivil/BuscarAutenticada");
         var criteria = new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = Portal.Token(page), ["Busqueda.TipoActa"] = "0",
@@ -240,26 +330,51 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var unavailable = await Portal.PostAsync(owner, "/RegistroCivil/PrepararSolicitud", criteria);
         Assert.Equal(HttpStatusCode.NotFound, unavailable.StatusCode);
         criteria["Busqueda.NumeroActa"] = "900";
-        using var prepared = await Portal.PostAsync(owner, "/RegistroCivil/PrepararSolicitud", criteria);
-        Assert.Equal(HttpStatusCode.OK, prepared.StatusCode);
-        var confirmation = await prepared.Content.ReadAsStringAsync();
+        using var legacy = await Portal.PostAsync(owner, "/RegistroCivil/PrepararSolicitud", criteria);
+        Assert.Equal(HttpStatusCode.NotFound, legacy.StatusCode);
+        using var legacySearch = await Portal.PostAsync(owner, "/RegistroCivil/BuscarAutenticada", new()
+        {
+            ["__RequestVerificationToken"] = Portal.Token(page), ["Tipo"] = "0", ["Numero"] = "900", ["AnioRegistral"] = "2026"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, legacySearch.StatusCode);
+        using var direct = await Portal.PostAsync(owner, "/RegistroCivil/SeleccionarActa", new()
+        {
+            ["__RequestVerificationToken"] = Portal.Token(page), ["id"] = portal.Record.ToString()
+        });
+        Assert.Equal(HttpStatusCode.NotFound, direct.StatusCode);
+
+        var confirmation = await Portal.PrepararSolicitudAsync(owner, "80000100");
         Assert.DoesNotContain("80000100", confirmation);
         Assert.Contains("13.40", confirmation);
-        var fields = new Dictionary<string, string>
-        {
-            ["ActaId"] = Portal.Field(confirmation, "ActaId"), ["Clave"] = Portal.Field(confirmation, "Clave"),
-            ["Confirmada"] = "true", ["CiudadanoId"] = "80000002", ["Importe"] = "0.01"
-        };
+        Assert.Contains(Portal.PrivateName, WebUtility.HtmlDecode(confirmation));
+        var fields = Portal.Confirmacion(confirmation);
+        fields["CiudadanoId"] = "80000002";
+        fields["Importe"] = "0.01";
         using var missingToken = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
         Assert.Equal(HttpStatusCode.BadRequest, missingToken.StatusCode);
         fields["__RequestVerificationToken"] = Portal.Token(confirmation);
         var before = await portal.CountRecordsAsync();
+        using var anotherSession = await portal.SignInAsync("80000003", LoginProfile.Ciudadano);
+        var anotherPage = await anotherSession.GetStringAsync("/RegistroCivil/Solicitar");
+        var alien = new Dictionary<string, string>(fields) { ["__RequestVerificationToken"] = Portal.Token(anotherPage) };
+        using var rejected = await Portal.PostAsync(anotherSession, "/RegistroCivil/Solicitar", alien);
+        Assert.Equal(HttpStatusCode.NotFound, rejected.StatusCode);
+        var withoutSelection = new Dictionary<string, string>(fields);
+        withoutSelection.Remove("Seleccion");
+        using var directRequest = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", withoutSelection);
+        Assert.Equal(HttpStatusCode.NotFound, directRequest.StatusCode);
+        Assert.Equal(before, await portal.CountRecordsAsync());
         using var created = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
         Assert.Equal(HttpStatusCode.Redirect, created.StatusCode);
         var detail = created.Headers.Location!.OriginalString;
         using var replay = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
         Assert.Equal(detail, replay.Headers.Location!.OriginalString);
         fields["Clave"] = Guid.NewGuid().ToString();
+        using var tampered = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(HttpStatusCode.NotFound, tampered.StatusCode);
+        var preparedAgain = await Portal.PrepararSolicitudAsync(owner, "80000100");
+        fields = Portal.Confirmacion(preparedAgain);
+        fields["__RequestVerificationToken"] = Portal.Token(preparedAgain);
         using var duplicate = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         var status = await owner.GetStringAsync(detail);
@@ -277,9 +392,11 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.Redirect, (await visitor.GetAsync(detail)).StatusCode);
         var after = await portal.CountRecordsAsync();
         Assert.Equal((before.Item1, before.Item2 + 1), after);
-        var propia = await portal.AddOwnActAsync("80000003");
-        fields["ActaId"] = propia.ToString();
-        fields["Clave"] = Guid.NewGuid().ToString();
+        await portal.AddOwnActAsync("80000003");
+        var own = await Portal.PrepararSolicitudAsync(owner, "80000003", TipoActa.Matrimonio);
+        fields = Portal.Confirmacion(own);
+        fields["__RequestVerificationToken"] = Portal.Token(own);
+        Assert.Contains("Contrayente ficticio", own);
         using var requestedOwnAct = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
         Assert.Equal(HttpStatusCode.Redirect, requestedOwnAct.StatusCode);
         Assert.NotEqual(detail, requestedOwnAct.Headers.Location!.OriginalString);
@@ -296,17 +413,17 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
     [Fact]
     public async Task SimulatedSatOrdersAndCashierUseLivePermissionsAndServerAmounts()
     {
+        await using var portal = new Portal();
+        await portal.InitializeAsync();
         using var owner = await portal.SignInAsync("80000004", LoginProfile.Ciudadano);
         using var other = await portal.SignInAsync("80000002", LoginProfile.Ciudadano);
         using var cashier = await portal.SignInAsync("caja-sat", LoginProfile.PersonalMunicipal);
         using var noGrant = await portal.SignInAsync("caja-sin-concesion", LoginProfile.PersonalMunicipal);
         using var administrator = await portal.SignInAsync("administrador", LoginProfile.PersonalMunicipal);
-        var page = await owner.GetStringAsync("/RegistroCivil/Solicitar");
-        using var request = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", new()
-        {
-            ["__RequestVerificationToken"] = Portal.Token(page), ["Confirmada"] = "true",
-            ["Clave"] = Guid.NewGuid().ToString(), ["ActaId"] = portal.Record.ToString()
-        });
+        var page = await Portal.PrepararSolicitudAsync(owner, "80000100");
+        var confirmation = Portal.Confirmacion(page);
+        confirmation["__RequestVerificationToken"] = Portal.Token(page);
+        using var request = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", confirmation);
         Assert.Equal(HttpStatusCode.Redirect, request.StatusCode);
         var id = request.Headers.Location!.OriginalString.Split('/').Last();
         await portal.MarcarSolicitudHistoricaAsync(Guid.Parse(id));
@@ -412,7 +529,12 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Contains("No hay una emisión verificable para esta consulta.", neutral);
         foreach (var query in new[] { $"?id={portal.Request}", "?id=invalido", $"?codigo={Guid.NewGuid()}" })
             Assert.Equal(neutral, await visitor.GetStringAsync(path + query));
-        Assert.Equal(neutral, await citizen.GetStringAsync(path + $"?id={portal.Request}"));
+        var signedIn = await citizen.GetStringAsync(path + $"?id={portal.Request}");
+        Assert.Contains("No hay una emisión verificable para esta consulta.", signedIn);
+        Assert.DoesNotContain(portal.Request.ToString(), signedIn);
+        Assert.DoesNotContain(Portal.PrivateName, signedIn);
+        Assert.DoesNotContain("80000001", signedIn);
+        Assert.DoesNotContain("/MesaPartes/Revisar", signedIn);
         Assert.DoesNotContain(Portal.PrivateName, neutral);
         Assert.DoesNotContain("80000001", neutral);
         Assert.DoesNotContain("Firma digital", neutral);
@@ -444,6 +566,203 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             Assert.NotEqual(Guid.Empty, entry.CorrelationId);
         });
         Assert.Equal(entries.Length, entries.Select(entry => entry.CorrelationId).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task PublicDniEntryOnlyPrefillsAnAuthenticatedSearch()
+    {
+        await using var portal = new Portal();
+        await portal.InitializeAsync();
+        using var browser = portal.Client();
+        const string start = "/RegistroCivil/Buscar";
+        const string post = "/RegistroCivil/ConsultarPartida";
+        const string protectedSearch = "/RegistroCivil/BuscarAutenticada";
+        const string targetDni = "80000100";
+        var initial = WebUtility.HtmlDecode(await browser.GetStringAsync(start));
+        Assert.Contains("Consultar partida", initial);
+        Assert.Contains("Búsqueda avanzada", initial);
+        Assert.DoesNotContain("ingresa un DNI de ocho dígitos", initial);
+        var fields = new Dictionary<string, string> { ["Tipo"] = "0", ["Dni"] = targetDni };
+        using var unprotected = await Portal.PostAsync(browser, post, fields);
+        Assert.Equal(HttpStatusCode.BadRequest, unprotected.StatusCode);
+        fields["__RequestVerificationToken"] = Portal.Token(initial);
+        using var unseen = await Portal.PostAsync(browser, post, new(fields) { ["Dni"] = "87774444" });
+        using var submitted = await Portal.PostAsync(browser, post, fields);
+        Assert.Equal(HttpStatusCode.Redirect, submitted.StatusCode);
+        Assert.Equal(unseen.Headers.Location, submitted.Headers.Location);
+        var location = Uri.UnescapeDataString(submitted.Headers.Location!.OriginalString);
+        Assert.Contains("/Cuenta/Login", location);
+        Assert.Contains($"returnUrl={protectedSearch}", location, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(targetDni, location);
+        var cookie = Assert.Single(submitted.Headers.GetValues("Set-Cookie"), c => c.StartsWith("MiPartida.ConsultaPendiente="));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(targetDni, cookie);
+        Assert.DoesNotContain(Portal.PrivateName, await submitted.Content.ReadAsStringAsync());
+        using var denied = await browser.GetAsync(protectedSearch);
+        Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+
+        using var login = await portal.StartLoginAsync(browser, "80000001", LoginProfile.Ciudadano, protectedSearch);
+        using var verified = await Portal.VerifyAsync(browser, await login.Content.ReadAsStringAsync(),
+            portal.MailFor("80000001@example.test", IdentityChallengePurpose.Login));
+        Assert.Equal(protectedSearch, verified.Headers.Location?.OriginalString);
+        var prefilled = await browser.GetStringAsync(protectedSearch);
+        Assert.Equal(targetDni, Portal.Field(prefilled, "Dni"));
+        Assert.DoesNotContain(Portal.PrivateName, prefilled);
+        Assert.DoesNotContain("name=\"seleccion\"", prefilled);
+        Assert.DoesNotContain((await portal.AuditAsync()), row => row.CodigoError == "CONSULTA_REGISTRAL_AUTORIZADA");
+        using var matches = await Portal.PostAsync(browser, protectedSearch, new()
+        {
+            ["__RequestVerificationToken"] = Portal.Token(prefilled), ["Tipo"] = "0",
+            ["Dni"] = targetDni, ["AnioHecho"] = "2024"
+        });
+        Assert.Equal(HttpStatusCode.OK, matches.StatusCode);
+        Assert.Contains(Portal.PrivateName, WebUtility.HtmlDecode(await matches.Content.ReadAsStringAsync()));
+        Assert.DoesNotContain(targetDni, await browser.GetStringAsync(protectedSearch));
+    }
+
+    [Fact]
+    public async Task CitizenHeaderAndLegacyRequestRouteOpenTheProtectedSearchDirectly()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        using var citizen = await isolated.SignInAsync("80000001", LoginProfile.Ciudadano);
+        using var staff = await isolated.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+        using var visitor = isolated.Client();
+        const string search = "/RegistroCivil/BuscarAutenticada";
+        const string legacy = "/RegistroCivil/Solicitar";
+        const string publicSearch = "/RegistroCivil/Buscar";
+
+        var home = await citizen.GetStringAsync("/RegistroCivil/BusquedaAvanzada");
+        Assert.Matches("<a[^>]*href=\"/RegistroCivil/BuscarAutenticada\"[^>]*>Solicitar partida</a>", home);
+        Assert.Contains("name=\"NumeroActa\"", home);
+        Assert.DoesNotContain("name=\"Dni\"", home);
+        foreach (var path in new[] { search, legacy })
+        {
+            var form = await citizen.GetStringAsync(path);
+            Assert.Contains($"action=\"{search}\"", form);
+            Assert.Contains("name=\"Dni\"", form);
+            Assert.Contains("name=\"AnioHecho\"", form);
+            Assert.DoesNotContain("name=\"NumeroActa\"", form);
+        }
+        foreach (var client in new[] { visitor, staff })
+        {
+            Assert.DoesNotContain("Solicitar partida", await client.GetStringAsync(publicSearch));
+            using var denied = await client.GetAsync(legacy + "?Dni=80000100");
+            Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+            var redirect = Uri.UnescapeDataString(denied.Headers.Location!.OriginalString);
+            Assert.Contains($"ReturnUrl={search}", redirect);
+            Assert.DoesNotContain("80000100", redirect);
+        }
+    }
+
+    [Fact]
+    public async Task PublicRegistrySearchKeepsMenusAndSessionsWithoutRenewingActivity()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        using var citizen = await isolated.SignInAsync("80000001", LoginProfile.Ciudadano);
+        using var municipal = await isolated.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+        using var visitor = isolated.Client();
+        const string ruta = "/RegistroCivil/Buscar";
+        var anterior = isolated.MailFor("80000001@example.test", IdentityChallengePurpose.Login);
+
+        for (var ronda = 0; ronda < 2; ronda++)
+        {
+            foreach (var (client, menu) in new[]
+                { (citizen, "Mis trámites"), (municipal, "Catálogo registral"), (visitor, "Acceso Ciudadano") })
+            {
+                using var get = await NavigateAsync(client, "/RegistroCivil/BusquedaAvanzada");
+                Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+                var formulario = WebUtility.HtmlDecode(await get.Content.ReadAsStringAsync());
+                Assert.Contains(menu, formulario);
+                Assert.Contains("Año de inscripción", formulario);
+                Assert.DoesNotContain("value=\"0\" id=\"Anio\"", formulario);
+                using var post = await Portal.PostAsync(client, ruta, new()
+                {
+                    ["TipoActa"] = "0", ["NumeroActa"] = "900", ["Anio"] = "2026",
+                    ["__RequestVerificationToken"] = Portal.Token(formulario)
+                });
+                var contenido = WebUtility.HtmlDecode(await post.Content.ReadAsStringAsync());
+                Assert.Contains(menu, contenido);
+                Assert.Contains("Existe una coincidencia en el índice público.", contenido);
+                Assert.DoesNotContain(Portal.PrivateName, contenido);
+                Assert.DoesNotContain("80000100", contenido);
+            }
+            Assert.Equal(HttpStatusCode.OK, (await citizen.GetAsync("/RegistroCivil/Seguimiento")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await municipal.GetAsync("/RegistroCivil/Index")).StatusCode);
+            if (ronda == 0) isolated.Clock.Advance(TimeSpan.FromMinutes(29));
+        }
+
+        isolated.Clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal("/Cuenta/Login", (await municipal.GetAsync("/RegistroCivil/Index")).Headers.Location?.AbsolutePath);
+        isolated.Clock.Advance(TimeSpan.FromMinutes(30));
+        Assert.Equal("/Cuenta/Login", (await citizen.GetAsync("/RegistroCivil/Seguimiento")).Headers.Location?.AbsolutePath);
+        Assert.Equal(anterior, isolated.MailFor("80000001@example.test", IdentityChallengePurpose.Login));
+    }
+
+    [Fact]
+    public async Task CatalogFiltersStaySelectedAndRequireLivePermission()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        using var maintainer = await isolated.SignInAsync("mantenimiento", LoginProfile.PersonalMunicipal);
+        using var citizen = await isolated.SignInAsync("80000001", LoginProfile.Ciudadano);
+        const string ruta = "/RegistroCivil/Index?TipoActa=2&OriginalVigente=false&Suspendida=false";
+        Assert.Equal(HttpStatusCode.Redirect, (await citizen.GetAsync(ruta)).StatusCode);
+        var pagina = await maintainer.GetStringAsync(ruta);
+        Assert.Contains("904 / 2026", pagina);
+        Assert.DoesNotContain("900 / 2026", pagina);
+        Assert.DoesNotContain("903 / 2026", pagina);
+        Assert.Matches("<option[^>]*selected=\"selected\"[^>]*value=\"2\"|<option[^>]*value=\"2\"[^>]*selected=\"selected\"", pagina);
+        Assert.Contains("904 / 2026", await maintainer.GetStringAsync(ruta + "&fragmento=true"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await maintainer.GetAsync(ruta + "&cursor=incorrecto")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await maintainer.GetAsync("/RegistroCivil/Index?TipoActa=500")).StatusCode);
+        await isolated.RevokeMaintenanceAsync();
+        Assert.Equal(HttpStatusCode.Redirect, (await maintainer.GetAsync(ruta + "&fragmento=true")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CitizenSelectionRequiresCurrentRecordVersionAndTheEnabledFictionalCatalog()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        using var citizen = await isolated.SignInAsync("80000001", LoginProfile.Ciudadano);
+        var page = await Portal.PrepararSolicitudAsync(citizen, "80000100");
+        var fields = Portal.Confirmacion(page);
+        fields["__RequestVerificationToken"] = Portal.Token(page);
+        await isolated.SuspendRecordAsync();
+        var before = await isolated.CountRecordsAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await Portal.PostAsync(citizen, "/RegistroCivil/Solicitar", fields)).StatusCode);
+        Assert.Equal(before, await isolated.CountRecordsAsync());
+
+        await using var disabled = new Portal { FictionalCitizenSearch = false };
+        await disabled.InitializeAsync();
+        using var another = await disabled.SignInAsync("80000001", LoginProfile.Ciudadano);
+        Assert.Equal(HttpStatusCode.NotFound, (await another.GetAsync("/RegistroCivil/BuscarAutenticada")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await another.GetAsync("/RegistroCivil/Buscar")).StatusCode);
+    }
+
+    [Fact]
+    public async Task CitizenRequestNoticeAppearsInOwnInboxAfterSelectingARecord()
+    {
+        await using var isolated = new Portal();
+        await isolated.InitializeAsync();
+        using var owner = await isolated.SignInAsync("80000001", LoginProfile.Ciudadano);
+        using var other = await isolated.SignInAsync("80000002", LoginProfile.Ciudadano);
+        var confirmation = await Portal.PrepararSolicitudAsync(owner, "80000100");
+        var fields = Portal.Confirmacion(confirmation);
+        fields["__RequestVerificationToken"] = Portal.Token(confirmation);
+        using var requested = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(HttpStatusCode.Redirect, requested.StatusCode);
+        using var repeat = await Portal.PostAsync(owner, "/RegistroCivil/Solicitar", fields);
+        Assert.Equal(requested.Headers.Location, repeat.Headers.Location);
+        var bandeja = WebUtility.HtmlDecode(await owner.GetStringAsync("/Notificaciones?leidos=false"));
+        Assert.Contains("1 sin leer", bandeja);
+        var notice = Assert.Single(Regex.Matches(bandeja, "/Notificaciones/Detalle/([a-f0-9-]+)"));
+        Assert.Contains("Tu solicitud se registró.", bandeja);
+        Assert.DoesNotContain("Tu solicitud se registró.", await other.GetStringAsync("/Notificaciones"));
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(notice.Value)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(notice.Value)).StatusCode);
     }
 
     [Fact]
@@ -482,9 +801,12 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             Assert.Contains("No hay una coincidencia visible", await absent.Content.ReadAsStringAsync());
             fields["NumeroActa"] = "";
             using var invalid = await Portal.PostAsync(anonymous, route, fields);
+            Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
             Assert.DoesNotContain("Existe una coincidencia", await invalid.Content.ReadAsStringAsync());
+            fields["NumeroActa"] = "900";
             for (var attempt = 6; attempt < 30; attempt++)
             {
+                fields["Criterio"] = (attempt % 2).ToString();
                 using var permitted = await Portal.PostAsync(anonymous, route, fields);
                 Assert.Equal(HttpStatusCode.OK, permitted.StatusCode);
             }
@@ -1152,7 +1474,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             using var browser = mailPortal.Client();
             using var inbox = new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false })
             {
-                BaseAddress = new Uri("http://127.0.0.1:8025"), Timeout = TimeSpan.FromSeconds(5)
+                BaseAddress = MailpitPruebas.Bandeja, Timeout = TimeSpan.FromSeconds(5)
             };
             const string dni = "99999991";
             var email = $"mailpit-{Guid.NewGuid():N}@example.test";
@@ -1214,7 +1536,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         public MailpitFactAttribute()
         {
             if (Environment.GetEnvironmentVariable("PARTIDAS_RUN_MAILPIT_TEST") != "1")
-                Skip = "Requiere una instancia temporal de Mailpit en los puertos locales 1025 y 8025.";
+                Skip = "Requiere una instancia temporal de Mailpit en loopback.";
         }
     }
 
@@ -1256,6 +1578,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         private readonly Mailbox mailbox = new();
         internal TestClock Clock { get; } = new();
         internal bool UseMailpit { get; init; }
+        internal bool FictionalCitizenSearch { get; init; } = true;
         internal TimeSpan? CookieWindowForPolling { get; init; }
         internal string? LocalDbConnection { get; init; }
         internal Uri Address => address;
@@ -1305,7 +1628,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["IdentityMail:Enabled"] = "true", ["IdentityMail:Provider"] = "Mailpit",
-                ["IdentityMail:Host"] = "127.0.0.1", ["IdentityMail:Port"] = "1025",
+                ["IdentityMail:Host"] = "127.0.0.1", ["IdentityMail:Port"] = MailpitPruebas.PuertoSmtp.ToString(),
                 ["IdentityMail:Sender"] = "demo@example.test", ["IdentityMail:PublicOrigin"] = "http://localhost"
             });
             builder.Services.AddV2Identity(builder.Configuration.GetSection(IdentityMailOptions.SectionName));
@@ -1319,6 +1642,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, PortalAuthorizationResultHandler>();
             builder.Services.AddScoped<MvcWorkflowServices>();
             builder.Services.AddScoped<SolicitudesCiudadanas>();
+            builder.Services.AddScoped<AvisosOperativos>();
+            builder.Services.AddScoped<DestinatariosHitos>();
             builder.Services.AddSingleton(new AtencionDigitalOptions());
             builder.Services.AddScoped<AtencionPagadaService>();
             builder.Services.AddScoped<CertificacionSimulada>();
@@ -1328,6 +1653,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             builder.Services.AddScoped<ConstanciasFinancieras>();
             builder.Services.AddSingleton<RecibosSatSimulados>();
             builder.Configuration["RegistryCatalog:PrivateRoot"] = RegistryFolder;
+            builder.Configuration["RegistryCatalog:FictionalCitizenSearch"] = FictionalCitizenSearch.ToString();
             builder.Services.AddRegistryCatalog(builder.Configuration);
             builder.Services.AddControllersWithViews(options =>
             {
@@ -1383,12 +1709,14 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             db.Expedientes.AddRange(Expediente(Request, "ASIGNADO"), Expediente(Expired, "EXPIRADO"), Expediente(Unassigned, "SIN-VINCULO"),
                 new Expediente { ExpedienteId = Correction, NumeroExpediente = "CORRECCION", CiudadanoId = "80000001", Estado = EstadoExpediente.Subsanacion },
                 new Expediente { NumeroExpediente = "SIN-VINCULO-CIUDADANO", CiudadanoId = "80000003" });
-            db.ActasRegistrales.Add(new ActaRegistral
+            var acta = new ActaRegistral
             {
                 ActaRegistralId = Record, ExpedienteId = Request, NumeroActa = "900", Anio = 2026, TitularPrincipal = PrivateName,
-                DniTitularPrincipal = "80000100", RowVersion = Version, OcrEstado = EstadoOcr.Validado, VisibleEnConsulta = true,
+                AnioHecho = 2024, DniTitularPrincipal = "80000100", RowVersion = Version, OcrEstado = EstadoOcr.Validado, VisibleEnConsulta = true,
                 DocumentoFuenteHash = new string('0', 64), DocumentoFuenteRef = "fixture"
-            });
+            };
+            db.ActasRegistrales.Add(acta);
+            VincularTitular(db, acta);
             db.ActasRegistrales.AddRange(
                 new ActaRegistral { NumeroActa = "901", Anio = 2026, TitularPrincipal = "Fixture restringida" },
                 new ActaRegistral { TipoActa = TipoActa.Matrimonio, NumeroActa = "903", Anio = 2026,
@@ -1531,6 +1859,30 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
 
         internal static string Token(string page) => Field(page, "__RequestVerificationToken");
 
+        internal static Dictionary<string, string> Confirmacion(string page) => new()
+        {
+            ["ActaId"] = Field(page, "ActaId"), ["Clave"] = Field(page, "Clave"),
+            ["Seleccion"] = Field(page, "Seleccion"), ["Confirmada"] = "true"
+        };
+
+        internal static async Task<string> PrepararSolicitudAsync(HttpClient client, string dni, TipoActa tipo = TipoActa.Nacimiento)
+        {
+            var form = await client.GetStringAsync("/RegistroCivil/BuscarAutenticada");
+            using var search = await PostAsync(client, "/RegistroCivil/BuscarAutenticada", new()
+            {
+                ["Tipo"] = ((int)tipo).ToString(), ["Dni"] = dni, ["AnioHecho"] = "2024",
+                ["__RequestVerificationToken"] = Token(form)
+            });
+            Assert.Equal(HttpStatusCode.OK, search.StatusCode);
+            var results = await search.Content.ReadAsStringAsync();
+            using var selection = await PostAsync(client, "/RegistroCivil/SeleccionarActa", new()
+            {
+                ["seleccion"] = Field(results, "seleccion"), ["__RequestVerificationToken"] = Token(results)
+            });
+            Assert.Equal(HttpStatusCode.OK, selection.StatusCode);
+            return WebUtility.HtmlDecode(await selection.Content.ReadAsStringAsync());
+        }
+
         internal static string Field(string page, string field)
         {
             var match = Regex.Match(page, $"name=\"{Regex.Escape(field)}\"[^>]*value=\"([^\"]+)\"");
@@ -1557,18 +1909,42 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
             var acta = new ActaRegistral
             {
-                TipoActa = TipoActa.Matrimonio, NumeroActa = "PROPIA-FICTICIA", Anio = 2026,
-                TitularPrincipal = "Titular ficticio", DniTitularPrincipal = dni, VisibleEnConsulta = true
+                TipoActa = TipoActa.Matrimonio, NumeroActa = "PROPIA-FICTICIA", Anio = 2026, AnioHecho = 2024,
+                TitularPrincipal = "Titular ficticio", TitularSecundario = "Contrayente ficticio",
+                DniTitularPrincipal = dni, VisibleEnConsulta = true
             };
             db.ActasRegistrales.Add(acta);
+            VincularTitular(db, acta);
             await db.SaveChangesAsync();
             return acta.ActaRegistralId;
+        }
+
+        private static void VincularTitular(AuditoriaDbContext db, ActaRegistral acta)
+        {
+            var persona = new PersonaRegistral();
+            db.ParticipantesRegistrales.Add(new ParticipanteRegistral
+            {
+                ActaRegistralId = acta.ActaRegistralId, Posicion = 1, Revision = 1,
+                Rol = acta.TipoActa == TipoActa.Matrimonio ? RolParticipanteRegistral.Contrayente : RolParticipanteRegistral.Titular,
+                NombreHistorico = acta.TitularPrincipal, Dni = acta.DniTitularPrincipal,
+                Persona = persona, PersonaRegistralId = persona.Id
+            });
         }
 
         internal async Task<bool> HasActaAsync(string number)
         {
             await using var scope = app.Services.CreateAsyncScope();
             return await scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>().ActasRegistrales.AnyAsync(x => x.NumeroActa == number);
+        }
+
+        internal async Task SuspendRecordAsync()
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            var acta = await db.ActasRegistrales.SingleAsync(x => x.ActaRegistralId == Record);
+            acta.Suspendida = true;
+            acta.RowVersion = [8, 7, 6, 5, 4, 3, 2, 1];
+            await db.SaveChangesAsync();
         }
 
         internal async Task<string> GetNameAsync()

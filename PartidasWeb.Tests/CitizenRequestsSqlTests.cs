@@ -329,7 +329,7 @@ public sealed partial class CitizenRequestsSqlTests
                 if (mailpit)
                     services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new IdentityMailOptions
                     {
-                        Enabled = true, Provider = "Mailpit", Host = "127.0.0.1", Port = 1025, Sender = "demo@example.test"
+                        Enabled = true, Provider = "Mailpit", Host = "127.0.0.1", Port = MailpitPruebas.PuertoSmtp, Sender = "demo@example.test"
                     })).AddScoped<ICorreoOperativo, SmtpIdentityMail>();
                 else
                     services.AddSingleton<CorreoTramitePrueba>().AddSingleton<ICorreoOperativo>(sp => sp.GetRequiredService<CorreoTramitePrueba>());

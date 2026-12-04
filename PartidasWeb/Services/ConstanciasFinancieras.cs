@@ -27,12 +27,19 @@ public sealed class ConstanciasFinancieras(AuditoriaDbContext db)
              pago.Importe!.Value, pago.Moneda!, pago.OcurridoUtc, false)).SingleOrDefaultAsync(ct);
 
     public Task<DatosConstanciaFinanciera?> DevolucionAsync(string propietario, Guid id, CancellationToken ct) =>
-        db.DevolucionesSatV2.AsNoTracking().Where(x => x.Id == id && x.Solicitud.SolicitanteId == propietario &&
-            x.Estado == EstadoDevolucionSat.Completada && x.CompletadaUtc != null &&
-            db.HechosSolicitudes.Any(h => h.Tipo == TipoHechoSolicitud.DevolucionCompletada && h.Referencia == x.Id &&
-                h.ExpedienteId == x.ExpedienteId && h.Resultado == "APLICADO"))
+        DevolucionesAcreditadas(db).Where(x => x.Id == id && x.Solicitud.SolicitanteId == propietario)
             .Select(x => new DatosConstanciaFinanciera(x.ExpedienteId, x.Solicitud.Expediente.NumeroExpediente,
                 x.Id, x.Importe, x.Moneda, x.CompletadaUtc!.Value, true)).SingleOrDefaultAsync(ct);
+
+    private static IQueryable<DevolucionSatV2> DevolucionesAcreditadas(AuditoriaDbContext db) =>
+        db.DevolucionesSatV2.AsNoTracking().Where(x =>
+            x.Estado == EstadoDevolucionSat.Completada && x.CompletadaUtc != null &&
+            db.HechosSolicitudes.Any(h => h.Tipo == TipoHechoSolicitud.DevolucionCompletada && h.Referencia == x.Id &&
+                h.ExpedienteId == x.ExpedienteId && h.Resultado == "APLICADO"));
+
+    public Task<List<Guid>> ConstanciasPropiasAsync(string propietario, Guid expediente, CancellationToken ct) =>
+        DevolucionesAcreditadas(db).Where(x => x.ExpedienteId == expediente && x.Solicitud.SolicitanteId == propietario)
+            .Select(x => x.Id).ToListAsync(ct);
 
     public static byte[] Crear(DatosConstanciaFinanciera datos)
     {

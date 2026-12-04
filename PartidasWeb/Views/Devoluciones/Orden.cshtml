@@ -3,7 +3,7 @@
 <h1>Orden de devolución simulada</h1>
 <p>Demostración académica sin valor monetario.</p>
 <p>Importe @Model.Caso.Importe.ToString("0.00") @Model.Caso.Moneda</p>
-<p>Vencimiento del código @Model.VenceUtc.ToString("u")</p>
+<p>Vencimiento del código @HorarioPeruano.Mostrar(Model.VenceUtc) (Perú)</p>
 @Html.Raw(Codigo128Sat.Renderizar(Model.Referencia))
 <p>@Model.Referencia</p>
 <button class="btn btn-outline-primary" type="button" onclick="window.print()">Imprimir orden</button>

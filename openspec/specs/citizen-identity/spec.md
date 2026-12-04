@@ -83,6 +83,13 @@ El sistema SHALL validar DNI y contraseña con Identity, conservar bloqueo y ret
 - **WHEN** una cuenta intenta usar otro perfil para acceder a una operación ciudadana sin segundo paso
 - **THEN** la operación ciudadana sigue denegada y las facultades institucionales conservan sus políticas
 
+#### Scenario: Navegación pública con sesión completa
+
+- **WHEN** el ciudadano con sesión vigente navega a «Buscar acta» y vuelve a una acción protegida con los permisos requeridos
+- **THEN** conserva el acceso mediante la sesión vigente y esa navegación no inicia un OTP nuevo
+- **AND** la confirmación inicial de correo sigue siendo un enlace de propósito distinto y un nuevo inicio ciudadano exige el OTP válido según las reglas vigentes
+- **AND** las consultas públicas y el polling no prolongan el límite de 60 minutos de inactividad ciudadana y una sesión expirada o revocada requiere nueva autenticación
+
 ### Requirement: Expirar la sesión ciudadana por inactividad
 
 El servidor SHALL expirar la sesión ciudadana tras 60 minutos sin actividad válida y SHALL exigir un nuevo acceso con DNI, contraseña y OTP. El estado SHALL conservarse ante solicitudes concurrentes y reinicios y SHALL respetar la revocación por SecurityStamp.

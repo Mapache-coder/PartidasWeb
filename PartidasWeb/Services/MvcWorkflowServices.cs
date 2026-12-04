@@ -10,9 +10,20 @@ public sealed class ActaDuplicadaException : Exception;
 
 public sealed class MvcWorkflowServices(AuditoriaDbContext db)
 {
-    public Task<bool> FindActaAsync(ActaSearchViewModel model, CancellationToken cancellationToken = default) =>
-        RegistryKey.Find(db, model.TipoActa!.Value, model.NumeroActa, model.Anio)
-            .AnyAsync(x => x.VisibleEnConsulta, cancellationToken);
+    public async Task<ResultadoConsultaPublica> ConsultarActaPublicaAsync(ActaSearchViewModel model, CancellationToken cancellationToken = default)
+    {
+        var actas = RegistryKey.FindByNumber(db, model.TipoActa!.Value, model.NumeroActa)
+            .Where(x => x.VisibleEnConsulta);
+        actas = model.Criterio == CriterioAnioPublico.Hecho
+            ? actas.Where(x => x.AnioHecho == model.Anio)
+            : actas.Where(x => x.Anio == model.Anio);
+        return (await actas.Take(2).CountAsync(cancellationToken)) switch
+        {
+            0 => ResultadoConsultaPublica.SinCoincidencia,
+            1 => ResultadoConsultaPublica.Coincidencia,
+            _ => ResultadoConsultaPublica.Ambigua
+        };
+    }
 
     public Task<bool> HasPotentialMatchAsync(ActaEditViewModel model, CancellationToken cancellationToken) =>
         RegistryKey.HasPotentialMatchAsync(db, new ActaRegistral
@@ -29,7 +40,7 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
             .Where(x => x.SolicitudCiudadana == null && x.CiudadanoId == ciudadanoId && (!id.HasValue || x.ExpedienteId == id))
             .OrderByDescending(x => x.FechaActualizacionUtc)
             .Select(x => new ExpedienteSummaryViewModel(x.ExpedienteId, x.NumeroExpediente, x.TipoActa, x.Estado,
-                x.FechaActualizacionUtc, null, null, null, null, false, null, null, false, false, null, null))
+                x.FechaActualizacionUtc, null, null, null, null, false, null, null, false, false, null, null, false))
             .ToListAsync(cancellationToken);
 
     public Task<bool> CanSubsanarAsync(Guid id, string owner, CancellationToken cancellationToken) =>
@@ -81,14 +92,27 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
             .ToListAsync(cancellationToken);
     }
 
-    public Task<List<ActaListItemViewModel>> GetActasAsync(TipoActa? tipo, EstadoExpediente? estado, CancellationToken cancellationToken = default) =>
-        db.ActasRegistrales.AsNoTracking()
+    internal const int TamanoPaginaCatalogo = 25;
+
+    public Task<List<ActaListItemViewModel>> GetActasAsync(TipoActa? tipo, bool? originalVigente, bool? suspendida,
+        CatalogoCursor? cursor, CancellationToken cancellationToken = default)
+    {
+        var consulta = db.ActasRegistrales.AsNoTracking()
             .Where(x => !tipo.HasValue || x.TipoActa == tipo)
-            .Where(x => !estado.HasValue || x.Expediente != null && x.Expediente.Estado == estado)
-            .OrderByDescending(x => x.FechaRegistroUtc)
+            .Where(x => !suspendida.HasValue || x.Suspendida == suspendida);
+        if (originalVigente is { } conOriginal)
+            consulta = consulta.Where(x =>
+                db.OriginalesDigitales.Any(o => o.ActaRegistralId == x.ActaRegistralId && o.Vigente) == conOriginal);
+        if (cursor is not null)
+            consulta = consulta.Where(x => x.FechaRegistroUtc < cursor.FechaRegistroUtc ||
+                x.FechaRegistroUtc == cursor.FechaRegistroUtc && x.ActaRegistralId.CompareTo(cursor.ActaId) < 0);
+        return consulta.OrderByDescending(x => x.FechaRegistroUtc).ThenByDescending(x => x.ActaRegistralId)
             .Select(x => new ActaListItemViewModel(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio,
-                x.TitularPrincipal, x.Expediente == null ? null : x.Expediente.Estado))
+                x.TitularPrincipal, x.Suspendida,
+                db.OriginalesDigitales.Any(o => o.ActaRegistralId == x.ActaRegistralId && o.Vigente), x.FechaRegistroUtc))
+            .Take(TamanoPaginaCatalogo + 1)
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<ReportsViewModel> GetReportsAsync(IReadOnlyCollection<Guid> assignedIds, CancellationToken cancellationToken = default)
     {
@@ -120,9 +144,9 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
                 Suspendida = x.Suspendida,
                 MotivoSuspension = canEdit ? x.MotivoSuspension : null,
                 TitularPrincipal = x.TitularPrincipal,
-                TitularSecundario = x.TitularSecundario,
+                TitularSecundario = x.TipoActa == TipoActa.Matrimonio ? x.TitularSecundario : null,
                 DniTitularPrincipal = x.DniTitularPrincipal,
-                DniTitularSecundario = x.DniTitularSecundario,
+                DniTitularSecundario = x.TipoActa == TipoActa.Matrimonio ? x.DniTitularSecundario : null,
                 Estado = x.Expediente == null ? null : x.Expediente.Estado,
                 VisibleEnConsulta = x.VisibleEnConsulta,
                 FechaRegistroUtc = x.FechaRegistroUtc,
@@ -183,9 +207,12 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
         acta.Anio = model.Anio;
         acta.AnioHecho = model.AnioHecho;
         acta.TitularPrincipal = model.TitularPrincipal.Trim();
-        acta.TitularSecundario = string.IsNullOrWhiteSpace(model.TitularSecundario) ? null : model.TitularSecundario.Trim();
         acta.DniTitularPrincipal = RegistryKey.NormalizeOptional(model.DniTitularPrincipal);
-        acta.DniTitularSecundario = RegistryKey.NormalizeOptional(model.DniTitularSecundario);
+        if (model.TipoActa == TipoActa.Matrimonio)
+        {
+            acta.TitularSecundario = string.IsNullOrWhiteSpace(model.TitularSecundario) ? null : model.TitularSecundario.Trim();
+            acta.DniTitularSecundario = RegistryKey.NormalizeOptional(model.DniTitularSecundario);
+        }
         acta.VisibleEnConsulta = model.VisibleEnConsulta;
     }
 

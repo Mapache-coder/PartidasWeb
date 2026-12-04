@@ -28,12 +28,21 @@ else
             {
                 <tr>
                     <td><a asp-action="Seguimiento" asp-route-id="@item.ExpedienteId">@item.NumeroExpediente</a>
-                        <a class="d-block" asp-controller="Devoluciones" asp-action="Estado" asp-route-id="@item.ExpedienteId">Estado de devolución</a></td>
+                        @if (item.TieneDevolucion)
+                        {
+                            <a class="d-block" asp-controller="Devoluciones" asp-action="Estado" asp-route-id="@item.ExpedienteId">Consultar devolución</a>
+                        }
+                    </td>
                     <td>@item.TipoActa @if (item.Titulares is { } titulares) { <span class="d-block">@titulares</span> }</td>
                     <td>@Estado(item.Estado) @(item.EnConciliacion ? "· En conciliación" : "")</td>
                     <td>@Fecha(item.FechaActualizacionUtc)</td>
                     <td>@Fecha(item.ReservaHastaUtc)<span class="d-block">@Restante(item.ReservaHastaUtc, Model.AhoraUtc)</span></td>
-                    <td>@Fecha(item.PlazoHastaUtc)<span class="d-block">@Restante(item.PlazoHastaUtc, Model.AhoraUtc)</span></td>
+                    <td>@Fecha(item.PlazoHastaUtc)
+                        @if (item.MostrarPlazoEmision)
+                        {
+                            <span class="d-block">@Restante(item.PlazoHastaUtc, Model.AhoraUtc)</span>
+                        }
+                    </td>
                     <td>
                         @(item.Importe is { } importe ? $"{importe:0.00} {item.Moneda}" : "—")
                         @if (item.Importe.HasValue && item.Estado == EstadoExpediente.PendientePago)
@@ -73,14 +82,14 @@ else
     }
     </ul>
 }
-<a asp-action="Solicitar" class="btn btn-outline-primary">Solicitar acta</a>
+<a asp-action="BuscarAutenticada" class="btn btn-outline-primary">Solicitar partida</a>
 @if (Model.EsDetalle)
 {
     <a asp-action="Seguimiento" class="btn btn-link">Volver a Mis trámites</a>
 }
 
 @functions {
-    private static string Fecha(DateTimeOffset? fecha) => fecha.HasValue ? PartidasWeb.Services.HorarioPeruano.Local(fecha.Value).ToString("dd/MM/yyyy HH:mm") : "—";
+    private static string Fecha(DateTimeOffset? fecha) => HorarioPeruano.Mostrar(fecha);
     private static string Restante(DateTimeOffset? vence, DateTimeOffset ahora)
     {
         if (vence is null)

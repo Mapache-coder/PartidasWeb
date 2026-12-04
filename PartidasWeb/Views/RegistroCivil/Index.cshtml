@@ -1,4 +1,4 @@
-@model ActaListViewModel
+﻿@model ActaListViewModel
 @{
     ViewData["Title"] = "Registro de actas";
 }
@@ -9,18 +9,22 @@
         <div class="d-flex gap-2"><a class="btn btn-outline-primary" asp-action="Importar">Importar catálogo</a><a class="btn btn-primary" asp-action="Create">Nueva acta</a></div>
     }
 </div>
-<form asp-action="Index" method="get" class="card card-body mb-4">
+<form asp-action="Index" method="get" class="card card-body mb-4" id="filtros-catalogo">
     <div class="row g-3 align-items-end">
-        <div class="col-md-4"><label asp-for="TipoActa" class="form-label">Tipo de acta</label><select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select"><option value="">Todos</option></select></div>
-        <div class="col-md-4"><label asp-for="Estado" class="form-label">Estado</label><select asp-for="Estado" asp-items="Html.GetEnumSelectList<EstadoExpediente>()" class="form-select"><option value="">Todos</option></select></div>
-        <div class="col-md-4"><button class="btn btn-outline-primary w-100" type="submit">Aplicar filtros</button></div>
+        <div class="col-md"><label asp-for="TipoActa">Tipo de acta</label><select asp-for="TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select"><option value="">Todos</option></select></div>
+        <div class="col-md">
+            <label asp-for="OriginalVigente">Disponibilidad documental</label>
+            <select asp-for="OriginalVigente" class="form-select"><option value="">Todas</option><option value="true">Con original digital vigente</option><option value="false">Sin original digital vigente</option></select>
+        </div>
+        <div class="col-md">
+            <label asp-for="Suspendida">Estado registral</label>
+            <select asp-for="Suspendida" class="form-select"><option value="">Todos</option><option value="false">Habilitada</option><option value="true">Suspendida</option></select>
+        </div>
+        <div class="col-md-auto"><button class="btn btn-outline-primary" type="submit">Aplicar filtros</button></div>
     </div>
 </form>
-@if (Model.Items.Count == 0)
-{
-    <div class="alert alert-info" role="status">No hay actas que coincidan con los filtros.</div>
-}
-else
-{
-    <div class="table-responsive"><table class="table table-hover align-middle"><caption class="visually-hidden">Actas registrales</caption><thead><tr><th>Tipo</th><th>Número/año</th><th>Titular principal</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>@foreach (var item in Model.Items) { <tr><td>@item.TipoActa</td><td>@item.NumeroActa / @item.Anio</td><td>@item.TitularPrincipal</td><td>@if (item.Estado is { } estado) { @await Html.PartialAsync("_EstadoExpediente", estado) } else { <span>Sin expediente</span> }</td><td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.ActaRegistralId">Ver</a> @if (Model.CanEdit) { <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.ActaRegistralId">Editar</a> }</td></tr> }</tbody></table></div>
-}
+<section id="resultados-catalogo" aria-label="Actas del catálogo">
+    <partial name="_PaginaCatalogo" model="Model" />
+</section>
+<p id="estado-carga-catalogo" role="status"></p>
+<script src="~/js/catalogo-paginado.js" asp-append-version="true" defer></script>

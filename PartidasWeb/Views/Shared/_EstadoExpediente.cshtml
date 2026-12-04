@@ -2,10 +2,18 @@
 @{
     var (cssClass, label) = Model switch
     {
-        EstadoExpediente.PendientePago => ("text-bg-secondary", "Pendiente"),
-        EstadoExpediente.EnRevision => ("text-bg-primary", "En proceso"),
-        EstadoExpediente.Subsanacion => ("text-bg-warning", "Observado"),
-        EstadoExpediente.Firmado or EstadoExpediente.Entregado => ("text-bg-success", "Aprobado"),
+        EstadoExpediente.PendientePago => ("text-bg-secondary", "Pendiente de pago"),
+        EstadoExpediente.Pagada => ("text-bg-primary", "Pago confirmado"),
+        EstadoExpediente.ColaTrabajador => ("text-bg-primary", "En cola de atención"),
+        EstadoExpediente.EnRevision => ("text-bg-primary", "En revisión"),
+        EstadoExpediente.Subsanacion => ("text-bg-warning", "En subsanación interna"),
+        EstadoExpediente.Preparacion => ("text-bg-primary", "Preparada para firma"),
+        EstadoExpediente.Firmado => ("text-bg-success", "Firmado"),
+        EstadoExpediente.Entregado => ("text-bg-success", "Entregado"),
+        EstadoExpediente.NoEmitible => ("text-bg-warning", "Emisión no viable"),
+        EstadoExpediente.EnDevolucion => ("text-bg-warning", "En devolución"),
+        EstadoExpediente.Devuelta => ("text-bg-success", "Devuelta"),
+        EstadoExpediente.CerradaSinPago => ("text-bg-secondary", "Cerrada sin pago"),
         _ => ("text-bg-light", Model.ToString())
     };
 }

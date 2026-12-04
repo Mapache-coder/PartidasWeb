@@ -33,23 +33,23 @@ public sealed class CatalogoRegistral(AuditoriaDbContext db, SolicitudesCiudadan
 
     public async Task<IReadOnlyList<CoincidenciaRegistral>> BuscarAsync(BusquedaRegistral consulta, CancellationToken ct)
     {
-        if (!options.FictionalCitizenSearch || consulta.Tipo is not { } tipo)
+        if (!options.FictionalCitizenSearch || consulta.Tipo is not { } tipo ||
+            consulta.Dni is not { } dni || !DniValido(dni) || consulta.AnioHecho is not (>= 1 and <= 9999))
             return [];
-        var actas = consulta.Dni is { } dni
-            ? db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo && x.AnioHecho == consulta.AnioHecho &&
+        var actas = db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo && x.AnioHecho == consulta.AnioHecho &&
                 x.Participantes.Any(p => p.Dni == dni && p.Rol != RolParticipanteRegistral.Historico &&
                     (p.Posicion == 1 || x.TipoActa == TipoActa.Matrimonio) &&
-                    !x.Participantes.Any(next => next.Posicion == p.Posicion && next.Revision > p.Revision)))
-            : RegistryKey.Find(db, tipo, consulta.Numero!, consulta.AnioRegistral!.Value);
+                    !x.Participantes.Any(next => next.Posicion == p.Posicion && next.Revision > p.Revision)));
         return await actas.Where(x => x.VisibleEnConsulta && !x.Suspendida).OrderBy(x => x.Anio)
             .ThenBy(x => x.NumeroActa).ThenBy(x => x.ActaRegistralId).Take(options.CitizenResultLimit)
             .Select(x => new CoincidenciaRegistral(x.ActaRegistralId, x.NumeroActa, x.Anio, x.AnioHecho,
-                x.TitularPrincipal, x.TipoActa == TipoActa.Matrimonio ? x.TitularSecundario : null)).ToListAsync(ct);
+                x.TitularPrincipal, x.TipoActa == TipoActa.Matrimonio ? x.TitularSecundario : null, x.RowVersion, null)).ToListAsync(ct);
     }
 
     public Task<ResumenActaSolicitable?> SeleccionarAsync(Guid id, CancellationToken ct) =>
         db.ActasRegistrales.AsNoTracking().Where(x => x.ActaRegistralId == id && x.VisibleEnConsulta && !x.Suspendida)
-            .Select(x => new ResumenActaSolicitable(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio)).SingleOrDefaultAsync(ct);
+            .Select(x => new ResumenActaSolicitable(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio, x.AnioHecho,
+                x.TitularPrincipal, x.TipoActa == TipoActa.Matrimonio ? x.TitularSecundario : null, x.RowVersion)).SingleOrDefaultAsync(ct);
 
     public async Task<bool> CambiarSuspensionAsync(Guid id, byte[] version, bool suspender, string motivo,
         OperationContext operation, CancellationToken ct)

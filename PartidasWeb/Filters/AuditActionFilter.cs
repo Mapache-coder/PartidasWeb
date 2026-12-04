@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Mvc;
@@ -32,8 +33,34 @@ public sealed class PortalAuthorizationResultHandler : IAuthorizationMiddlewareR
         PolicyAuthorizationResult authorizationResult)
     {
         if (authorizationResult.Forbidden || authorizationResult.Challenged)
+        {
             PortalAuditMiddleware.SetOutcome(context, ResultadoAuditoria.Rechazo, "ACCESO_DENEGADO");
+            if (context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>() is
+                { ControllerName: "RegistroCivil" } action &&
+                (action.ActionName == "BuscarAutenticada" ||
+                 action.ActionName == "Solicitar" && HttpMethods.IsGet(context.Request.Method)))
+                return RedirigirBusquedaAsync(context, policy, authorizationResult.Challenged);
+        }
         return defaultHandler.HandleAsync(next, context, policy, authorizationResult);
+    }
+
+    private static async Task RedirigirBusquedaAsync(HttpContext context, AuthorizationPolicy policy, bool challenge)
+    {
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = $"{context.Request.PathBase}/RegistroCivil/BuscarAutenticada"
+        };
+        Task RedirigirAsync(string? scheme) => challenge
+            ? context.ChallengeAsync(scheme, properties)
+            : context.ForbidAsync(scheme, properties);
+
+        if (policy.AuthenticationSchemes.Count == 0)
+        {
+            await RedirigirAsync(null);
+            return;
+        }
+        foreach (var scheme in policy.AuthenticationSchemes)
+            await RedirigirAsync(scheme);
     }
 }
 

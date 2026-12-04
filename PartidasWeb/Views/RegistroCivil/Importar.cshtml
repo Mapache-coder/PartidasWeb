@@ -23,6 +23,19 @@
 </form>
 @if (Model is { } reporte)
 {
+    var incorporadas = reporte.Filas.Count(f => f.Estado == "Incorporada");
+    if (reporte.Confirmacion is not null)
+    {
+        <p class="alert alert-info" role="status">Validación terminada. Revisa el reporte y confirma para incorporar las actas elegibles.</p>
+    }
+    else if (incorporadas > 0)
+    {
+        <p class="alert alert-success" role="status">Actas incorporadas: @incorporadas. Consulta el resultado de cada fila.</p>
+    }
+    else
+    {
+        <p class="alert alert-warning" role="status">No se incorporaron actas. Revisa el resultado de cada fila.</p>
+    }
     <table class="table">
         <thead><tr><th>Fila</th><th>Estado</th><th>Detalle</th></tr></thead>
         <tbody>

@@ -2,30 +2,53 @@ using System.ComponentModel.DataAnnotations;
 
 namespace PartidasWeb.Models;
 
-public sealed class ActaSearchViewModel
+public sealed class InicioConsultaPartidaViewModel
 {
-    [Required, Display(Name = "Tipo de acta")]
-    public TipoActa? TipoActa { get; set; }
-    [Required, StringLength(40), Display(Name = "Número de acta")]
-    public string NumeroActa { get; set; } = string.Empty;
-    [Range(1900, 9999), Display(Name = "Año")]
-    public short Anio { get; set; }
-    public bool? Exists { get; set; }
+    [Required, Display(Name = "Tipo de partida")]
+    public TipoActa? Tipo { get; set; }
+
+    [Required, StringLength(8), Display(Name = "DNI")]
+    public string? Dni { get; set; }
 }
 
-public sealed record ConfirmarSolicitudViewModel(Guid ActaId, Guid Clave, bool Confirmada);
+public sealed class ActaSearchViewModel
+{
+    [Required(ErrorMessage = "Selecciona el tipo de partida."), Display(Name = "Tipo de acta")]
+    public TipoActa? TipoActa { get; set; }
+    [Required(ErrorMessage = "Ingresa el número de acta."), StringLength(40), Display(Name = "Número de acta")]
+    public string NumeroActa { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Ingresa el año."), Range(1, 9999, ErrorMessage = "Ingresa un año válido."), Display(Name = "Año")]
+    public short? Anio { get; set; }
+    public CriterioAnioPublico Criterio { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public ResultadoConsultaPublica? Resultado { get; set; }
+}
 
-public sealed record ResumenActaSolicitable(Guid Id, TipoActa Tipo, string Numero, short Anio);
+public enum CriterioAnioPublico
+{
+    [Display(Name = "Año de inscripción")] Inscripcion,
+    [Display(Name = "Año del hecho")] Hecho
+}
 
-public sealed record FormularioSolicitudViewModel(ActaSearchViewModel Busqueda, ResumenActaSolicitable? Acta = null,
-    Guid? Clave = null);
+public enum ResultadoConsultaPublica { SinCoincidencia, Coincidencia, Ambigua }
+
+public sealed record ConfirmarSolicitudViewModel(Guid ActaId, Guid Clave, bool Confirmada, string? Seleccion);
+
+public sealed record ResumenActaSolicitable(Guid Id, TipoActa Tipo, string Numero, short Anio, short? AnioHecho,
+    string Principal, string? Segundo, byte[] Version);
+
+public sealed record FormularioSolicitudViewModel(ResumenActaSolicitable? Acta = null, Guid? Clave = null, string? Seleccion = null);
 
 public sealed record ExpedienteSummaryViewModel(Guid ExpedienteId, string NumeroExpediente, TipoActa TipoActa,
     EstadoExpediente Estado, DateTimeOffset FechaActualizacionUtc, DateTimeOffset? ReservaHastaUtc = null,
     DateTimeOffset? PlazoHastaUtc = null, decimal? Importe = null, string? Moneda = null,
     bool EnConciliacion = false, string? Titulares = null, Guid? Revision = null, bool CupoOcupado = false,
-    bool ObligacionFinancieraPendiente = false, DateTimeOffset? CierreConfirmadoUtc = null, DateTimeOffset? PublicadaUtc = null)
+    bool ObligacionFinancieraPendiente = false, DateTimeOffset? CierreConfirmadoUtc = null, DateTimeOffset? PublicadaUtc = null,
+    bool TieneDevolucion = false)
 {
+    public bool MostrarPlazoEmision => PlazoHastaUtc.HasValue && Estado is not
+        (EstadoExpediente.Entregado or EstadoExpediente.NoEmitible or EstadoExpediente.EnDevolucion or EstadoExpediente.Devuelta);
+
     public bool PuedeSolicitarCancelacion => Estado == EstadoExpediente.PendientePago && CupoOcupado &&
         !ObligacionFinancieraPendiente && !EnConciliacion && Revision.HasValue;
 
@@ -153,13 +176,17 @@ public sealed record ActaListItemViewModel(
     TipoActa TipoActa,
     string NumeroActa,
     short Anio,
-    string TitularPrincipal,
-    EstadoExpediente? Estado);
+    string TitularPrincipal, bool Suspendida, bool OriginalVigente, DateTimeOffset FechaRegistroUtc);
+
+public sealed record CatalogoCursor(TipoActa? TipoActa, bool? OriginalVigente, bool? Suspendida,
+    DateTimeOffset FechaRegistroUtc, Guid ActaId);
 
 public sealed class ActaListViewModel
 {
     public TipoActa? TipoActa { get; set; }
-    public EstadoExpediente? Estado { get; set; }
+    public bool? OriginalVigente { get; set; }
+    public bool? Suspendida { get; set; }
+    public string? Siguiente { get; init; }
     public bool CanEdit { get; init; }
     public IReadOnlyCollection<ActaListItemViewModel> Items { get; init; } = [];
 }
@@ -167,6 +194,7 @@ public sealed class ActaListViewModel
 public class ActaEditViewModel
 {
     public Guid? ActaRegistralId { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired]
     [Required, Display(Name = "Tipo de acta")]
     public TipoActa TipoActa { get; set; }
     [Required, StringLength(40), Display(Name = "Número de acta")]
@@ -177,7 +205,8 @@ public class ActaEditViewModel
     public short? AnioHecho { get; set; }
     [StringLength(500)]
     public string? Motivo { get; set; }
-    [Required, StringLength(200), Display(Name = "Titular principal")]
+    [Required(ErrorMessage = "Ingresa el nombre del titular o del primer contrayente.")]
+    [StringLength(200), Display(Name = "Titular principal")]
     public string TitularPrincipal { get; set; } = string.Empty;
     [StringLength(200), Display(Name = "Titular secundario")]
     public string? TitularSecundario { get; set; }
@@ -200,14 +229,13 @@ public sealed class ActaDetailsViewModel : ActaEditViewModel
     public string? MotivoSuspension { get; init; }
 }
 
-public sealed record CoincidenciaRegistral(Guid Id, string Numero, short AnioRegistral, short? AnioHecho, string Principal, string? Segundo);
+public sealed record CoincidenciaRegistral(Guid Id, string Numero, short AnioRegistral, short? AnioHecho, string Principal, string? Segundo,
+    byte[] Version, string? Seleccion = null);
 public sealed class BusquedaRegistral
 {
     public TipoActa? Tipo { get; set; }
     public string? Dni { get; set; }
     public short? AnioHecho { get; set; }
-    public string? Numero { get; set; }
-    public short? AnioRegistral { get; set; }
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     public IReadOnlyList<CoincidenciaRegistral>? Resultados { get; set; }
 }

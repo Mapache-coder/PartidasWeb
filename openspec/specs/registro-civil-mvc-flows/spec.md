@@ -48,6 +48,18 @@ La aplicación SHALL presentar una navegación común en español, adaptable y a
 - **THEN** el servidor exige capacidad vigente, motivo y antifalsificación y los cambios de rol o permiso se comprueban en la siguiente operación protegida
 - **AND** la activación y recuperación requieren un enlace de un solo uso y el portal público no puede crear cuentas municipales
 
+#### Scenario: Navegación autenticada en la consulta pública
+
+- **WHEN** un ciudadano o miembro municipal con sesión vigente abre o envía «Buscar acta»
+- **THEN** conserva su sesión y los accesos de navegación y cierre de sesión correspondientes a sus permisos vigentes, mientras el resultado sigue siendo público y neutral
+- **AND** el servidor no registra actividad de sesión por consultas públicas o automáticas, incluido el polling, y la sesión ausente, expirada o revocada no habilita accesos privados
+
+#### Scenario: Acceso directo a la solicitud ciudadana
+
+- **WHEN** el ciudadano con sesión completa y búsqueda habilitada selecciona «Solicitar partida» en la cabecera o visita la ruta histórica de solicitud
+- **THEN** accede directamente al formulario protegido por tipo, DNI y año del hecho y la consulta pública permanece separada
+- **AND** la confirmación y el registro conservan sus controles de servidor
+
 ### Requirement: Gestionar flujo ciudadano
 
 La aplicación SHALL conservar los accesos ciudadanos de autenticación, búsqueda, solicitud, pago, seguimiento, subsanación y descarga según su disponibilidad y permisos. El acceso ciudadano SHALL requerir una sesión completa conforme a citizen-identity (RF-11/18/19). La solicitud SHALL respetar la separación del catálogo (RF-12, RN-16/19/34) y aplicar las guardas de citizen-requests (RF-03/33). La orden SAT y la descarga privada exigen sesión completa y propiedad (RF-04/07/32).
@@ -230,7 +242,7 @@ La consulta pública SHALL depender de un registro confiable de emisión y usar 
 
 ### Requirement: Consultar públicamente existencia de actas indexadas
 
-El portal SHALL consultar gratuitamente la existencia indexada por tipo, número y año completos. La respuesta pública SHALL limitarse a existencia visible y orientación, separada de la consulta de emisión. El límite inicial SHALL ser configurable con 30 consultas por minuto por IP como valor predeterminado (RF-02, RN-01/19/21, PER-01, CP-02).
+El portal SHALL consultar gratuitamente la existencia indexada por tipo, número normalizado y un año obligatorio, de inscripción o del hecho. La respuesta pública SHALL limitarse a existencia visible u orientación neutral ante ausencia o ambigüedad, separada de la consulta de emisión. El límite inicial SHALL ser configurable con 30 consultas por minuto por IP como valor predeterminado y se aplica conjuntamente a ambos modos (RF-02, RN-01/19/21, PER-01, CP-02).
 
 #### Scenario: Coincidencia indexada visible
 
@@ -252,6 +264,29 @@ El portal SHALL consultar gratuitamente la existencia indexada por tipo, número
 - **WHEN** se intenta usar DNI o acceder a datos de titulares por la consulta pública, aun con una sesión iniciada
 - **THEN** la consulta pública devuelve solo su respuesta mínima para criterios válidos y rechaza criterios ajenos sin exponer información adicional
 
+#### Scenario: Identificar el año del índice
+
+- **WHEN** un visitante abre la búsqueda pública o recibe validación sobre sus criterios
+- **THEN** el formulario deja el año vacío al inicio y muestra «Año de inscripción» o la etiqueta «Año de nacimiento», «Año de matrimonio» o «Año de fallecimiento» según el modo y tipo elegidos
+- **AND** el servidor acepta solo los criterios del formulario POST y rechaza DNI, nombres y fechas completas
+
+#### Scenario: Acceso principal a la búsqueda por DNI
+
+- **WHEN** el visitante pulsa «Consultar partida» con tipo y DNI en el formulario principal
+- **THEN** el portal prepara el acceso al formulario autenticado sin consultar el índice ni informar si existen partidas para ese DNI
+- **AND** al completar el acceso ciudadano, precarga los datos si la continuación temporal sigue vigente, mantiene el DNI fuera de la URL y exige el año del hecho antes de buscar
+- **AND** «Búsqueda avanzada» conserva la consulta pública neutral por número y año
+
+#### Scenario: Coincidencia pública ambigua por año del hecho
+
+- **WHEN** tipo, número normalizado y año del hecho coinciden con más de un acta visible
+- **THEN** el portal ofrece una respuesta neutral y permite refinar por año de inscripción sin mostrar cantidades, datos personales ni resultados individuales
+
+#### Scenario: Acta histórica sin año del hecho
+
+- **WHEN** el acta visible carece de año del hecho
+- **THEN** solo puede coincidir por su año de inscripción, que no se usa para inferir el año del hecho
+
 ### Requirement: Gestionar bandeja del firmante autorizado
 
 La aplicación SHALL mostrar solo preparaciones pendientes asignadas a un firmante institucional con concesión explícita y SHALL proteger el comando de firma con las guardas de simulated-certification-delivery (PD-07, RF-06/12).
@@ -268,7 +303,7 @@ La aplicación SHALL mostrar solo preparaciones pendientes asignadas a un firman
 
 ### Requirement: Consultar catálogos con sesión ciudadana completa
 
-El flujo autenticado SHALL admitir búsqueda por tipo, DNI y año del hecho o por tipo, número y año registral. SHALL comprobar autorización conforme a la política ficticia antes de mostrar titulares, limitar la búsqueda por DNI a 10 consultas por minuto y 100 por hora por cuenta como valores configurables y proteger contra abuso por origen (RF-02/12/13/33).
+El flujo ciudadano autenticado SHALL buscar solo por tipo, DNI y año del hecho. SHALL comprobar la política de datos ficticios y la autorización antes de mostrar titulares. Los límites SHALL ser configurables, con 10 consultas por minuto y 100 por hora por cuenta de forma predeterminada, y SHALL proteger contra abuso por origen (RF-02/12/13/33).
 
 #### Scenario: Buscar por cualquiera de los contrayentes
 
@@ -277,11 +312,39 @@ El flujo autenticado SHALL admitir búsqueda por tipo, DNI y año del hecho o po
 
 #### Scenario: Localizar un acta sin DNI por su clave
 
-- **WHEN** un ciudadano autorizado consulta por tipo, número y año registral
-- **THEN** se comprueba la clave normalizada y se proyectan solamente los datos permitidos, incluso para un acta histórica sin DNI
+- **WHEN** un ciudadano intenta buscar por clave registral en el flujo autenticado o iniciar una solicitud sin un DNI que permita encontrar una coincidencia
+- **THEN** el servidor rechaza el criterio alternativo sin devolver datos privados ni habilitar una selección o alta
+- **AND** la consulta pública neutral y las búsquedas institucionales autorizadas permanecen disponibles según sus propias reglas
 
 #### Scenario: Sesión insuficiente, autorización revocada o límite superado
 
 - **WHEN** la sesión está incompleta, el acceso al titular está denegado o la consulta excede su límite
 - **THEN** el servidor restringe la respuesta sin revelar nombres, DNI, referencias privadas ni resultados utilizables para enumeración
 - **AND** la bitácora conserva actor, correlación y resultado sin guardar los criterios sensibles
+
+#### Scenario: Selección exclusiva para iniciar una solicitud
+
+- **WHEN** se consulta el formulario ciudadano de nueva solicitud o se intenta preparar o confirmar por acceso directo
+- **THEN** solo se permite iniciar desde una coincidencia elegible de tipo, DNI y año del hecho acreditada ante el servidor
+- **AND** las rutas antiguas y las consultas por clave no habilitan selección ni alta, y la búsqueda protege datos y límites vigentes
+- **AND** los criterios de la búsqueda autenticada se aceptan solo en el cuerpo del formulario POST. El servidor rechaza criterios en la URL y evita incluir el DNI en enlaces, redirecciones, diagnósticos y auditoría
+
+#### Scenario: Año del hecho según el tipo
+
+- **WHEN** el ciudadano selecciona nacimiento, matrimonio o defunción en la búsqueda autenticada para solicitar
+- **THEN** la etiqueta indica «Año de nacimiento», «Año de matrimonio» o «Año de defunción», respectivamente, y el campo queda vacío antes de ingresar el dato
+
+### Requirement: Mostrar resultados y contexto funcional por rol
+
+El portal SHALL presentar mensajes en español sobre el resultado efectivo de las operaciones y mostrar estados, acciones y fechas legibles según el rol y la autorización vigente.
+
+#### Scenario: Resultado de una operación interactiva
+
+- **WHEN** concluye una acción de guardado, edición, importación, evaluación, autorización, suspensión, firma o ejecución de devolución
+- **THEN** se muestra el resultado efectivo como éxito, advertencia o error, incluido el resultado incierto cuando proceda, sin exponer evidencia privada ni anunciar como confirmado un cambio pendiente o revertido
+- **AND** cada rol ve las acciones autorizadas y comprensibles, con verificación de servidor para accesos directos
+
+#### Scenario: Fechas en horario peruano
+
+- **WHEN** una vista ciudadana o institucional presenta fechas de negocio o devoluciones
+- **THEN** se muestran en horario peruano UTC-05:00 y se conserva UTC para persistencia y auditoría técnica

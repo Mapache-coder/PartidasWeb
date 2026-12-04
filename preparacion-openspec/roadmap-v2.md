@@ -29,3 +29,5 @@ La demostración reutiliza el [catálogo inicial](../analisis-de-sistema/19-dato
 ## Mantenimiento correctivo
 
 El cambio [`v2-correccion-regresiones`](../openspec/changes/archive/2026-12-03-v2-correccion-regresiones/tasks.md) se archivó como mantenimiento correctivo fuera de los 19 incrementos. Recuperó la cobertura de persistencia, seguridad y comunicaciones y corrigió el guardado del historial de participantes y el rechazo de altas duplicadas. Pasaron las 14 pruebas dirigidas y las 124 pruebas originales, con 0 fallos y 0 omisiones. El TRX integral se conserva fuera del repositorio en la ruta registrada en el cambio.
+
+[`v2-correcciones-ronda2`](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/tasks.md) quedó archivado como mantenimiento correctivo previo al incremento 16. La ronda manual confirmó «Cargar más» y la carga automática se trasladó a `v2-interfaz-visual`. La verificación manual del último acceso a la consulta por DNI y el aviso de validación se trasladaron a `v2-pruebas-integrales`. El procedimiento para actas históricas sin DNI queda pendiente. Se mantienen los 19 incrementos.

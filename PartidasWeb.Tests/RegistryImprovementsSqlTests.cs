@@ -19,6 +19,137 @@ namespace PartidasWeb.Tests;
 public sealed partial class CitizenRequestsSqlTests
 {
     [LocalDbFact]
+    public Task PublicRegistrySearchByEventYearUsesSqlAndKeepsResultsPrivate() =>
+        WithDatabaseAsync(async (provider, _, _) =>
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            ActaRegistral Acta(string numero, short inscripcion, short? hecho, bool visible = true) => new()
+            {
+                TipoActa = TipoActa.Defuncion, NumeroActa = numero, Anio = inscripcion, AnioHecho = hecho,
+                VisibleEnConsulta = visible, TitularPrincipal = "Titular privado ficticio", DniTitularPrincipal = "87770011"
+            };
+            var records = new[]
+            {
+                Acta("Clave-Á", 2021, 2020), Acta("CLAVE-Á", 2022, 2020),
+                Acta("Clave-Á", 2023, 2019), Acta("Clave-Á", 2024, 2019, false),
+                Acta("SOLO-RESTRINGIDA", 2025, 2020, false), Acta("HISTORICA", 1980, null)
+            };
+            db.ActasRegistrales.AddRange(records);
+            await db.SaveChangesAsync(Ct);
+
+            await using var portal = new SecurityWorkflowTests.Portal { LocalDbConnection = db.Database.GetConnectionString() };
+            await portal.InitializeAsync();
+            using var visitor = portal.Client();
+            const string route = "/RegistroCivil/Buscar";
+            var form = await visitor.GetStringAsync("/RegistroCivil/BusquedaAvanzada");
+            Assert.DoesNotContain("name=\"Dni\"", form);
+            Assert.DoesNotContain("Ingresa un año válido.</", form);
+            Assert.DoesNotContain("Selecciona el tipo de partida e ingresa el número", form);
+            var token = SecurityWorkflowTests.Portal.Token(form);
+            const string found = "Existe una coincidencia en el índice público.";
+            const string absent = "No hay una coincidencia visible.";
+            var cases = new[]
+            {
+                ("  clave-á ", "1", "2020", "Selecciona «Año de inscripción»", "Año de fallecimiento"),
+                ("clave-á", "1", "2019", found, "Año de fallecimiento"),
+                ("clave-á", "0", "2022", found, "Año de inscripción"),
+                ("clave-á", "1", "2025", absent, "Año de fallecimiento"),
+                ("SOLO-RESTRINGIDA", "1", "2020", absent, "Año de fallecimiento"),
+                ("HISTORICA", "1", "1980", absent, "Año de fallecimiento"),
+                ("HISTORICA", "0", "1980", found, "Año de inscripción")
+            };
+            foreach (var (number, criterion, year, expected, label) in cases)
+            {
+                using var response = await SecurityWorkflowTests.Portal.PostAsync(visitor, route, new()
+                {
+                    ["__RequestVerificationToken"] = token, ["TipoActa"] = "2",
+                    ["NumeroActa"] = number, ["Criterio"] = criterion, ["Anio"] = year
+                });
+                Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+                Assert.True(response.Headers.CacheControl?.NoStore);
+                var html = System.Net.WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+                Assert.Contains(expected, html);
+                Assert.Contains(label, html);
+                Assert.DoesNotContain("Titular privado ficticio", html);
+                Assert.DoesNotContain("87770011", html);
+                Assert.All(records, acta => Assert.DoesNotContain(acta.ActaRegistralId.ToString(), html));
+            }
+
+            var fields = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token, ["TipoActa"] = "2", ["NumeroActa"] = "clave-á", ["Criterio"] = "1"
+            };
+            using var missingYear = await SecurityWorkflowTests.Portal.PostAsync(visitor, route, fields);
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, missingYear.StatusCode);
+            fields["Anio"] = "2020";
+            foreach (var rejectedField in new[] { "Dni", "Nombre", "FechaNacimiento" })
+            {
+                using var rejected = await SecurityWorkflowTests.Portal.PostAsync(visitor, route, new(fields) { [rejectedField] = "87770011" });
+                Assert.Equal(System.Net.HttpStatusCode.BadRequest, rejected.StatusCode);
+                Assert.DoesNotContain("87770011", await rejected.Content.ReadAsStringAsync());
+            }
+            using var fullDate = await SecurityWorkflowTests.Portal.PostAsync(visitor, route, new(fields) { ["Anio"] = "2020-03-12" });
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, fullDate.StatusCode);
+            using var query = await SecurityWorkflowTests.Portal.PostAsync(visitor, route + "?Dni=87770011", fields);
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, query.StatusCode);
+            var noToken = new Dictionary<string, string>(fields);
+            noToken.Remove("__RequestVerificationToken");
+            using var unprotected = await SecurityWorkflowTests.Portal.PostAsync(visitor, route, noToken);
+            Assert.Equal(System.Net.HttpStatusCode.BadRequest, unprotected.StatusCode);
+        });
+
+    [LocalDbFact]
+    public Task RegistryCatalogPagesInSqlWithIndependentFilters() => WithDatabaseAsync(async (provider, _, originales) =>
+    {
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+        var fecha = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
+        var lote = Enumerable.Range(1, 53).Select(i => new ActaRegistral
+        {
+            NumeroActa = $"PAG-{i:D2}", Anio = 2026, TitularPrincipal = "Titular ficticio",
+            TipoActa = TipoActa.Defuncion, FechaRegistroUtc = fecha, Suspendida = i % 2 == 0
+        }).ToArray();
+        lote[0].DocumentoFuenteRef = "referencia heredada";
+        lote[0].DocumentoFuenteHash = new string('A', 64);
+        lote[2].ExpedienteId = (await db.Expedientes.SingleAsync(Ct)).ExpedienteId;
+        db.ActasRegistrales.AddRange(lote);
+        db.OriginalesDigitales.AddRange(
+            new OriginalDigital { ActaRegistralId = lote[0].ActaRegistralId, Estado = EstadoOriginal.Cargado,
+                Referencia = Guid.NewGuid(), Version = 1, Hash = new string('B', 64) },
+            new OriginalDigital { ActaRegistralId = lote[1].ActaRegistralId, Estado = EstadoOriginal.Verificado, Apto = false,
+                Referencia = Guid.NewGuid(), Vigente = true, Version = 1, Hash = new string('C', 64) });
+        await db.SaveChangesAsync(Ct);
+
+        var workflows = new MvcWorkflowServices(db);
+        var conOriginal = Assert.Single(await workflows.GetActasAsync(null, true, null, null, Ct));
+        Assert.Equal(lote[1].ActaRegistralId, conOriginal.ActaRegistralId);
+        Assert.True(conOriginal.Suspendida);
+        Assert.Empty(await workflows.GetActasAsync(TipoActa.Defuncion, true, false, null, Ct));
+        Assert.Single(await workflows.GetActasAsync(TipoActa.Defuncion, true, true, null, Ct));
+        Assert.All(await workflows.GetActasAsync(null, null, true, null, Ct), x => Assert.True(x.Suspendida));
+        Assert.All(await workflows.GetActasAsync(TipoActa.Defuncion, false, false, null, Ct), x =>
+        {
+            Assert.False(x.OriginalVigente);
+            Assert.False(x.Suspendida);
+        });
+
+        var ids = new List<Guid>();
+        CatalogoCursor? cursor = null;
+        foreach (var cantidad in new[] { 26, 26, 4 })
+        {
+            var pagina = await workflows.GetActasAsync(TipoActa.Defuncion, null, null, cursor, Ct);
+            Assert.Equal(cantidad, pagina.Count);
+            Assert.All(pagina, x => Assert.Equal(TipoActa.Defuncion, x.TipoActa));
+            ids.AddRange(pagina.Take(25).Select(x => x.ActaRegistralId));
+            var ultima = pagina.Take(25).Last();
+            cursor = new(TipoActa.Defuncion, null, null, ultima.FechaRegistroUtc, ultima.ActaRegistralId);
+        }
+        Assert.Empty(await workflows.GetActasAsync(TipoActa.Defuncion, null, null, cursor, Ct));
+        Assert.Equal(lote.Select(x => x.ActaRegistralId).Append(originales[2]).Order(), ids.Order());
+    });
+
+    [LocalDbFact]
     public Task RegistrySearchFindsBothSpousesAndRetainsSeparateHistoricalData() => WithDatabaseAsync(async (provider, _, acts) =>
     {
         await using var scope = provider.CreateAsyncScope();
@@ -43,9 +174,9 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Equal(2, (await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio, Dni = dni, AnioHecho = 2020 }, Ct)).Count);
             Assert.Empty(await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio, Dni = dni, AnioHecho = 2023 }, Ct));
         }
-        var encontrada = Assert.Single(await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio, Numero = "m-historica", AnioRegistral = 2023 }, Ct));
-        Assert.Equal("Contrayente ficticio B", encontrada.Segundo);
-        Assert.True(await workflows.FindActaAsync(new() { TipoActa = TipoActa.Matrimonio, NumeroActa = "M-HISTORICA", Anio = 2023 }));
+        Assert.Empty(await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio }, Ct));
+        Assert.Equal(ResultadoConsultaPublica.Coincidencia,
+            await workflows.ConsultarActaPublicaAsync(new() { TipoActa = TipoActa.Matrimonio, NumeroActa = "M-HISTORICA", Anio = 2023 }));
 
         var modelo = Matrimonio("M-PRUEBA-1");
         modelo.ActaRegistralId = primer.ActaRegistralId;
@@ -78,7 +209,8 @@ public sealed partial class CitizenRequestsSqlTests
         Assert.Null(Assert.Single(await servicio.ConsultarAsync("ciudadano-ficticio-tercero", solicitud.ExpedienteId, Ct)).Titulares);
         Assert.Empty(await scope.ServiceProvider.GetRequiredService<CatalogoRegistral>()
             .BuscarAsync(new() { Tipo = TipoActa.Matrimonio, Dni = "09900013", AnioHecho = 2020 }, Ct));
-        Assert.True(await workflows.FindActaAsync(new() { TipoActa = TipoActa.Matrimonio, NumeroActa = "M-PROPIEDAD", Anio = 2023 }));
+        Assert.Equal(ResultadoConsultaPublica.Coincidencia,
+            await workflows.ConsultarActaPublicaAsync(new() { TipoActa = TipoActa.Matrimonio, NumeroActa = "M-PROPIEDAD", Anio = 2023 }));
 
         using var minuto = new LimitesConsultaRegistral(new() { CitizenIpQueriesPerMinute = 200 });
         for (var i = 0; i < 10; i++)

@@ -54,6 +54,21 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.True((await SignAsync(provider, signer, Command(emision))).Exito);
             Assert.True((await SignAsync(provider, signer, Command(emision))).Exito);
 
+            await using (var seguimiento = provider.CreateAsyncScope())
+            {
+                var solicitudes = seguimiento.ServiceProvider.GetRequiredService<SolicitudesCiudadanas>();
+                var propios = await solicitudes.ConsultarAsync(OwnerRefund, null, Ct);
+                var devuelta = Assert.Single(propios, x => x.ExpedienteId == refund);
+                var entregada = Assert.Single(propios, x => x.ExpedienteId == delivery);
+                Assert.True(devuelta.TieneDevolucion);
+                Assert.False(entregada.TieneDevolucion);
+                Assert.All(propios, x =>
+                {
+                    Assert.NotNull(x.PlazoHastaUtc);
+                    Assert.False(x.MostrarPlazoEmision);
+                });
+            }
+
             var all = await UseAvisosAsync(provider, s => s.BandejaAsync(OwnerRefund, null, Ct));
             (Guid, TipoAvisoTramite)[] expected =
             [
@@ -157,7 +172,7 @@ public sealed partial class CitizenRequestsSqlTests
             var expediente = (await PayForAttentionAsync(provider, owner, acts[0])).ExpedienteId;
             Assert.True(await DispatchOneAsync(provider));
             Assert.False(await DispatchOneAsync(provider));
-            using var inbox = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:8025") };
+            using var inbox = new HttpClient { BaseAddress = MailpitPruebas.Bandeja };
             using var summaries = await inbox.GetFromJsonAsync<JsonDocument>("/api/v1/messages", Ct);
             var match = Assert.Single(summaries!.RootElement.GetProperty("messages").EnumerateArray(), message =>
                 message.GetProperty("Subject").GetString() == "MiPartida Digital · Aviso de trámite" &&

@@ -34,11 +34,6 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
     public async Task<int> CuposDisponiblesAsync(string propietario, CancellationToken ct) =>
         MaxCupos - await db.CuposSolicitudes.AsNoTracking().CountAsync(x => x.SolicitanteId == propietario, ct);
 
-    public Task<ResumenActaSolicitable?> PrepararAsync(TipoActa tipo, string numero, short anio, CancellationToken ct) =>
-        RegistryKey.Find(db, tipo, numero, anio).Where(x => x.VisibleEnConsulta && !x.Suspendida)
-            .Select(x => new ResumenActaSolicitable(x.ActaRegistralId, x.TipoActa, x.NumeroActa, x.Anio))
-            .SingleOrDefaultAsync(ct);
-
     public Task<List<ExpedienteSummaryViewModel>> ConsultarAsync(string solicitante, Guid? id, CancellationToken ct) =>
         db.SolicitudesCiudadanas.AsNoTracking()
             .Where(x => x.SolicitanteId == solicitante && (!id.HasValue || x.ExpedienteId == id))
@@ -59,7 +54,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
                     (h.Tipo == TipoHechoSolicitud.AusenciaDefinitiva || h.Tipo == TipoHechoSolicitud.CancelacionCiudadana))
                     .Max(h => (DateTimeOffset?)h.OcurridoUtc),
                 db.EmisionesSimuladas.Where(e => e.ExpedienteId == x.ExpedienteId && e.Estado == EstadoEmisionSimulada.Publicada)
-                    .Select(e => e.PublicadaUtc).FirstOrDefault()))
+                    .Select(e => e.PublicadaUtc).FirstOrDefault(),
+                db.DevolucionesSatV2.Any(d => d.ExpedienteId == x.ExpedienteId)))
             .ToListAsync(ct);
 
     public async Task<IReadOnlyList<HitoSolicitudViewModel>> HistorialAsync(string solicitante, Guid id, CancellationToken ct)
@@ -78,7 +74,7 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
     }
 
     public async Task<ResultadoSolicitud> CrearAsync(string solicitante, Guid actaId, Guid clave, bool confirmada,
-        CancellationToken ct, Guid? correlacion = null)
+        CancellationToken ct, Guid? correlacion = null, byte[]? versionEsperada = null)
     {
         if (!confirmada || clave == Guid.Empty || actaId == Guid.Empty || string.IsNullOrWhiteSpace(solicitante) || solicitante.Length > 450)
             return new("CONFIRMACION_INVALIDA");
@@ -93,8 +89,8 @@ public sealed class SolicitudesCiudadanas(AuditoriaDbContext db, TimeProvider cl
 
         await BloquearActaAsync(actaId, ct);
         var acta = await db.ActasRegistrales.AsNoTracking().Where(x => x.ActaRegistralId == actaId && x.VisibleEnConsulta && !x.Suspendida)
-            .Select(x => new { x.TipoActa }).SingleOrDefaultAsync(ct);
-        if (acta is null)
+            .Select(x => new { x.TipoActa, x.RowVersion }).SingleOrDefaultAsync(ct);
+        if (acta is null || versionEsperada is not null && !acta.RowVersion.SequenceEqual(versionEsperada))
             return new("ACTA_NO_ELEGIBLE");
 
         var cupos = await db.CuposSolicitudes.AsNoTracking().Where(x => x.SolicitanteId == solicitante)

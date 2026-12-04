@@ -11,7 +11,7 @@
     <form asp-action="Conciliar" asp-route-id="@cobro.ExpedienteId" method="post" class="border rounded p-3 mb-2">
         <input type="hidden" name="cobro" value="@cobro.Cobro" />
         <input type="hidden" name="clave" value="@Guid.NewGuid()" />
-        <p>@cobro.ExpedienteId · @cobro.Importe.ToString("0.00") PEN · @cobro.FechaUtc.ToString("u")</p>
+        <p>@cobro.ExpedienteId · @cobro.Importe.ToString("0.00") PEN · @HorarioPeruano.Mostrar(cobro.FechaUtc) (Perú)</p>
         <label class="d-block">Motivo
             <select class="form-select" name="categoria" required>
                 <option value="">Selecciona el motivo</option>

@@ -1,6 +1,7 @@
 @model EvidenciaDevolucion
 @{ ViewData["Title"] = "Revisar devolución"; var caso = Model.Caso; }
 <h1>Revisar devolución</h1>
+<partial name="_ResultadoOperacion" />
 <dl>
     <dt>Expediente</dt><dd>@caso.ExpedienteId</dd>
     <dt>Estado</dt><dd>@caso.Estado</dd>

@@ -1,11 +1,11 @@
-@model IReadOnlyList<CasoDevolucion>
+@model PartidasWeb.Controllers.EstadoDevolucionesViewModel
 @{ ViewData["Title"] = "Estado de devolución"; }
 <h1>Estado de devolución</h1>
-@if (Model.Count == 0)
+@if (Model.Casos.Count == 0)
 {
     <p>Este trámite aún no tiene una devolución registrada.</p>
 }
-@foreach (var caso in Model)
+@foreach (var caso in Model.Casos)
 {
     <article class="border rounded p-3 mb-2">
         <p>@caso.Estado · @caso.Importe.ToString("0.00") @caso.Moneda · Simulada</p>
@@ -13,9 +13,9 @@
         {
             <a asp-action="Orden" asp-route-id="@caso.Id">Ver e imprimir orden de devolución</a>
         }
-        @if (caso.CompletadaUtc is { } completada)
+        @if (Model.Constancias.Contains(caso.Id) && caso.CompletadaUtc is { } completada)
         {
-            <p>Comprobante @caso.Id · @completada.ToString("u")</p>
+            <p>Comprobante @caso.Id · @HorarioPeruano.Mostrar(completada) (Perú)</p>
             <a asp-action="Constancia" asp-route-id="@caso.Id">Descargar constancia de devolución</a>
         }
     </article>

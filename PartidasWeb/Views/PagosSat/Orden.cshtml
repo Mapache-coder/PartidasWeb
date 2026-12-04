@@ -10,12 +10,12 @@
     <dl>
         <dt>Referencia</dt><dd>@orden.Referencia</dd>
         <dt>Importe</dt><dd>S/ @orden.Importe.ToString("0.00", CultureInfo.InvariantCulture) @orden.Moneda · una copia</dd>
-        <dt>Vence (UTC)</dt><dd>@orden.VenceUtc.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+        <dt>Vence (Perú)</dt><dd>@HorarioPeruano.Mostrar(orden.VenceUtc)</dd>
         <dt>Estado</dt><dd>@orden.Estado</dd>
         @if (orden.Comprobante is { } comprobante)
         {
             <dt>Referencia de cobro</dt><dd>@comprobante</dd>
-            <dt>Cobro (UTC)</dt><dd>@orden.FechaCobroUtc?.UtcDateTime.ToString("dd/MM/yyyy HH:mm:ss")</dd>
+            <dt>Cobro (Perú)</dt><dd>@HorarioPeruano.Mostrar(orden.FechaCobroUtc)</dd>
         }
     </dl>
     @if (orden.Estado == EstadoOrdenSatV2.Pagada)

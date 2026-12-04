@@ -156,6 +156,12 @@ El seguimiento ciudadano SHALL exigir sesión completa y propiedad. M04 SHALL co
 - **THEN** se conserva su resultado efectivo sin incluir DNI, códigos utilizables ni evidencia privada en los registros de auditoría
 - **AND** un fallo de auditoría queda observable y no convierte un rechazo o una transacción sin confirmar en éxito
 
+#### Scenario: Mostrar acciones del caso de devolución propio
+
+- **WHEN** el ciudadano consulta un trámite propio
+- **THEN** solo ve «Consultar devolución» si hay un caso asociado, incluidos los casos excepcionales de cobros tardíos o adicionales, con independencia del estado principal del expediente
+- **AND** solo ve «Descargar constancia de devolución» para cada caso completado y acreditado, con las mismas guardas de servidor en accesos directos
+
 ### Requirement: Descargar una constancia privada de devolución completada
 
 M04 SHALL habilitar la constancia únicamente para el propietario con sesión completa y una devolución completada y acreditada. SHALL generar el PDF a partir de la evidencia persistida, auditar el acceso y conservar el resultado financiero ante un fallo de generación (RF-13/25/26).

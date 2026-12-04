@@ -8,33 +8,32 @@
 @if (Model.Acta is { } acta && Model.Clave is { } clave)
 {
     <dl>
-        <dt>Acta</dt><dd>@acta.Tipo · @acta.Numero · @acta.Anio</dd>
-        <dt>Tarifa</dt><dd>S/ 13.40 por una copia</dd>
+        <dt>Tipo de partida</dt><dd>@acta.Tipo</dd>
+        <dt>Número de acta</dt><dd>@acta.Numero</dd>
+        <dt>Año de inscripción</dt><dd>@acta.Anio</dd>
+        <dt>Año del hecho</dt><dd>@acta.AnioHecho</dd>
+        <dt>@(acta.Tipo == TipoActa.Matrimonio ? "Contrayentes" : "Titular")</dt>
+        <dd>@acta.Principal @if (acta.Segundo is { } segundo) { <span>y @segundo</span> }</dd>
+        <dt>Tarifa</dt><dd>S/ @SolicitudesCiudadanas.Tarifa.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) por una copia</dd>
     </dl>
     <form asp-action="Solicitar" method="post" class="mb-3">
         <input type="hidden" name="ActaId" value="@acta.Id" />
         <input type="hidden" name="Clave" value="@clave" />
+        <input type="hidden" name="Seleccion" value="@Model.Seleccion" />
         <label class="form-check mb-2"><input class="form-check-input" type="checkbox" name="Confirmada" value="true" required /> Confirmo los datos del acta</label>
         <button class="btn btn-primary" type="submit">Registrar solicitud</button>
-        <a asp-action="Solicitar" class="btn btn-link">Cambiar acta</a>
+        <a asp-action="BuscarAutenticada" class="btn btn-link">Cambiar acta</a>
     </form>
 }
 else
 {
     @if (Catalogo.FictionalCitizenSearch)
     {
-        <p><a asp-action="BuscarAutenticada">Buscar por DNI y año del hecho</a></p>
+        <p><a asp-action="BuscarAutenticada">Volver al formulario de búsqueda</a></p>
     }
-    <form asp-action="PrepararSolicitud" method="post" class="row g-3 mb-3">
-        <div class="col-md-4">
-            <label asp-for="Busqueda.TipoActa" class="form-label"></label>
-            <select asp-for="Busqueda.TipoActa" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select">
-                <option value="">Seleccione</option>
-            </select>
-        </div>
-        <div class="col-md-4"><label asp-for="Busqueda.NumeroActa" class="form-label"></label><input asp-for="Busqueda.NumeroActa" class="form-control" /></div>
-        <div class="col-md-4"><label asp-for="Busqueda.Anio" class="form-label"></label><input asp-for="Busqueda.Anio" class="form-control" /></div>
-        <div><button class="btn btn-primary" type="submit">Buscar acta</button></div>
-    </form>
+    else
+    {
+        <p>La búsqueda para nuevas solicitudes no está disponible.</p>
+    }
 }
 <a class="btn btn-outline-primary" asp-action="Seguimiento">Ver mis trámites</a>

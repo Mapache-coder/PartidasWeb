@@ -12,9 +12,12 @@ internal static class RegistryKey
     internal static string NormalizeName(string value) =>
         string.Join(' ', Normalize(value).Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
-    internal static IQueryable<ActaRegistral> Find(AuditoriaDbContext db, TipoActa tipo, string numero, short anio)
+    internal static IQueryable<ActaRegistral> Find(AuditoriaDbContext db, TipoActa tipo, string numero, short anio) =>
+        FindByNumber(db, tipo, numero).Where(x => x.Anio == anio);
+
+    internal static IQueryable<ActaRegistral> FindByNumber(AuditoriaDbContext db, TipoActa tipo, string numero)
     {
-        var query = db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo && x.Anio == anio);
+        var query = db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo);
         if (!db.Database.IsRelational())
         {
             var key = Normalize(numero);

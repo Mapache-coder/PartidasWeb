@@ -31,6 +31,17 @@ M03 SHALL registrar una copia por solicitud con sesión ciudadana completa, conf
 - **THEN** el servidor revalida el acceso y la versión al registrar y rechaza la operación sin ocupar cupo ni crear un expediente o una orden
 - **AND** la suspensión no cambia el historial, el plazo ni los documentos emitidos de expedientes existentes
 
+#### Scenario: Confirmar datos registrales y tarifa
+
+- **WHEN** el ciudadano con sesión completa selecciona una coincidencia elegible obtenida por tipo, DNI y año del hecho
+- **THEN** antes del alta ve tipo, número, año del hecho, año de inscripción, tarifa y nombres autorizados, incluidos ambos contrayentes cuando corresponda
+- **AND** el servidor vincula la selección a la cuenta, sesión y acta y revalida las condiciones al confirmar
+
+#### Scenario: Intento sin selección autorizada
+
+- **WHEN** se invoca el alta por número y año registral, por una ruta histórica, con un identificador sin selección válida o con una selección ajena u obsoleta
+- **THEN** se rechaza de forma segura sin crear expediente, ocupar cupo ni emitir orden de pago
+
 ### Requirement: Reservar y liberar cupos de forma atómica
 
 M03 SHALL limitar a tres los cupos activos totales por ciudadano mediante restricciones SQL, reservando por 15 minutos con retención ante incertidumbre. SHALL impedir en SQL dos solicitudes activas del mismo ciudadano sobre la misma acta y liberar de forma idempotente al cierre definitivo sin pago, publicación durable o devolución cobrada (PD-02, RN-04/14/27).
@@ -137,6 +148,11 @@ El seguimiento ciudadano SHALL aplicar sesión completa y control de propiedad e
 - **WHEN** el navegador consulta automáticamente el estado del pago virtual
 - **THEN** se valida sesión completa y propiedad en cada consulta y se devuelve solo el estado persistido autorizado
 - **AND** la consulta no registra actividad ni amplía ni renueva la vigencia de la sesión y cesa al perder autorización
+
+#### Scenario: Ocultar el contador cuando ya no se espera emisión
+
+- **WHEN** el propietario consulta una solicitud entregada, declarada no viable, en devolución o devuelta
+- **THEN** el seguimiento omite el tiempo restante de emisión y conserva las fechas y hechos históricos sin alterar plazos ni indicadores
 
 ### Requirement: Validar transiciones y definir el contrato de pago confirmado
 

@@ -16,7 +16,8 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
     {
         if (await cuenta.GetUserAsync() is not { } user || !await service.EsPropioAsync(user.Id, id, ct)) return NotFound();
         PortalAuditMiddleware.SetExpediente(HttpContext, id);
-        return View(await service.PropiasAsync(user.Id, id, ct));
+        return View(new EstadoDevolucionesViewModel(await service.PropiasAsync(user.Id, id, ct),
+            (await constancias.ConstanciasPropiasAsync(user.Id, id, ct)).ToHashSet()));
     }
 
     [HttpGet, Authorize(Policy = PortalPolicies.Ciudadano)]
@@ -66,6 +67,10 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
         PortalAuditMiddleware.SetOutcome(HttpContext,
             result == OriginalResult.Success && confirmar == true ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo,
             result != OriginalResult.Success ? "DECISION_NO_ADMITIDA" : confirmar.Value ? "IMPOSIBILIDAD_CONFIRMADA" : "IMPOSIBILIDAD_DENEGADA");
+        if (result == OriginalResult.Success)
+            TempData["ResultadoOperacion"] = confirmar.Value
+                ? "Se confirmó la imposibilidad de emisión."
+                : "Se registró la decisión de no confirmar la imposibilidad de emisión.";
         return result switch
         {
             OriginalResult.Success => RedirectToAction(nameof(Imposibilidades)),
@@ -136,11 +141,7 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
     {
         if (!ModelState.IsValid || await cuenta.GetUserAsync() is not { } user) return BadRequest();
         var result = await service.EjecutarAsync(user.Id, referencia, dniBeneficiario, clave, Correlacion, ct);
-        return Resultado(result, () =>
-        {
-            TempData["Devolucion"] = $"Devolución simulada registrada. Comprobante {result.Id:D}.";
-            return RedirectToAction(nameof(Caja));
-        });
+        return Resultado(result, () => RedirectToAction(nameof(Caja)));
     }
 
     private Guid Correlacion => PortalAuditMiddleware.GetCorrelation(HttpContext);
@@ -154,15 +155,32 @@ public sealed class DevolucionesController(DevolucionesSat service, PortalAccoun
         if (result.Codigo == "ALMACEN_NO_DISPONIBLE") outcome = ResultadoAuditoria.Error;
         PortalAuditMiddleware.SetOutcome(HttpContext, outcome, result.Codigo);
         if (result.ExpedienteId is { } id) PortalAuditMiddleware.SetExpediente(HttpContext, id);
-        if (result.Exito) return exito();
+        if (result.Exito)
+        {
+            if (result.Codigo == "RESERVADA")
+                TempData["AdvertenciaOperacion"] = "La devolución sigue pendiente de confirmación. Consulta el caso antes de reintentar.";
+            else
+                TempData["ResultadoOperacion"] = result.Codigo switch
+                {
+                    "EVALUADA" => "Se registró el caso para evaluación de devolución.",
+                    "Autorizar" => "Se autorizó la devolución.",
+                    "Denegar" => "Se registró la denegación de la devolución.",
+                    "Reevaluar" => "El caso volvió a evaluación con la nueva evidencia.",
+                    "Reemitir" => "Se reemitió la orden de devolución.",
+                    "COMPLETADA" => "La devolución simulada quedó completada.",
+                    _ => "Se registró el resultado de la operación. Consulta el estado del caso."
+                };
+            return exito();
+        }
         return result.Codigo switch
         {
             "RECURSO_NO_DISPONIBLE" => NotFound(),
             "DATOS_INVALIDOS" => BadRequest("Verifica los datos ingresados."),
-            "ALMACEN_NO_DISPONIBLE" => StatusCode(503),
+            "ALMACEN_NO_DISPONIBLE" => StatusCode(503, "No se pudo confirmar la operación. Consulta el caso antes de reintentar."),
             _ => Conflict("La devolución no puede continuar con los datos o el estado actuales.")
         };
     }
 }
 
 public sealed record BandejaDevoluciones(List<CasoDevolucion> Casos, List<CobroPorConciliar> Tardios);
+public sealed record EstadoDevolucionesViewModel(IReadOnlyList<CasoDevolucion> Casos, IReadOnlySet<Guid> Constancias);

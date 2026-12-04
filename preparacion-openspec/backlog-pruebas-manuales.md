@@ -4,7 +4,8 @@ Alcances aprobados durante las pruebas manuales y la planificación. Su implemen
 
 ## Catálogo registral y privacidad
 
-- Buscar con sesión ciudadana por DNI y año del hecho o, como alternativa, por número de acta y año registral. Mostrar nombres completos solo con autorización. Mantener la consulta pública sin datos personales.
+- Las nuevas solicitudes se inician exclusivamente por tipo, DNI y año del hecho con una sesión ciudadana completa. «Búsqueda avanzada» conserva la consulta pública neutral por tipo, número y un año del hecho o de inscripción. Permanecen las búsquedas institucionales autorizadas. El procedimiento ciudadano para actas históricas sin DNI queda pendiente. [Propuesta correctiva archivada](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/proposal.md)
+- Paginar el catálogo autorizado en SQL Server en lotes de 25, con «Cargar más» accesible. Filtrar por tipo, original digital vigente y estado registral habilitado o suspendido, con independencia del expediente. [Diseño correctivo](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/design.md)
 - Permitir solicitudes propias y de terceros con controles. Diferenciar titular y solicitante. Mostrar los nombres autorizados en «Mis trámites».
 - Conservar nombres históricos y admitir actas históricas sin DNI. Permitir dos contrayentes por matrimonio con nombres y DNI cuando existan, buscar por cualquiera y distinguir varias coincidencias.
 - Registrar solicitante y fechas de solicitud, pago, emisión y descargas autorizadas, reutilizando los hechos y la auditoría vigentes.
@@ -37,8 +38,22 @@ Alcances aprobados durante las pruebas manuales y la planificación. Su implemen
 - Ofrecer vista previa privada de PDF y página de errores sin información sensible. Mostrar fechas en horario peruano y persistir en UTC.
 - Comenzar con preguntas frecuentes institucionales. Cualquier proveedor o modelo de IA requiere evaluación posterior.
 
+### Mejoras visuales de la segunda ronda
+
+- Rediseño institucional adaptable y accesible, con modo oscuro, navegación y formularios consistentes.
+- Menús según rol y permisos efectivos, con las opciones públicas innecesarias del personal municipal ocultas.
+- Carga automática al desplazarse sobre la paginación existente, con los mismos filtros y «Cargar más». La carga automática quedó sin demostrar en la segunda ronda manual.
+- Diseño de notificaciones y etiquetas dinámicas de nacimiento, matrimonio y fallecimiento.
+- Identificadores de expediente legibles sin cambiar claves internas.
+- Tablas administrativas y bandejas con información pertinente, filtros y acciones explícitas.
+- Mejor presentación de las constancias de pago y devolución, y correos con diseño institucional y enlaces seguros al portal.
+- Mejor presentación de cupos, estados, plazos y trámites históricos.
+
+Estas mejoras corresponden a `v2-interfaz-visual`. El [diseño archivado de la segunda ronda](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/design.md) registra la evidencia manual y los cambios funcionales previos.
+
 ## Pruebas y despliegue
 
+- En `v2-pruebas-integrales`, comprobar manualmente «Consultar partida» desde el ingreso anónimo hasta la precarga después del acceso ciudadano y la búsqueda con el año del hecho. Intentar reproducir también el aviso de validación manual cuya causa sigue abierta. [Pendientes del cierre](../openspec/changes/archive/2026-12-04-v2-correcciones-ronda2/tasks.md#pendientes-de-pruebas-integrales)
 - Verificar recorridos integrales en un entorno separado y publicar inicialmente desde Visual Studio en Azure App Service mediante Azure for Students, con Azure SQL y PDF privados en Blob Storage.
 - Usar Mailpit solo en desarrollo local y correo real autorizado en Azure. Confirmar proveedor de correo y compatibilidad de una versión de .NET con soporte antes del despliegue público.
 
