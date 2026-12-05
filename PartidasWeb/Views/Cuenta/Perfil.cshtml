@@ -20,7 +20,8 @@
             <label class="form-label" for="contrasena-actual">Contraseña actual</label>
             <input class="form-control mb-3" id="contrasena-actual" type="password" name="Actual" autocomplete="current-password" required />
             <label class="form-label" for="contrasena-nueva">Contraseña nueva</label>
-            <input class="form-control mb-3" id="contrasena-nueva" type="password" name="Nueva" autocomplete="new-password" minlength="12" maxlength="100" required />
+            <partial name="_RequisitosContrasena" />
+            <input class="form-control mb-3" id="contrasena-nueva" type="password" name="Nueva" autocomplete="new-password" aria-describedby="requisitos-contrasena" minlength="12" maxlength="100" required />
             <button type="submit" class="btn btn-primary align-self-start mt-auto">Cambiar contraseña</button>
         </form>
     </div>

@@ -127,6 +127,9 @@ public sealed partial class CitizenRequestsSqlTests
         Assert.True(conOriginal.Suspendida);
         Assert.Empty(await workflows.GetActasAsync(TipoActa.Defuncion, true, false, null, Ct));
         Assert.Single(await workflows.GetActasAsync(TipoActa.Defuncion, true, true, null, Ct));
+        var porNumero = Assert.Single(await workflows.GetActasAsync(TipoActa.Defuncion, true, true, null, Ct, "pag-02", 2026));
+        Assert.Equal(lote[1].ActaRegistralId, porNumero.ActaRegistralId);
+        Assert.Empty(await workflows.GetActasAsync(TipoActa.Defuncion, true, true, null, Ct, "pag-02", 2025));
         Assert.All(await workflows.GetActasAsync(null, null, true, null, Ct), x => Assert.True(x.Suspendida));
         Assert.All(await workflows.GetActasAsync(TipoActa.Defuncion, false, false, null, Ct), x =>
         {
@@ -167,13 +170,22 @@ public sealed partial class CitizenRequestsSqlTests
         var historico = Matrimonio("M-HISTORICA");
         historico.AnioHecho = null;
         historico.DniTitularSecundario = null;
+        historico.DniTitularPrincipal = "09900014";
         await workflows.CreateActaAsync(historico);
+        var noVisible = Matrimonio("M-NO-VISIBLE");
+        noVisible.DniTitularPrincipal = "09900015";
+        noVisible.VisibleEnConsulta = false;
+        await workflows.CreateActaAsync(noVisible);
 
         foreach (var dni in new[] { "09900012", "09900013" })
         {
+            Assert.Equal(true, await catalogo.ConsultarRapidaAsync(TipoActa.Matrimonio, dni, Ct));
             Assert.Equal(2, (await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio, Dni = dni, AnioHecho = 2020 }, Ct)).Count);
             Assert.Empty(await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio, Dni = dni, AnioHecho = 2023 }, Ct));
         }
+        Assert.Equal(false, await catalogo.ConsultarRapidaAsync(TipoActa.Matrimonio, "09900014", Ct));
+        Assert.Null(await catalogo.ConsultarRapidaAsync(TipoActa.Matrimonio, "09900015", Ct));
+        Assert.Null(await catalogo.ConsultarRapidaAsync(TipoActa.Matrimonio, "09900099", Ct));
         Assert.Empty(await catalogo.BuscarAsync(new() { Tipo = TipoActa.Matrimonio }, Ct));
         Assert.Equal(ResultadoConsultaPublica.Coincidencia,
             await workflows.ConsultarActaPublicaAsync(new() { TipoActa = TipoActa.Matrimonio, NumeroActa = "M-HISTORICA", Anio = 2023 }));

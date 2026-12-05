@@ -1,0 +1,343 @@
+{
+  "navegador": {
+    "protocolVersion": "1.3",
+    "product": "Edg/158.0.4370.45",
+    "revision": "@b68f961247905cbca598f78f879145c09aacc1cf",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "jsVersion": "15.8.13.4"
+  },
+  "axe": [],
+  "responsive": [
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [
+        "Consultar partida"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [
+        "Búsqueda avanzada por número de acta y año"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [
+        "Verificar documento"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [
+        "Consultar partida"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [
+        "Búsqueda avanzada por número de acta y año"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [
+        "Verificar documento"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [
+        "Password"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [
+        "ConfirmPassword"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [
+        "Password"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [
+        "ConfirmPassword"
+      ],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    }
+  ],
+  "contraste": [],
+  "teclado": [
+    {
+      "test": "publica positiva",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/ConsultarPartida",
+      "heading": false
+    },
+    {
+      "test": "publica negativa",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/ConsultarPartida",
+      "heading": false
+    },
+    {
+      "test": "buscador publico positivo",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/ConsultarPartida",
+      "heading": false
+    },
+    {
+      "test": "autenticada positiva",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/BuscarAutenticada",
+      "heading": true
+    },
+    {
+      "test": "autenticada negativa",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/BuscarAutenticada",
+      "heading": false
+    },
+    {
+      "test": "autenticada con error",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": true,
+      "asociado": "busqueda-anio-error",
+      "limpia": true,
+      "destino": "/RegistroCivil/BuscarAutenticada",
+      "heading": false
+    }
+  ],
+  "movimiento": [],
+  "hallazgos": []
+}

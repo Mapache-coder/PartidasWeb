@@ -1,5 +1,9 @@
 @model InicioConsultaPartidaViewModel
 <form asp-controller="RegistroCivil" asp-action="ConsultarPartida" method="post" class="row g-3">
+    @if (Model.DesdeInicio)
+    {
+        <input asp-for="DesdeInicio" type="hidden" />
+    }
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
     <div class="col-sm-6">
         <label asp-for="Tipo" class="form-label">Tipo de partida</label>
@@ -13,7 +17,22 @@
                autocomplete="off" required aria-describedby="consulta-dni-ayuda" />
     </div>
     <div class="col-12">
-        <p class="form-text mt-0" id="consulta-dni-ayuda">La búsqueda se realiza después de iniciar sesión como ciudadano e ingresar el año del hecho.</p>
+        <p class="form-text mt-0" id="consulta-dni-ayuda">Ingresa los ocho dígitos del DNI. La consulta usa el catálogo ficticio de demostración. Para solicitar una partida, inicia sesión e indica el año del hecho.</p>
         <button type="submit" class="btn btn-primary">Consultar partida</button>
     </div>
 </form>
+@if (Model.Encontrada is { } encontrada)
+{
+    <div id="resultado-consulta-rapida" class="mt-3">
+        <h2 class="h6 alert @(encontrada ? "alert-success" : "alert-warning")" tabindex="-1" autofocus>
+            @(encontrada ? "Partida encontrada" : "Partida no encontrada")
+        </h2>
+        @if (Model.Continuacion is { } continuacion)
+        {
+            <form asp-controller="RegistroCivil" asp-action="IniciarSolicitud" method="post">
+                <input type="hidden" name="continuacion" value="@continuacion" />
+                <button type="submit" class="btn btn-outline-primary">Solicitar partida</button>
+            </form>
+        }
+    </div>
+}

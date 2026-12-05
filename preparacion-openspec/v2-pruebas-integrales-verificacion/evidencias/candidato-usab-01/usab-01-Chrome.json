@@ -1,0 +1,114 @@
+{
+  "navegador": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.108",
+    "revision": "@5ff9b21a37fbc784561076fb23670ae4694bb605",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.84"
+  },
+  "axe": [
+    {
+      "pantalla": "selector de reasignación",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 22,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            "#trabajador-9a5f01d4-50d4-4cf1-9c5a-143396c6f866",
+            ".col-md-2 > .btn-primary.btn"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "selector de reasignación",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "li:nth-child(1) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            "h1",
+            "#trabajador-9a5f01d4-50d4-4cf1-9c5a-143396c6f866",
+            ".col-md-2 > .btn-primary.btn"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "selector de reasignación",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 22,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            "#trabajador-9a5f01d4-50d4-4cf1-9c5a-143396c6f866",
+            ".col-md-2 > .btn-primary.btn"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "selector de reasignación",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "li:nth-child(1) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            "h1",
+            "#trabajador-9a5f01d4-50d4-4cf1-9c5a-143396c6f866",
+            ".col-md-2 > .btn-primary.btn"
+          ]
+        }
+      ]
+    }
+  ],
+  "responsive": [],
+  "contraste": [],
+  "teclado": [],
+  "movimiento": [],
+  "hallazgos": [],
+  "selector": {
+    "nombre": "Trabajador disponible",
+    "opciones": [
+      "Seleccionar",
+      "Celia Ficticia (mantenimiento)",
+      "evaluador"
+    ],
+    "seleccionPorTeclado": "Celia Ficticia (mantenimiento)"
+  }
+}

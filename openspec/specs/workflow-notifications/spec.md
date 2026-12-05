@@ -121,3 +121,13 @@ La campana SHALL mostrar el número real de avisos no leídos autorizados en la 
 - **WHEN** el aviso es ajeno o cambian la asignación, capacidad o vigencia de sesión aplicable
 - **THEN** contador, listado, detalle y marcado excluyen o rechazan ese aviso según las reglas autorizadas y preservan el historial
 - **AND** las consultas automáticas que se usen no prolongan las sesiones ni muestran datos de avisos fuera del ámbito permitido
+
+### Requirement: Avisar de nuevas tareas institucionales
+
+El sistema SHALL aplicar esta corrección registrada en la ronda integral (HAL-016).
+
+#### Scenario: Contador autorizado de bandejas
+
+- **WHEN** un perfil municipal visualiza o revisa una bandeja autorizada
+- **THEN** la navegación MUST informar tareas vigentes y resaltar novedades hasta revisar la bandeja sin extender la sesión ni exponer tareas ajenas; debe respetar el movimiento reducido
+- **AND** el menú muestra el número de pendientes en un círculo, con énfasis dorado para novedades y una descripción accesible sin etiqueta visual adicional

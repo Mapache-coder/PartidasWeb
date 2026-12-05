@@ -36,15 +36,24 @@ public sealed class CatalogoRegistral(AuditoriaDbContext db, SolicitudesCiudadan
         if (!options.FictionalCitizenSearch || consulta.Tipo is not { } tipo ||
             consulta.Dni is not { } dni || !DniValido(dni) || consulta.AnioHecho is not (>= 1 and <= 9999))
             return [];
-        var actas = db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo && x.AnioHecho == consulta.AnioHecho &&
-                x.Participantes.Any(p => p.Dni == dni && p.Rol != RolParticipanteRegistral.Historico &&
-                    (p.Posicion == 1 || x.TipoActa == TipoActa.Matrimonio) &&
-                    !x.Participantes.Any(next => next.Posicion == p.Posicion && next.Revision > p.Revision)));
-        return await actas.Where(x => x.VisibleEnConsulta && !x.Suspendida).OrderBy(x => x.Anio)
+        return await ActasVisiblesPorDni(tipo, dni).Where(x => x.AnioHecho == consulta.AnioHecho).OrderBy(x => x.Anio)
             .ThenBy(x => x.NumeroActa).ThenBy(x => x.ActaRegistralId).Take(options.CitizenResultLimit)
             .Select(x => new CoincidenciaRegistral(x.ActaRegistralId, x.NumeroActa, x.Anio, x.AnioHecho,
                 x.TitularPrincipal, x.TipoActa == TipoActa.Matrimonio ? x.TitularSecundario : null, x.RowVersion, null)).ToListAsync(ct);
     }
+
+    // null indica ausencia visible; false, coincidencia sin año para continuar la solicitud.
+    public Task<bool?> ConsultarRapidaAsync(TipoActa tipo, string dni, CancellationToken ct) =>
+        options.FictionalCitizenSearch && Enum.IsDefined(tipo) && DniValido(dni)
+            ? ActasVisiblesPorDni(tipo, dni).Select(x => (bool?)x.AnioHecho.HasValue)
+                .OrderByDescending(elegible => elegible).FirstOrDefaultAsync(ct)
+            : Task.FromResult<bool?>(null);
+
+    private IQueryable<ActaRegistral> ActasVisiblesPorDni(TipoActa tipo, string dni) =>
+        db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo && x.VisibleEnConsulta && !x.Suspendida &&
+                x.Participantes.Any(p => p.Dni == dni && p.Rol != RolParticipanteRegistral.Historico &&
+                    (p.Posicion == 1 || x.TipoActa == TipoActa.Matrimonio) &&
+                    !x.Participantes.Any(next => next.Posicion == p.Posicion && next.Revision > p.Revision)));
 
     public Task<ResumenActaSolicitable?> SeleccionarAsync(Guid id, CancellationToken ct) =>
         db.ActasRegistrales.AsNoTracking().Where(x => x.ActaRegistralId == id && x.VisibleEnConsulta && !x.Suspendida)

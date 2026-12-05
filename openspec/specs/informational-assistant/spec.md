@@ -13,8 +13,8 @@ El portal SHALL ofrecer el widget de M07 a visitantes y ciudadanos, con temas vi
 #### Scenario: Visibilidad según el perfil efectivo
 
 - **WHEN** una persona visita una pantalla del portal como visitante o con sesión ciudadana, o navega con perfil municipal
-- **THEN** el activador flotante aparece abajo a la derecha para visitante y ciudadano y se omite en el entorno municipal
-- **AND** se adapta al ancho disponible en ambos temas
+- **THEN** el activador aparece abajo a la derecha para visitante y ciudadano y se omite en el entorno municipal
+- **AND** se mantiene flotante cuando hay espacio y entra en el flujo de la página en anchos reducidos para mantener visibles y operables los controles en ambos temas
 
 #### Scenario: Operación con teclado y anuncio de respuesta
 
@@ -66,3 +66,21 @@ El asistente SHALL procesar texto de manera local y efímera, limitarse a inform
 - **WHEN** el visitante o ciudadano sigue un enlace del catálogo
 - **THEN** el destino es una ruta interna existente generada desde un conjunto controlado sin parámetros derivados del texto
 - **AND** la pantalla de destino conserva sus verificaciones de autenticación, propiedad y permisos, y el uso local previo no prolonga la sesión
+
+### Requirement: Orientar sobre consulta rápida y solicitud autenticada
+
+El asistente SHALL explicar la consulta rápida pública del catálogo ficticio y la autenticación con año del hecho para continuar con la solicitud.
+
+#### Scenario: Consulta sobre cómo encontrar una partida
+
+- **WHEN** se pregunta cómo consultar una partida
+- **THEN** el asistente distingue el resultado público por tipo y DNI de la búsqueda protegida con año del hecho y conserva la orientación para actas históricas sin DNI
+
+### Requirement: Orientar sobre actas históricas y ofrecer conversación temporal
+
+El sistema SHALL aplicar esta corrección registrada en la ronda integral (HAL-012, HAL-013).
+
+#### Scenario: Historial efímero y consulta histórica
+
+- **WHEN** el visitante o ciudadano consulta por actas antiguas o usa el asistente repetidamente
+- **THEN** el asistente MUST priorizar la orientación histórica sobre la búsqueda general y mostrar un historial temporal local sin persistencia, transmisión ni exposición de entradas sensibles

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Net;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -46,6 +47,10 @@ public sealed class CertificationPdfTests
         var originalText = Encoding.ASCII.GetString(pdf.Pages[0].Contents.Elements.GetDictionary(0)!.Stream!.UnfilteredValue);
         Assert.Contains("ORIGINAL-PRUEBA", originalText);
         Assert.Equal(url.AbsoluteUri, LeerQr(cover));
+        var enlace = Assert.Single(cover.Annotations.Cast<PdfDictionary>());
+        Assert.Equal("/Link", enlace.Elements.GetName("/Subtype"));
+        Assert.Equal(url.AbsoluteUri, enlace.Elements.GetDictionary("/A")!.Elements.GetString("/URI"));
+        Assert.True(enlace.Elements.GetRectangle("/Rect").Width > 0);
     }
 
     [Fact]
@@ -219,12 +224,33 @@ public sealed partial class CitizenRequestsSqlTests
             var root = provider.GetRequiredService<RegistryCatalogOptions>().PrivateRoot!;
             var path = Path.Combine(root, $"{published.ArchivoRef:N}.pdf");
             var bytes = await File.ReadAllBytesAsync(path, Ct);
+            await using var scope = provider.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
+            await using (var portal = new SecurityWorkflowTests.Portal { LocalDbConnection = db.Database.GetConnectionString() })
+            {
+                await portal.InitializeWithExistingDataAsync();
+                Directory.CreateDirectory(portal.RegistryFolder);
+                var copia = Path.Combine(portal.RegistryFolder, Path.GetFileName(path));
+                await File.WriteAllBytesAsync(copia, bytes, Ct);
+                using var documento = PdfReader.Open(new MemoryStream(bytes), PdfDocumentOpenMode.Import);
+                var constancia = documento.Pages[documento.PageCount - 1];
+                var qr = new Uri(CertificationPdfTests.LeerQr(constancia));
+                var enlace = Assert.Single(constancia.Annotations.Cast<PdfDictionary>());
+                Assert.Equal(qr.AbsoluteUri, enlace.Elements.GetDictionary("/A")!.Elements.GetString("/URI"));
+                using var visitante = portal.Client();
+                using var verificacion = await visitante.GetAsync("/MesaPartes/Validar" + qr.Query, Ct);
+                Assert.Equal(HttpStatusCode.OK, verificacion.StatusCode);
+                Assert.Equal("text/html", verificacion.Content.Headers.ContentType?.MediaType);
+                var publico = WebUtility.HtmlDecode(await verificacion.Content.ReadAsStringAsync(Ct));
+                Assert.Contains("Emisión publicada · Modo SIMULADO.", publico);
+                Assert.DoesNotContain("propietario-emision", publico);
+                Assert.DoesNotContain(published.HashFinal!, publico);
+                Assert.DoesNotContain("/Certificacion/Descargar", publico);
+            }
             bytes[15] ^= 1;
             await File.WriteAllBytesAsync(path, bytes, Ct);
             Assert.Null(await UseCertAsync(provider, service => service.DescargarAsync("propietario-emision", id, Ct)));
             Assert.False(await UseCertAsync(provider, service => service.VerificarPublicaAsync(published.CodigoPublico, Ct)));
-            await using var scope = provider.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AuditoriaDbContext>();
             Assert.Single(await db.EmisionesSimuladas.Where(x => x.ExpedienteId == id).ToListAsync());
             Assert.Equal(1, await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM dbo.HechosSolicitudes WHERE ExpedienteId = {id} AND Tipo = 'Publicacion'").SingleAsync());
             var auditoria = await db.AuditoriaLogs.Where(x => x.ExpedienteId == id && x.Operacion == "M05.Certificacion").ToListAsync();

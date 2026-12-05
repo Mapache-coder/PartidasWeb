@@ -6,13 +6,13 @@ internal static class CatalogoAsistente
 {
     internal const string Orientacion = "Si necesitas ayuda adicional, acude al área de Registro Civil de la Municipalidad Provincial de Huamanga.";
 
-    internal sealed record Tema(string Pregunta, string Respuesta, string Claves, string Destino);
+    internal sealed record Tema(string Pregunta, string Respuesta, string Claves, string Destino, bool Prioritario = false);
 
     internal static IReadOnlyList<Tema> Temas { get; } =
     [
         new("¿Qué tipos de partidas puedo consultar?",
-            "Puedes consultar partidas de nacimiento, matrimonio y defunción.",
-            "tipos|tipo de partida|tipos de acta|nacimiento|matrimonio|defunción|fallecimiento", "consulta"),
+            "Puedes consultar partidas de nacimiento, matrimonio y defunción. Si la consulta rápida está habilitada, selecciona el tipo e ingresa el DNI de ocho dígitos. La consulta pública solo indica si el catálogo ficticio contiene una coincidencia. También puedes usar la búsqueda avanzada por número de acta y año.",
+            "tipos|tipo de partida|tipos de acta|nacimiento|matrimonio|defunción|fallecimiento|consulta pública|consulta rápida|consultar partida|buscar por dni|cómo consultar", "consulta"),
         new("¿Qué requisitos necesito?",
             "Para solicitar una copia, necesitas una cuenta ciudadana con correo confirmado e iniciar sesión con el código de acceso. En la búsqueda de la demostración se pide el tipo de partida, el DNI del titular y el año del hecho.",
             "requisito|requisitos|qué necesito|qué documentos necesito|qué se requiere", "solicitud"),
@@ -26,7 +26,7 @@ internal static class CatalogoAsistente
             $"Puedes tener hasta {SolicitudesCiudadanas.MaxCupos} solicitudes activas en total, cualquiera sea el tipo de partida. En Mis trámites puedes consultar tus cupos disponibles.",
             "cupo|cupos|límite de solicitudes|solicitudes activas|cuántas solicitudes", "seguimiento"),
         new("¿Cómo solicito una partida?",
-            "Inicia sesión como ciudadano. En la búsqueda de la demostración, selecciona el tipo e indica el DNI del titular y el año del hecho. Elige una partida elegible y confirma una copia. Puedes solicitar partidas propias o de terceros del catálogo ficticio elegible.",
+            "Si la consulta rápida ofrece «Solicitar partida», continúa desde ese botón e inicia sesión como ciudadano. Completa el año del hecho. También puedes ir directamente a la búsqueda autenticada por tipo, DNI y año del hecho. Elige una partida elegible y confirma una copia. Puedes solicitar partidas propias o de terceros del catálogo ficticio elegible.",
             "solicitar|solicito|solicitud|pedir|cómo solicito|cómo pido|sacar una partida", "solicitud"),
         new("¿Cómo realizo el pago simulado?",
             "Abre tu solicitud en Mis trámites y utiliza el pago virtual de la demostración mientras la reserva esté vigente. El sistema simula la confirmación del pago y no cobra dinero real.",
@@ -54,6 +54,6 @@ internal static class CatalogoAsistente
             "contraseña|clave|recuperar|recuperación|olvidé mi contraseña|recuperar contraseña|restablecer contraseña|olvidé mi clave", "recuperacion"),
         new("¿Qué hago si el acta histórica no tiene DNI?",
             "La búsqueda digital para solicitar una partida requiere DNI y año del hecho. Si el acta histórica no tiene DNI, acude al área de Registro Civil de la Municipalidad Provincial de Huamanga.",
-            "sin dni|no tiene dni|no figura el dni|acta histórica|actas históricas|partida histórica|partidas históricas", ""),
+            "sin dni|no tiene dni|no figura el dni|no consta el dni|no hay dni|no tenía dni|no tuvo dni|acta histórica|actas históricas|partida histórica|partidas históricas|acta antigua|actas antiguas|partida antigua|partidas antiguas|registro antiguo|registros antiguos|titular sin documento|no conozco el dni|no sé su dni", "", true),
     ];
 }

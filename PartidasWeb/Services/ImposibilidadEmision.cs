@@ -10,8 +10,14 @@ public sealed class ImposibilidadEmision(AuditoriaDbContext db, SolicitudesCiuda
 {
     public async Task<List<EvaluacionImposibilidadEmision>> PendientesAsync(string actor, CancellationToken ct) =>
         await PuedeResolverAsync(actor, ct)
-            ? await db.EvaluacionesImposibilidadEmision.AsNoTracking().Where(x => x.Estado == EstadoImposibilidadEmision.Pendiente)
+            ? await Pendientes()
                 .OrderBy(x => x.PropuestaUtc).ThenBy(x => x.Id).ToListAsync(ct) : [];
+
+    internal async Task<List<Guid>> TareasPendientesAsync(string actor, CancellationToken ct) =>
+        await PuedeResolverAsync(actor, ct) ? await Pendientes().Select(x => x.Id).ToListAsync(ct) : [];
+
+    private IQueryable<EvaluacionImposibilidadEmision> Pendientes() =>
+        db.EvaluacionesImposibilidadEmision.AsNoTracking().Where(x => x.Estado == EstadoImposibilidadEmision.Pendiente);
 
     public async Task<OriginalResult> ProponerAsync(string actor, Guid expediente, Guid revision, MotivoDevolucionSat? motivo,
         string? evidencia, Guid correlacion, CancellationToken ct)

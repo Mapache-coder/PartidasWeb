@@ -10,7 +10,7 @@
     <p>Simulación sin valor monetario.</p>
     <dl class="portal-reference">
         <dt>Referencia</dt><dd>@orden.Referencia</dd>
-        <dt>Importe</dt><dd>S/ @orden.Importe.ToString("0.00", CultureInfo.InvariantCulture) @orden.Moneda · una copia</dd>
+        <dt>Importe</dt><dd>@SolicitudesCiudadanas.MostrarImporte(orden.Importe, orden.Moneda) · una copia</dd>
         <dt>Vence (Perú)</dt><dd>@HorarioPeruano.Mostrar(orden.VenceUtc)</dd>
         <dt>Estado</dt><dd>@orden.Estado</dd>
         @if (orden.Comprobante is { } comprobante)

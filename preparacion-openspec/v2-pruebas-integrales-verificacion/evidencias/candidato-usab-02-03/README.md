@@ -1,0 +1,7 @@
+# Candidato posterior a USAB-02 y USAB-03
+
+Las cinco regresiones dirigidas aprobaron con LocalDB desechable. La suite integral aprobó los 140 casos descubiertos, sin fallos ni omisiones, con el perfil registral inicial y Mailpit aislado en loopback. El TRX portátil, el inventario y la conciliación se conservan junto a las huellas de los ensamblados. Los originales quedan en `TestResults/v2-pruebas-integrales/candidato-usab-02-03`. [TRX](candidato-final.trx) · [Inventario](inventario-casos.txt) · [Conciliación](conciliacion.json) · [Huellas](ensamblados.json) · [Manifiesto](manifest-originales.json)
+
+El candidato anterior mostró seudónimos en Bitácora y Supervisión, reproducidos con las mismas cuentas ficticias en ambos navegadores. Las páginas corregidas pasaron 40 comprobaciones responsive y 40 análisis axe-core sin infracciones, cubriendo ambos temas y 320, 375, 768, 1024 y 1440 px en Edge y Chrome. La comprobación del árbol accesible incluyó la ayuda del filtro Actor, los encabezados Actor y Responsable y las etiquetas de las cuentas. [Antes en Edge](antes-Edge.json) · [Antes en Chrome](antes-Chrome.json) · [Después en Edge](usab-02-03-Edge.json) · [Después en Chrome](usab-02-03-Chrome.json)
+
+La auditoría de vulnerabilidades usó la fuente oficial de NuGet y una caché aislada. Las 20 combinaciones de Narrador y USAB-01 proceden de una confirmación del usuario. [NuGet](nuget-auditoria.txt) · [Matriz manual](../../matriz-narrador.md)

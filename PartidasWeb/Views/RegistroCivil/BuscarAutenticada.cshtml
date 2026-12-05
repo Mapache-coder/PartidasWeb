@@ -1,19 +1,28 @@
 @model BusquedaRegistral
 @{
     ViewData["Title"] = "Búsqueda autenticada de actas";
+    bool TieneError(string campo) => ViewData.ModelState.TryGetValue(campo, out var estado) && estado.Errors.Count > 0;
+    var errorTipo = TieneError(nameof(Model.Tipo));
+    var errorDni = TieneError(nameof(Model.Dni));
+    var errorAnio = TieneError(nameof(Model.AnioHecho));
 }
 <h1 class="h2">Solicitar partida</h1>
 <p class="text-muted">Busca por tipo de partida, DNI del titular y año del hecho.</p>
-<form method="post" asp-action="BuscarAutenticada" class="card card-body mb-3 p-4">
+<form method="post" asp-action="BuscarAutenticada" class="card card-body mb-3 p-4" data-busqueda-ciudadana>
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <label asp-for="Tipo" class="form-label">Tipo de partida</label>
     <select asp-for="Tipo" asp-items="Html.GetEnumSelectList<TipoActa>()" class="form-select mb-2"
+            aria-invalid="@(errorTipo ? "true" : null)" aria-describedby="@(errorTipo ? "busqueda-tipo-error" : null)"
             data-tipo-partida data-nacimiento="@((int)TipoActa.Nacimiento)" data-matrimonio="@((int)TipoActa.Matrimonio)"
             data-defuncion="@((int)TipoActa.Defuncion)" data-etiqueta-defuncion="Año de fallecimiento"><option value="">Selecciona</option></select>
+    <span asp-validation-for="Tipo" id="busqueda-tipo-error" class="visually-hidden"></span>
     <div class="row g-3 my-2">
         <div class="col-sm-6">
             <label asp-for="Dni" class="form-label">DNI del titular</label>
-            <input asp-for="Dni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" class="form-control" />
+            <input asp-for="Dni" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" autocomplete="off" class="form-control"
+                   aria-invalid="@(errorDni ? "true" : null)" aria-describedby="@(errorDni ? "dni-ayuda busqueda-dni-error" : "dni-ayuda")" />
+            <small id="dni-ayuda" class="form-text">Ingresa los ocho dígitos del DNI.</small>
+            <span asp-validation-for="Dni" id="busqueda-dni-error" class="visually-hidden"></span>
         </div>
         <div class="col-sm-6"><label asp-for="AnioHecho" class="form-label" data-anio-hecho>@(Model.Tipo switch
             {
@@ -21,19 +30,24 @@
                 TipoActa.Matrimonio => "Año de matrimonio",
                 TipoActa.Defuncion => "Año de fallecimiento",
                 _ => "Año del hecho"
-            })</label><input asp-for="AnioHecho" class="form-control" /></div>
+            })</label>
+            <input asp-for="AnioHecho" class="form-control" aria-invalid="@(errorAnio ? "true" : null)"
+                   aria-describedby="@(errorAnio ? "busqueda-anio-error" : null)" />
+            <span asp-validation-for="AnioHecho" id="busqueda-anio-error" class="visually-hidden"></span>
+        </div>
     </div>
     <button class="btn btn-primary align-self-start">Buscar actas</button>
 </form>
+<div data-resultados-registro>
 @if (Model.Resultados is { } resultados)
 {
     if (resultados.Count == 0)
     {
-        <partial name="_Alert" model="@("No hay coincidencias disponibles para solicitar.")" />
+        <h2 class="h6 alert alert-info" tabindex="-1" autofocus>No hay coincidencias disponibles para solicitar.</h2>
     }
     else
     {
-        <h2 class="h4 mt-4">Actas disponibles</h2>
+        <h2 class="h4 mt-4" tabindex="-1" autofocus>Actas disponibles</h2>
         <ul class="list-group">
         @foreach (var acta in resultados)
         {
@@ -49,4 +63,5 @@
         </ul>
     }
 }
+</div>
 <script src="~/js/tipo-partida.js" asp-append-version="true" defer></script>

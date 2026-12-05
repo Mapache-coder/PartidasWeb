@@ -1,0 +1,1047 @@
+{
+  "navegador": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.108",
+    "revision": "@5ff9b21a37fbc784561076fb23670ae4694bb605",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.84"
+  },
+  "axe": [
+    {
+      "pantalla": "asistente abierto",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 31,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#titulo-consulta",
+            "label[for=\"Tipo\"]",
+            "#Tipo",
+            "label[for=\"Dni\"]",
+            "#Dni",
+            "#consulta-dni-ayuda",
+            "button[type=\"submit\"]",
+            ".portal-highlight > a",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            ".btn-outline-secondary",
+            "#asistente-privacidad",
+            "label[for=\"asistente-pregunta\"]",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 31,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#titulo-consulta",
+            "label[for=\"Tipo\"]",
+            "#Tipo",
+            "label[for=\"Dni\"]",
+            "#Dni",
+            "#consulta-dni-ayuda",
+            "button[type=\"submit\"]",
+            ".portal-highlight > a",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            ".btn-outline-secondary",
+            "#asistente-privacidad",
+            "label[for=\"asistente-pregunta\"]",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "validación de año",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "validación de año",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "menú municipal",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 27,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "#titulo-menu-municipal",
+            ".portal-tareas-nuevas > .portal-nav-label",
+            "a[href$=\"ReportesAsignados\"] > .portal-nav-label",
+            "h1",
+            "#titulo-accesos-rapidos",
+            ".btn-outline-primary[href$=\"Bandeja\"]",
+            "#indicadores-asignados"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "menú municipal",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".portal-tareas-nuevas > .portal-nav-label",
+            "a[href$=\"ReportesAsignados\"] > .portal-nav-label",
+            "h1",
+            "#titulo-accesos-rapidos",
+            ".btn-outline-primary[href$=\"Bandeja\"]",
+            "#indicadores-asignados"
+          ]
+        }
+      ]
+    }
+  ],
+  "responsive": [
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 768,
+      "ancho": 753,
+      "total": 753,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1024,
+      "ancho": 1009,
+      "total": 1009,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1440,
+      "ancho": 1425,
+      "total": 1425,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 768,
+      "ancho": 753,
+      "total": 753,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1024,
+      "ancho": 1009,
+      "total": 1009,
+      "principal": true
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1440,
+      "ancho": 1425,
+      "total": 1425,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "light",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "light",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "light",
+      "width": 768,
+      "ancho": 753,
+      "total": 753,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "light",
+      "width": 1024,
+      "ancho": 1009,
+      "total": 1009,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "light",
+      "width": 1440,
+      "ancho": 1425,
+      "total": 1425,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "dark",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "dark",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "dark",
+      "width": 768,
+      "ancho": 753,
+      "total": 753,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "dark",
+      "width": 1024,
+      "ancho": 1009,
+      "total": 1009,
+      "principal": true
+    },
+    {
+      "pantalla": "registro",
+      "modo": "dark",
+      "width": 1440,
+      "ancho": 1425,
+      "total": 1425,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "light",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "light",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "light",
+      "width": 768,
+      "ancho": 768,
+      "total": 768,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "light",
+      "width": 1024,
+      "ancho": 1024,
+      "total": 1024,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "light",
+      "width": 1440,
+      "ancho": 1440,
+      "total": 1440,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "dark",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "dark",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "dark",
+      "width": 768,
+      "ancho": 768,
+      "total": 768,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "dark",
+      "width": 1024,
+      "ancho": 1024,
+      "total": 1024,
+      "principal": true
+    },
+    {
+      "pantalla": "búsqueda autenticada",
+      "modo": "dark",
+      "width": 1440,
+      "ancho": 1440,
+      "total": 1440,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "light",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "light",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "light",
+      "width": 768,
+      "ancho": 768,
+      "total": 768,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "light",
+      "width": 1024,
+      "ancho": 1024,
+      "total": 1024,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "light",
+      "width": 1440,
+      "ancho": 1440,
+      "total": 1440,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "dark",
+      "width": 320,
+      "ancho": 320,
+      "total": 320,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "dark",
+      "width": 375,
+      "ancho": 375,
+      "total": 375,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "dark",
+      "width": 768,
+      "ancho": 768,
+      "total": 768,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "dark",
+      "width": 1024,
+      "ancho": 1024,
+      "total": 1024,
+      "principal": true
+    },
+    {
+      "pantalla": "inicio municipal",
+      "modo": "dark",
+      "width": 1440,
+      "ancho": 1440,
+      "total": 1440,
+      "principal": true
+    }
+  ],
+  "contraste": [
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".portal-header .navbar-brand > span",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "linear-gradient(110deg, rgb(17, 94, 89), rgb(22, 78, 99), rgb(35, 61, 89))",
+      "minimo": 7.58
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".portal-header .nav-link",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "linear-gradient(110deg, rgb(17, 94, 89), rgb(22, 78, 99), rgb(35, 61, 89))",
+      "minimo": 7.58
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".portal-header .nav-link[aria-current]",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "linear-gradient(110deg, rgb(17, 94, 89), rgb(22, 78, 99), rgb(35, 61, 89))",
+      "minimo": 7.58
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".portal-header .btn-outline-light",
+      "tinta": "rgb(248, 249, 250)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "linear-gradient(110deg, rgb(17, 94, 89), rgb(22, 78, 99), rgb(35, 61, 89))",
+      "minimo": 7.19
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": "#selector-tema > span",
+      "tinta": "rgb(248, 249, 250)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "linear-gradient(110deg, rgb(17, 94, 89), rgb(22, 78, 99), rgb(35, 61, 89))",
+      "minimo": 7.19
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".col-lg-5 h1",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "linear-gradient(135deg, rgb(235, 240, 239), rgb(221, 231, 229))",
+      "minimo": 9.35
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".col-lg-5 .lead",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "linear-gradient(135deg, rgb(235, 240, 239), rgb(221, 231, 229))",
+      "minimo": 9.35
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".col-lg-5 .text-muted",
+      "tinta": "rgb(83, 105, 112)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "linear-gradient(135deg, rgb(235, 240, 239), rgb(221, 231, 229))",
+      "minimo": 4.59
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": ".col-lg-5 > p:nth-child(4)",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "linear-gradient(135deg, rgb(235, 240, 239), rgb(221, 231, 229))",
+      "minimo": 9.35
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": "#titulo-pasos",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "linear-gradient(135deg, rgb(235, 240, 239), rgb(221, 231, 229))",
+      "minimo": 9.35
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": "#Tipo",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e\"), none",
+      "minimo": 10.25
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": "#Dni",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(235, 240, 239)",
+      "gradiente": "none",
+      "minimo": 10.25
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": "form[action$=ConsultarPartida] button",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "linear-gradient(110deg, rgb(17, 94, 89), rgb(22, 78, 99))",
+      "minimo": 7.58
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "selector": "#asistente-informativo > summary",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(17, 94, 89)",
+      "gradiente": "rgb(17, 94, 89) rgb(17, 94, 89)",
+      "minimo": 7.58
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".portal-header .navbar-brand > span",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(28, 37, 51)",
+      "gradiente": "linear-gradient(110deg, rgb(28, 37, 51), rgb(48, 48, 77), rgb(74, 54, 94))",
+      "minimo": 10.6
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".portal-header .nav-link",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(28, 37, 51)",
+      "gradiente": "linear-gradient(110deg, rgb(28, 37, 51), rgb(48, 48, 77), rgb(74, 54, 94))",
+      "minimo": 10.6
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".portal-header .nav-link[aria-current]",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(28, 37, 51)",
+      "gradiente": "linear-gradient(110deg, rgb(28, 37, 51), rgb(48, 48, 77), rgb(74, 54, 94))",
+      "minimo": 10.6
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".portal-header .btn-outline-light",
+      "tinta": "rgb(113, 86, 176)",
+      "base": "rgb(255, 255, 255)",
+      "gradiente": "none",
+      "minimo": 5.74
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": "#selector-tema > span",
+      "tinta": "rgb(113, 86, 176)",
+      "base": "rgb(255, 255, 255)",
+      "gradiente": "none",
+      "minimo": 5.74
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".col-lg-5 h1",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "linear-gradient(135deg, rgb(21, 27, 40), rgb(32, 39, 53))",
+      "minimo": 12.72
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".col-lg-5 .lead",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "linear-gradient(135deg, rgb(21, 27, 40), rgb(32, 39, 53))",
+      "minimo": 12.72
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".col-lg-5 .text-muted",
+      "tinta": "rgb(180, 190, 206)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "linear-gradient(135deg, rgb(21, 27, 40), rgb(32, 39, 53))",
+      "minimo": 7.98
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": ".col-lg-5 > p:nth-child(4)",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "linear-gradient(135deg, rgb(21, 27, 40), rgb(32, 39, 53))",
+      "minimo": 12.72
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": "#titulo-pasos",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "linear-gradient(135deg, rgb(21, 27, 40), rgb(32, 39, 53))",
+      "minimo": 12.72
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": "#Tipo",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "url(\"data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23dee2e6' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e\"), none",
+      "minimo": 14.64
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": "#Dni",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(21, 27, 40)",
+      "gradiente": "none",
+      "minimo": 14.64
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": "form[action$=ConsultarPartida] button",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(113, 86, 176)",
+      "gradiente": "linear-gradient(110deg, rgb(113, 86, 176), rgb(98, 72, 148))",
+      "minimo": 5.74
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "selector": "#asistente-informativo > summary",
+      "tinta": "rgb(255, 255, 255)",
+      "base": "rgb(113, 86, 176)",
+      "gradiente": "rgb(113, 86, 176) rgb(113, 86, 176)",
+      "minimo": 5.74
+    },
+    {
+      "pantalla": "contraseña",
+      "modo": "light",
+      "selector": "#requisitos-contrasena",
+      "etiqueta": true,
+      "asociado": true,
+      "animacion": "2s",
+      "vueltas": "1",
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(248, 250, 249)",
+      "gradiente": "linear-gradient(90deg, rgba(0, 0, 0, 0), color(srgb 0.923373 0.903608 0.82549), rgba(0, 0, 0, 0))",
+      "minimo": 9.47
+    },
+    {
+      "pantalla": "contraseña",
+      "modo": "dark",
+      "selector": "#requisitos-contrasena",
+      "etiqueta": true,
+      "asociado": true,
+      "animacion": "2s",
+      "vueltas": "1",
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(32, 41, 56)",
+      "gradiente": "linear-gradient(90deg, rgba(0, 0, 0, 0), color(srgb 0.278196 0.281569 0.267922), rgba(0, 0, 0, 0))",
+      "minimo": 7.85
+    },
+    {
+      "pantalla": "menú municipal",
+      "modo": "light",
+      "selector": "contador circular",
+      "circular": true,
+      "numerico": true,
+      "sinPalabra": true,
+      "accesible": true,
+      "oro": true,
+      "tinta": "rgb(36, 59, 66)",
+      "base": "rgb(248, 250, 249)",
+      "gradiente": "none",
+      "animacion": "portal-tareas-pulso",
+      "minimo": 11.26
+    },
+    {
+      "pantalla": "menú municipal",
+      "modo": "dark",
+      "selector": "contador circular",
+      "circular": true,
+      "numerico": true,
+      "sinPalabra": true,
+      "accesible": true,
+      "oro": true,
+      "tinta": "rgb(232, 237, 244)",
+      "base": "rgb(32, 41, 56)",
+      "gradiente": "none",
+      "animacion": "portal-tareas-pulso",
+      "minimo": 12.43
+    }
+  ],
+  "teclado": [
+    {
+      "modo": "light",
+      "width": 320,
+      "inicio": true,
+      "salto": true,
+      "tipo": true,
+      "dni": true,
+      "foco": true,
+      "buscar": true,
+      "contrasteFoco": 5.22
+    },
+    {
+      "pantalla": "menú público",
+      "modo": "light",
+      "width": 320,
+      "menu": true,
+      "primerEnlace": true
+    },
+    {
+      "modo": "dark",
+      "width": 1440,
+      "inicio": true,
+      "salto": true,
+      "tipo": true,
+      "dni": true,
+      "foco": true,
+      "buscar": true,
+      "contrasteFoco": 7.92
+    },
+    {
+      "pantalla": "asistente",
+      "modo": "light",
+      "entrada": true,
+      "enviar": true,
+      "estado": true,
+      "axNombre": true,
+      "retorno": true
+    },
+    {
+      "pantalla": "asistente",
+      "modo": "dark",
+      "entrada": true,
+      "enviar": true,
+      "estado": true,
+      "axNombre": true,
+      "retorno": true
+    },
+    {
+      "pantalla": "validación de año",
+      "modo": "light",
+      "visible": true,
+      "etiqueta": true,
+      "conserva": true,
+      "esInvalido": true,
+      "errorAsociado": true,
+      "expuesto": true
+    },
+    {
+      "pantalla": "validación de año",
+      "modo": "dark",
+      "visible": true,
+      "etiqueta": true,
+      "conserva": true,
+      "esInvalido": true,
+      "errorAsociado": true,
+      "expuesto": true
+    }
+  ],
+  "movimiento": [
+    {
+      "pantalla": "asistente",
+      "modo": "light",
+      "giro": true,
+      "pausa": true,
+      "reducido": true
+    },
+    {
+      "pantalla": "asistente",
+      "modo": "dark",
+      "giro": true,
+      "pausa": true,
+      "reducido": true
+    },
+    {
+      "pantalla": "contraseña",
+      "modo": "light",
+      "politica": {
+        "etiqueta": true,
+        "asociado": true,
+        "animacion": "2s",
+        "vueltas": "1",
+        "tinta": "rgb(36, 59, 66)",
+        "base": "rgb(248, 250, 249)",
+        "gradiente": "linear-gradient(90deg, rgba(0, 0, 0, 0), color(srgb 0.923373 0.903608 0.82549), rgba(0, 0, 0, 0))"
+      },
+      "estatico": true
+    },
+    {
+      "pantalla": "contraseña",
+      "modo": "dark",
+      "politica": {
+        "etiqueta": true,
+        "asociado": true,
+        "animacion": "2s",
+        "vueltas": "1",
+        "tinta": "rgb(232, 237, 244)",
+        "base": "rgb(32, 41, 56)",
+        "gradiente": "linear-gradient(90deg, rgba(0, 0, 0, 0), color(srgb 0.278196 0.281569 0.267922), rgba(0, 0, 0, 0))"
+      },
+      "estatico": true
+    },
+    {
+      "pantalla": "contador",
+      "modo": "light",
+      "width": 320,
+      "badge": {
+        "selector": "contador circular",
+        "circular": true,
+        "numerico": true,
+        "sinPalabra": true,
+        "accesible": true,
+        "oro": true,
+        "tinta": "rgb(36, 59, 66)",
+        "base": "rgb(248, 250, 249)",
+        "gradiente": "none",
+        "animacion": "portal-tareas-pulso"
+      },
+      "estable": true
+    },
+    {
+      "pantalla": "contador",
+      "modo": "dark",
+      "width": 1440,
+      "badge": {
+        "selector": "contador circular",
+        "circular": true,
+        "numerico": true,
+        "sinPalabra": true,
+        "accesible": true,
+        "oro": true,
+        "tinta": "rgb(232, 237, 244)",
+        "base": "rgb(32, 41, 56)",
+        "gradiente": "none",
+        "animacion": "portal-tareas-pulso"
+      },
+      "estable": true
+    }
+  ],
+  "hallazgos": []
+}

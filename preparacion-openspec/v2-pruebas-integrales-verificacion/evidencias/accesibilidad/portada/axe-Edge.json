@@ -1,0 +1,353 @@
+[
+  {
+    "estado": "inicio",
+    "tema": "light",
+    "width": 375,
+    "version": "4.11.1",
+    "passed": 29,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "inicio",
+    "tema": "light",
+    "width": 1440,
+    "version": "4.11.1",
+    "passed": 30,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          "a[aria-current=\"page\"] > .portal-nav-label",
+          ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+          ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+          "#selector-tema > span",
+          ".btn-outline-light.btn-sm.btn:nth-child(3)",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "inicio",
+    "tema": "dark",
+    "width": 375,
+    "version": "4.11.1",
+    "passed": 29,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "inicio",
+    "tema": "dark",
+    "width": 1440,
+    "version": "4.11.1",
+    "passed": 30,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          "a[aria-current=\"page\"] > .portal-nav-label",
+          ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+          ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+          ".btn-outline-light.btn-sm.btn:nth-child(3)",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "positiva",
+    "tema": "light",
+    "width": 375,
+    "version": "4.11.1",
+    "passed": 29,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          ".btn-primary[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "positiva",
+    "tema": "light",
+    "width": 1440,
+    "version": "4.11.1",
+    "passed": 30,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+          "a[aria-current=\"location\"] > .portal-nav-label",
+          ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+          "#selector-tema > span",
+          ".btn-outline-light.btn-sm.btn:nth-child(3)",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          ".btn-primary[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "positiva",
+    "tema": "dark",
+    "width": 375,
+    "version": "4.11.1",
+    "passed": 29,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          ".btn-primary[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "positiva",
+    "tema": "dark",
+    "width": 1440,
+    "version": "4.11.1",
+    "passed": 30,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+          "a[aria-current=\"location\"] > .portal-nav-label",
+          ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+          ".btn-outline-light.btn-sm.btn:nth-child(3)",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          ".btn-primary[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "negativa",
+    "tema": "light",
+    "width": 375,
+    "version": "4.11.1",
+    "passed": 29,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "negativa",
+    "tema": "light",
+    "width": 1440,
+    "version": "4.11.1",
+    "passed": 30,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+          "a[aria-current=\"location\"] > .portal-nav-label",
+          ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+          "#selector-tema > span",
+          ".btn-outline-light.btn-sm.btn:nth-child(3)",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "negativa",
+    "tema": "dark",
+    "width": 375,
+    "version": "4.11.1",
+    "passed": 29,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  },
+  {
+    "estado": "negativa",
+    "tema": "dark",
+    "width": 1440,
+    "version": "4.11.1",
+    "passed": 30,
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "nodes": [
+          ".navbar-brand > span",
+          ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+          "a[aria-current=\"location\"] > .portal-nav-label",
+          ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+          ".btn-outline-light.btn-sm.btn:nth-child(3)",
+          ".mb-2",
+          "h1",
+          ".lead",
+          ".col-lg-5 > p:nth-child(4)",
+          "strong:nth-child(1)",
+          "strong:nth-child(2)",
+          ".col-lg-5 > .text-muted.mb-0",
+          "#Tipo",
+          "button[type=\"submit\"]",
+          "#titulo-pasos",
+          ".shadow-sm.asistente-marco.btn-primary"
+        ]
+      }
+    ]
+  }
+]

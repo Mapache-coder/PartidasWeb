@@ -1,0 +1,231 @@
+{
+  "inicio": "2026-12-05T05:14:05.654Z",
+  "fin": "2026-12-05T05:19:58.654Z",
+  "duracion": 354.3003761,
+  "medidas": [
+    {
+      "nombre": "estres",
+      "segundos": 354.3,
+      "portal": 779,
+      "rps": 2.199,
+      "promedioMs": 253.52,
+      "p50": 227.98,
+      "p90": 426.09,
+      "p95": 517.53,
+      "p99": 714.15,
+      "comprobaciones": 767,
+      "aprobadas": 767,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {},
+      "vuMin": 1,
+      "vuMax": 100,
+      "cpuPromedio": 24.54,
+      "cpuPico": 87,
+      "ramLibreMin": 3.52,
+      "muestrasRecursos": 65,
+      "byOp": {
+        "acceso_clave": {
+          "n": 100,
+          "p95": 523.55
+        },
+        "acceso_formulario": {
+          "n": 100,
+          "p95": 218.78
+        },
+        "acceso_otp": {
+          "n": 100,
+          "p95": 609.84
+        },
+        "busqueda_autenticada": {
+          "n": 36,
+          "p95": 434.07
+        },
+        "busqueda_formulario": {
+          "n": 36,
+          "p95": 490.78
+        },
+        "consulta_publica": {
+          "n": 76,
+          "p95": 428.99
+        },
+        "consulta_publica_formulario": {
+          "n": 76,
+          "p95": 352.54
+        },
+        "seguimiento": {
+          "n": 255,
+          "p95": 571.07
+        }
+      }
+    },
+    {
+      "nombre": "meseta 50 VU",
+      "segundos": 62,
+      "portal": 214,
+      "rps": 3.452,
+      "promedioMs": 240.22,
+      "p50": 205.99,
+      "p90": 422.07,
+      "p95": 602.52,
+      "p99": 863.14,
+      "comprobaciones": 250,
+      "aprobadas": 250,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {},
+      "vuMin": 50,
+      "vuMax": 50,
+      "cpuPromedio": 29.91,
+      "cpuPico": 78,
+      "ramLibreMin": 3.84,
+      "muestrasRecursos": 11,
+      "byOp": {
+        "acceso_clave": {
+          "n": 50,
+          "p95": 608.14
+        },
+        "acceso_formulario": {
+          "n": 50,
+          "p95": 258.52
+        },
+        "acceso_otp": {
+          "n": 50,
+          "p95": 638.05
+        },
+        "busqueda_autenticada": {
+          "n": 5,
+          "p95": 536.65
+        },
+        "busqueda_formulario": {
+          "n": 5,
+          "p95": 725.34
+        },
+        "consulta_publica": {
+          "n": 9,
+          "p95": 508.73
+        },
+        "consulta_publica_formulario": {
+          "n": 9,
+          "p95": 646.42
+        },
+        "seguimiento": {
+          "n": 36,
+          "p95": 601.99
+        }
+      }
+    },
+    {
+      "nombre": "meseta 75 VU",
+      "segundos": 62,
+      "portal": 143,
+      "rps": 2.306,
+      "promedioMs": 269.84,
+      "p50": 239.05,
+      "p90": 437.89,
+      "p95": 485.49,
+      "p99": 629.48,
+      "comprobaciones": 137,
+      "aprobadas": 137,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {},
+      "vuMin": 75,
+      "vuMax": 75,
+      "cpuPromedio": 33.82,
+      "cpuPico": 87,
+      "ramLibreMin": 3.7,
+      "muestrasRecursos": 11,
+      "byOp": {
+        "acceso_clave": {
+          "n": 16,
+          "p95": 494.35
+        },
+        "acceso_formulario": {
+          "n": 16,
+          "p95": 345.76
+        },
+        "acceso_otp": {
+          "n": 16,
+          "p95": 483.7
+        },
+        "busqueda_autenticada": {
+          "n": 7,
+          "p95": 435.19
+        },
+        "busqueda_formulario": {
+          "n": 7,
+          "p95": 231.71
+        },
+        "consulta_publica": {
+          "n": 15,
+          "p95": 424.59
+        },
+        "consulta_publica_formulario": {
+          "n": 15,
+          "p95": 327.7
+        },
+        "seguimiento": {
+          "n": 51,
+          "p95": 543.62
+        }
+      }
+    },
+    {
+      "nombre": "meseta 100 VU",
+      "segundos": 65,
+      "portal": 161,
+      "rps": 2.477,
+      "promedioMs": 271.59,
+      "p50": 244.63,
+      "p90": 431.47,
+      "p95": 500.41,
+      "p99": 670.52,
+      "comprobaciones": 141,
+      "aprobadas": 141,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {},
+      "vuMin": 100,
+      "vuMax": 100,
+      "cpuPromedio": 22.83,
+      "cpuPico": 65,
+      "ramLibreMin": 3.85,
+      "muestrasRecursos": 12,
+      "byOp": {
+        "acceso_clave": {
+          "n": 11,
+          "p95": 355.89
+        },
+        "acceso_formulario": {
+          "n": 11,
+          "p95": 179.52
+        },
+        "acceso_otp": {
+          "n": 11,
+          "p95": 505.87
+        },
+        "busqueda_autenticada": {
+          "n": 9,
+          "p95": 346.58
+        },
+        "busqueda_formulario": {
+          "n": 9,
+          "p95": 537.93
+        },
+        "consulta_publica": {
+          "n": 22,
+          "p95": 454.41
+        },
+        "consulta_publica_formulario": {
+          "n": 22,
+          "p95": 318.69
+        },
+        "seguimiento": {
+          "n": 66,
+          "p95": 500.53
+        }
+      }
+    }
+  ]
+}

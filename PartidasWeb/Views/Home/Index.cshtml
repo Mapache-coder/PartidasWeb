@@ -117,7 +117,8 @@ else
                 <h2 class="h3" id="titulo-consulta">Consultar partida</h2>
                 @if (Catalogo.FictionalCitizenSearch)
                 {
-                    <partial name="~/Views/RegistroCivil/_ConsultaPorDni.cshtml" model="@(new InicioConsultaPartidaViewModel())" />
+                    <partial name="~/Views/RegistroCivil/_ConsultaPorDni.cshtml"
+                             model="@(ViewData["ConsultaRapida"] as InicioConsultaPartidaViewModel ?? new InicioConsultaPartidaViewModel { DesdeInicio = true })" />
                     <hr />
                 }
                 <a asp-controller="RegistroCivil" asp-action="BusquedaAvanzada">Búsqueda avanzada por número de acta y año</a>

@@ -5,7 +5,7 @@
 <dl>
     <dt>Expediente</dt><dd>@caso.ExpedienteId</dd>
     <dt>Estado</dt><dd>@caso.Estado</dd>
-    <dt>Importe histórico</dt><dd>@caso.Importe.ToString("0.00") @caso.Moneda</dd>
+    <dt>Importe histórico</dt><dd>@SolicitudesCiudadanas.MostrarImporte(caso.Importe, caso.Moneda)</dd>
     @if (caso.MotivoControlado is { } categoria)
     {
         <dt>Motivo</dt><dd>@categoria.Nombre()</dd>

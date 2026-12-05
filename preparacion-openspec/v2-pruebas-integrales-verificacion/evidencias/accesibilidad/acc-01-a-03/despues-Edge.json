@@ -1,0 +1,2187 @@
+{
+  "navegador": {
+    "protocolVersion": "1.3",
+    "product": "Edg/158.0.4370.45",
+    "revision": "@b68f961247905cbca598f78f879145c09aacc1cf",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "jsVersion": "15.8.13.4"
+  },
+  "axe": [
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 25,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 25,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 23,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 25,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 25,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Buscar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            ".btn-outline-light.btn-sm.btn:nth-child(3)",
+            "#requisitos-contrasena",
+            "strong",
+            "button[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica positiva",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica positiva",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica positiva",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica positiva",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica negativa",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica negativa",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica negativa",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "publica negativa",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".mb-2",
+            "h1",
+            ".lead",
+            ".col-lg-5 > p:nth-child(4)",
+            "strong:nth-child(1)",
+            "strong:nth-child(2)",
+            ".col-lg-5 > .text-muted.mb-0",
+            "#Tipo",
+            "button[type=\"submit\"]",
+            "#titulo-pasos",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "buscador publico positivo",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "buscador publico positivo",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "buscador publico positivo",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "buscador publico positivo",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "#Tipo",
+            ".btn-primary[type=\"submit\"]",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada positiva",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".h4",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada positiva",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".h4",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada positiva",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".h4",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada positiva",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 26,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".h4",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada negativa",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada negativa",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada negativa",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada negativa",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 24,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada con error",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "autenticada con error",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            "#contenido-principal > .text-muted",
+            "#Tipo",
+            ".align-self-start",
+            ".shadow-sm.asistente-marco.btn-primary"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "light",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "light",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(2) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(2) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            ".col:nth-child(3) > .flex-column.gap-1.h-100 > .fw-semibold",
+            ".col:nth-child(3) > .flex-column.gap-1.h-100 > .small.text-muted",
+            "#titulo-recientes",
+            ".badge",
+            ".btn-outline-primary",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "dark",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "dark",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(2) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            "#titulo-recientes",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "asistente abierto",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 33,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "aria-prohibited-attr",
+          "nodos": [
+            ".asistente-respuesta"
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".navbar-brand > span",
+            "a[aria-current=\"page\"] > .portal-nav-label",
+            ".nav-item:nth-child(2) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-item:nth-child(3) > .nav-link[data-portal-nav-link=\"\"][data-tareas-modulo=\"\"] > .portal-nav-label",
+            ".nav-link[href$=\"Validar\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            ".mb-3.text-muted",
+            "#titulo-accesos-rapidos",
+            ".text-start > .fw-semibold",
+            ".text-start > .small",
+            ".col:nth-child(3) > .flex-column.gap-1.h-100 > .fw-semibold",
+            ".col:nth-child(3) > .flex-column.gap-1.h-100 > .small.text-muted",
+            "#titulo-recientes",
+            ".badge",
+            ".btn-outline-primary",
+            "section[aria-labelledby=\"titulo-recientes\"] > a[href$=\"Seguimiento\"]",
+            ".shadow-sm.asistente-marco.btn-primary",
+            "#asistente-titulo",
+            "button[data-asistente-cerrar=\"\"]",
+            "#asistente-privacidad",
+            ".form-label",
+            "button[data-asistente-enviar=\"\"]",
+            "#asistente-faq",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(1) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(2) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(3) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(4) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(5) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(6) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(7) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(8) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(9) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(10) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(11) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(12) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(13) > summary",
+            ".asistente-tema[data-asistente-prioritario=\"false\"]:nth-child(14) > summary",
+            "details[data-asistente-prioritario=\"true\"] > summary",
+            ".mt-3"
+          ]
+        }
+      ]
+    }
+  ],
+  "responsive": [
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "light",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "portada",
+      "modo": "dark",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "light",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "registro ciudadano",
+      "modo": "dark",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "light",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 320,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 375,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 768,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 1024,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "static"
+    },
+    {
+      "pantalla": "busqueda autenticada",
+      "modo": "dark",
+      "width": 1440,
+      "horizontal": false,
+      "cubiertos": [],
+      "posicion": "fixed"
+    }
+  ],
+  "contraste": [],
+  "teclado": [
+    {
+      "test": "publica positiva",
+      "id": "",
+      "tag": "H2",
+      "texto": "Partida encontrada",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/ConsultarPartida",
+      "heading": true
+    },
+    {
+      "test": "publica negativa",
+      "id": "",
+      "tag": "H2",
+      "texto": "Partida no encontrada",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/ConsultarPartida",
+      "heading": true
+    },
+    {
+      "test": "buscador publico positivo",
+      "id": "",
+      "tag": "H2",
+      "texto": "Partida encontrada",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/ConsultarPartida",
+      "heading": true
+    },
+    {
+      "test": "autenticada positiva",
+      "id": "",
+      "tag": "H2",
+      "texto": "Actas disponibles",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/BuscarAutenticada",
+      "heading": true
+    },
+    {
+      "test": "autenticada negativa",
+      "id": "",
+      "tag": "H2",
+      "texto": "No hay coincidencias disponibles para solicitar.",
+      "error": false,
+      "asociado": null,
+      "limpia": true,
+      "destino": "/RegistroCivil/BuscarAutenticada",
+      "heading": true
+    },
+    {
+      "test": "autenticada con error",
+      "id": "",
+      "tag": "BODY",
+      "texto": "",
+      "error": true,
+      "asociado": "busqueda-anio-error",
+      "limpia": true,
+      "destino": "/RegistroCivil/BuscarAutenticada",
+      "heading": false
+    }
+  ],
+  "movimiento": [
+    {
+      "modo": "light",
+      "width": 320,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "light",
+      "width": 375,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "light",
+      "width": 768,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "light",
+      "width": 1024,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "light",
+      "width": 1440,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "dark",
+      "width": 320,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "dark",
+      "width": 375,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "dark",
+      "width": 768,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "dark",
+      "width": 1024,
+      "reducido": true,
+      "sinDesborde": true
+    },
+    {
+      "modo": "dark",
+      "width": 1440,
+      "reducido": true,
+      "sinDesborde": true
+    }
+  ],
+  "hallazgos": []
+}

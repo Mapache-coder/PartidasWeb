@@ -29,7 +29,7 @@
 }
 else
 {
-    var carga = Model.Carga.Select(fila => new IndicadorPortal(fila.Responsable ?? "Sin asignación", fila.Expedientes.ToString())).ToArray();
+    var carga = Model.Carga.Select(fila => new IndicadorPortal(fila.Etiqueta ?? "Sin asignación", fila.Expedientes.ToString())).ToArray();
     <partial name="_IndicadoresPortal" model="carga" />
 }
 <h2 class="h4">Expedientes activos</h2>

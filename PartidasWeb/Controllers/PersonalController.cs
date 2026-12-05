@@ -23,12 +23,18 @@ public sealed class PersonalController(PersonalMunicipal personal, PortalAccount
     }
 
     [HttpGet]
-    public async Task<IActionResult> Editar(string? id, CancellationToken ct)
+    public async Task<IActionResult> Editar(string? id, CancellationToken ct, Guid? aviso = null)
     {
         if (await cuenta.GetUserAsync() is not { } actor) return Forbid();
         if (id is null) return View(new CambioPersonal());
         if (string.Equals(id, actor.Id, StringComparison.OrdinalIgnoreCase)) return Forbid();
-        return await personal.ConsultarAsync(actor.Id, id, ct) is { } modelo ? View(modelo) : NotFound();
+        if (await personal.ConsultarAsync(actor.Id, id, ct) is not { } modelo) return NotFound();
+        if (aviso.HasValue && TempData.Peek("PersonalDestino") as string == DestinoAviso(actor.Id, id, aviso.Value))
+        {
+            TempData.Remove("PersonalDestino");
+            ViewData["PersonalExito"] = TempData["PersonalExito"] as string;
+        }
+        return View(modelo);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -38,7 +44,11 @@ public sealed class PersonalController(PersonalMunicipal personal, PortalAccount
         if (await cuenta.GetUserAsync() is not { } actor) return Forbid();
         var result = await personal.CambiarAsync(actor.Id, cambio, Correlacion, ct);
         PortalAuditMiddleware.SetOutcome(HttpContext, result.Exito ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo, result.Codigo);
-        return result.Exito ? RedirectToAction(nameof(Editar), new { id = result.Id }) : Conflict("No se autorizó el cambio de personal.");
+        if (!result.Exito) return Conflict("No se autorizó el cambio de personal.");
+        var mensaje = string.IsNullOrEmpty(cambio.Id)
+            ? "Se creó la cuenta municipal. Envía el enlace de acceso para que la persona establezca su contraseña."
+            : "Se guardaron los cambios de la cuenta. Si cambiaron los permisos, la persona debe iniciar sesión nuevamente.";
+        return ConfirmarResultado(actor.Id, result.Id!, mensaje);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -47,7 +57,8 @@ public sealed class PersonalController(PersonalMunicipal personal, PortalAccount
         if (!ModelState.IsValid || string.IsNullOrWhiteSpace(motivo)) return BadRequest();
         if (await cuenta.GetUserAsync() is not { } actor) return Forbid();
         var config = correo.Value;
-        if (!config.Enabled || !Uri.TryCreate(config.PublicOrigin, UriKind.Absolute, out var origin)) return StatusCode(503);
+        if (!config.Enabled || !Uri.TryCreate(config.PublicOrigin, UriKind.Absolute, out var origin))
+            return await MostrarErrorEnvioAsync(actor.Id, id, "El envío de enlaces de acceso no está disponible en este momento.", ct);
         var result = await personal.SolicitarAccesoAsync(actor.Id, id, motivo, Correlacion, ct);
         if (result.Acceso is not { } acceso) return NotFound();
         var token = WebEncoders.Base64UrlEncode(JsonSerializer.SerializeToUtf8Bytes(new AccesoMunicipal(id, acceso.Token)));
@@ -56,9 +67,11 @@ public sealed class PersonalController(PersonalMunicipal personal, PortalAccount
         var enviado = await transporte.EnviarAccesoMunicipalAsync(acceso.Destino, enlace.AbsoluteUri, Correlacion, ct);
         PortalAuditMiddleware.SetOutcome(HttpContext, enviado == IdentityMailResult.Accepted ? ResultadoAuditoria.Exito : ResultadoAuditoria.Error,
             enviado == IdentityMailResult.Accepted ? "ACCESO_SMTP_ACEPTADO" : enviado == IdentityMailResult.Uncertain ? "ACCESO_SMTP_INCIERTO" : "ACCESO_SMTP_RECHAZADO");
-        if (enviado != IdentityMailResult.Accepted) return StatusCode(503, "El transporte no confirmó el aviso de acceso.");
-        TempData["AccesoEnviado"] = "El transporte aceptó el aviso de acceso.";
-        return RedirectToAction(nameof(Editar), new { id });
+        if (enviado != IdentityMailResult.Accepted)
+            return await MostrarErrorEnvioAsync(actor.Id, id, enviado == IdentityMailResult.Uncertain
+                ? "El servicio de correo no confirmó la recepción del enlace. Comprueba si llegó antes de volver a enviarlo."
+                : "El servicio de correo no aceptó el enlace de acceso. Intenta enviarlo más tarde.", ct);
+        return ConfirmarResultado(actor.Id, id, "El servicio de correo aceptó el enlace de acceso para su envío.");
     }
 
     [HttpGet, AllowAnonymous]
@@ -78,8 +91,29 @@ public sealed class PersonalController(PersonalMunicipal personal, PortalAccount
             return BadRequest("El enlace o la contraseña no son válidos.");
         }
         PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "ACCESO_MUNICIPAL_CONFIRMADO");
-        return RedirectToAction("Login", "Cuenta", new { profile = LoginProfile.PersonalMunicipal });
+        var aviso = Guid.NewGuid();
+        TempData["ActivacionMunicipal"] = aviso.ToString("N");
+        return RedirectToAction("Login", "Cuenta", new { profile = LoginProfile.PersonalMunicipal, aviso });
     }
+
+    private RedirectToActionResult ConfirmarResultado(string actor, string id, string mensaje)
+    {
+        var aviso = Guid.NewGuid();
+        TempData["PersonalDestino"] = DestinoAviso(actor, id, aviso);
+        TempData["PersonalExito"] = mensaje;
+        return RedirectToAction(nameof(Editar), new { id, aviso });
+    }
+
+    private async Task<IActionResult> MostrarErrorEnvioAsync(string actor, string id, string mensaje, CancellationToken ct)
+    {
+        if (await personal.ConsultarAsync(actor, id, ct) is not { } modelo)
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, mensaje);
+        ViewData["PersonalError"] = mensaje;
+        Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        return View(nameof(Editar), modelo);
+    }
+
+    private static string DestinoAviso(string actor, string id, Guid aviso) => $"{actor}:{id}:{aviso:N}";
 
     private Guid Correlacion => PortalAuditMiddleware.GetCorrelation(HttpContext);
 }

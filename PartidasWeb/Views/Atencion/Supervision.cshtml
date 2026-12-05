@@ -13,19 +13,21 @@
 {
     <article class="card card-body mb-3">
         <p><strong class="portal-reference">@tarea.Numero</strong> · <partial name="_EstadoExpediente" model="tarea.EstadoTramite" /> · Vence <partial name="_PlazoMunicipal" model="(DateTimeOffset?)tarea.Vence" /></p>
-        @if (tarea.Estado != EstadoAtencionPagada.Cola && Model.Trabajadores.Any(x => x != tarea.Trabajador))
+        @if (tarea.Estado != EstadoAtencionPagada.Cola && Model.Trabajadores.Any(x => x.Id != tarea.Trabajador))
         {
+            var selector = $"trabajador-{tarea.Id}";
             <form asp-action="Reasignar" asp-route-id="@tarea.Id" method="post" class="row g-2">
                 <input type="hidden" name="revision" value="@tarea.Revision" />
-                <label class="col-md-5">Trabajador disponible
-                    <select class="form-select" name="trabajador" required>
+                <div class="col-md-5">
+                    <label for="@selector">Trabajador disponible</label>
+                    <select class="form-select" id="@selector" name="trabajador" required>
                         <option value="">Seleccionar</option>
-                        @foreach (var worker in Model.Trabajadores.Where(x => x != tarea.Trabajador))
+                        @foreach (var worker in Model.Trabajadores.Where(x => x.Id != tarea.Trabajador))
                         {
-                            <option value="@worker">@worker</option>
+                            <option value="@worker.Id">@worker.Etiqueta</option>
                         }
                     </select>
-                </label>
+                </div>
                 <label class="col-md-5">Motivo de reasignación
                     <input class="form-control" name="motivo" maxlength="500" required />
                 </label>

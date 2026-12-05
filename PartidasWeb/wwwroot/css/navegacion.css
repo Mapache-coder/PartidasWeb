@@ -291,3 +291,46 @@ html {
     white-space: nowrap;
   }
 }
+.portal-sidebar .nav-link[data-tareas-modulo] {
+  position: relative;
+}
+
+.portal-tareas-contador {
+  margin-inline-start: auto;
+  inline-size: 1.9rem;
+  aspect-ratio: 1;
+  text-align: center;
+  align-content: center;
+  border: 1px solid var(--mp-highlight);
+  border-radius: 50%;
+  background: var(--mp-surface);
+  color: var(--mp-ink);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-sidebar .nav-link.portal-tareas-nuevas {
+  background-image: linear-gradient(105deg, color-mix(in srgb, var(--mp-highlight) 24%, transparent), transparent);
+}
+
+.portal-tareas-nuevas .portal-tareas-contador {
+  animation: portal-tareas-pulso 3s ease-in-out infinite;
+}
+
+@keyframes portal-tareas-pulso {
+  50% { box-shadow: 0 0 .4rem color-mix(in srgb, var(--mp-highlight) 65%, transparent); }
+}
+
+@media (min-width: 992px) {
+  .portal-sidebar-compact .portal-tareas-contador {
+    position: absolute;
+    inset-inline-end: .15rem;
+    inset-block-start: .1rem;
+    font-size: .7rem;
+    inline-size: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-tareas-nuevas .portal-tareas-contador { animation: none; }
+}

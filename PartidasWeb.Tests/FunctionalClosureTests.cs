@@ -91,7 +91,10 @@ public sealed partial class CitizenRequestsSqlTests
             Assert.Equal("/Cuenta/Perfil", invalidPassword.Headers.Location?.OriginalString);
             using var password = await PostProfileAsync(relogin, "/Cuenta/CambiarContrasena",
                 new() { ["Actual"] = Portal.Password, ["Nueva"] = "NuevaFicticia!7890", ["Dni"] = "00000000", ["Nombre"] = "No editable" });
-            Assert.Equal("/Cuenta/Login", password.Headers.Location?.OriginalString);
+            var confirmacion = password.Headers.Location!.OriginalString;
+            Assert.Equal("/Cuenta/Login", new Uri(portal.Address, confirmacion).AbsolutePath);
+            Assert.Contains("alert alert-success portal-message", await relogin.GetStringAsync(confirmacion));
+            Assert.DoesNotContain("alert alert-success portal-message", await relogin.GetStringAsync(confirmacion));
             using var final = await portal.SignInConCorreoAsync("80000001", "nuevo@example.test", "NuevaFicticia!7890");
             Assert.Contains("80000001", await final.GetStringAsync("/Cuenta/Perfil"));
         });

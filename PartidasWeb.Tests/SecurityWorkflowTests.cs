@@ -256,7 +256,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal("/Cuenta/Login", unauthenticated.Headers.Location?.AbsolutePath);
         Assert.Equal("/Cuenta/AccesoDenegado", denied.Headers.Location?.AbsolutePath);
 
-        foreach (var response in new[] { onlyInQuery, mixed, wrongPath, invalidForm })
+        foreach (var response in new[] { onlyInQuery, mixed, wrongPath })
         {
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             var rejected = await response.Content.ReadAsStringAsync();
@@ -265,6 +265,20 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             Assert.DoesNotContain("name=\"seleccion\"", rejected);
             Assert.Null(response.Headers.Location);
         }
+        Assert.Equal(HttpStatusCode.BadRequest, invalidForm.StatusCode);
+        var invalidYear = WebUtility.HtmlDecode(await invalidForm.Content.ReadAsStringAsync());
+        Assert.Contains("Ingresa un año válido", invalidYear);
+        Assert.Contains("aria-invalid=\"true\"", invalidYear);
+        Assert.Contains("aria-describedby=\"busqueda-anio-error\"", invalidYear);
+        Assert.Matches("<span[^>]*id=\"busqueda-anio-error\"[^>]*>Ingresa un año válido", invalidYear);
+        Assert.Equal(dni, Portal.Field(invalidYear, "Dni"));
+        Assert.DoesNotContain(otherDni, invalidYear);
+        Assert.DoesNotContain("name=\"seleccion\"", invalidYear);
+        using var missing = await Portal.PostAsync(owner, path, new(criteria) { ["Dni"] = otherDni });
+        var missingHtml = WebUtility.HtmlDecode(await missing.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, missing.StatusCode);
+        Assert.Contains("No hay coincidencias", missingHtml);
+        Assert.Equal(otherDni, Portal.Field(missingHtml, "Dni"));
         foreach (var response in new[] { unauthenticated, denied })
         {
             var url = Uri.UnescapeDataString(response.Headers.Location!.OriginalString);
@@ -598,7 +612,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
     }
 
     [Fact]
-    public async Task PublicDniEntryOnlyPrefillsAnAuthenticatedSearch()
+    public async Task PublicDniShowsOnlyExistenceAndContinuesThroughAuthentication()
     {
         await using var portal = new Portal();
         await portal.InitializeAsync();
@@ -620,18 +634,46 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var unprotected = await Portal.PostAsync(browser, post, fields);
         Assert.Equal(HttpStatusCode.BadRequest, unprotected.StatusCode);
         fields["__RequestVerificationToken"] = Portal.Token(home);
+        fields["DesdeInicio"] = "true";
         using var unseen = await Portal.PostAsync(browser, post, new(fields) { ["Dni"] = "87774444" });
         using var submitted = await Portal.PostAsync(browser, post, fields);
-        Assert.Equal(HttpStatusCode.Redirect, submitted.StatusCode);
-        Assert.Equal(unseen.Headers.Location, submitted.Headers.Location);
-        var location = Uri.UnescapeDataString(submitted.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, submitted.StatusCode);
+        Assert.True(submitted.Headers.CacheControl?.NoStore);
+        Assert.Equal(HttpStatusCode.OK, unseen.StatusCode);
+        var found = await submitted.Content.ReadAsStringAsync();
+        var absent = await unseen.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"titulo-pasos\"", found);
+        Assert.Contains("Partida encontrada", found);
+        Assert.Contains("alert-success", found);
+        Assert.Contains("Partida no encontrada", absent);
+        Assert.Contains("alert-warning", absent);
+        Assert.DoesNotContain("name=\"continuacion\"", absent);
+        Assert.DoesNotContain(targetDni, found);
+        Assert.DoesNotContain(Portal.PrivateName, found);
+        Assert.DoesNotContain(portal.Record.ToString(), found, StringComparison.OrdinalIgnoreCase);
+        Assert.False(submitted.Headers.TryGetValues("Set-Cookie", out var cookies) &&
+            cookies.Any(c => c.StartsWith("MiPartida.ConsultaPendiente=")));
+        using var invalid = await Portal.PostAsync(browser, post, new(fields) { ["Tipo"] = "999" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        Assert.Equal(targetDni, Portal.Field(await invalid.Content.ReadAsStringAsync(), "Dni"));
+        using var query = await Portal.PostAsync(browser, post + "?Dni=" + targetDni, fields);
+        Assert.Equal(HttpStatusCode.BadRequest, query.StatusCode);
+        Assert.DoesNotContain(targetDni, await query.Content.ReadAsStringAsync());
+        var continuationFields = new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = Portal.Token(found), ["continuacion"] = Portal.Field(found, "continuacion")
+        };
+        using var tampered = await Portal.PostAsync(browser, "/RegistroCivil/IniciarSolicitud", new(continuationFields) { ["continuacion"] = "alterada" });
+        Assert.Equal(HttpStatusCode.BadRequest, tampered.StatusCode);
+        using var continued = await Portal.PostAsync(browser, "/RegistroCivil/IniciarSolicitud", continuationFields);
+        Assert.Equal(HttpStatusCode.Redirect, continued.StatusCode);
+        var location = Uri.UnescapeDataString(continued.Headers.Location!.OriginalString);
         Assert.Contains("/Cuenta/Login", location);
         Assert.Contains($"returnUrl={protectedSearch}", location, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(targetDni, location);
-        var cookie = Assert.Single(submitted.Headers.GetValues("Set-Cookie"), c => c.StartsWith("MiPartida.ConsultaPendiente="));
+        var cookie = Assert.Single(continued.Headers.GetValues("Set-Cookie"), c => c.StartsWith("MiPartida.ConsultaPendiente="));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(targetDni, cookie);
-        Assert.DoesNotContain(Portal.PrivateName, await submitted.Content.ReadAsStringAsync());
         using var denied = await browser.GetAsync(protectedSearch);
         Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
 
@@ -652,6 +694,12 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.OK, matches.StatusCode);
         Assert.Contains(Portal.PrivateName, WebUtility.HtmlDecode(await matches.Content.ReadAsStringAsync()));
         Assert.DoesNotContain(targetDni, await browser.GetStringAsync(protectedSearch));
+        await portal.WaitForAuditAsync(rows => rows.Any(x => x.CodigoError == "CONSULTA_RAPIDA"));
+        Assert.All((await portal.AuditAsync()).Where(x => x.Operacion == "RegistroCivil.ConsultarPartida"), row =>
+        {
+            Assert.DoesNotContain(targetDni, $"{row.ActorId} {row.Recurso} {row.CodigoError}");
+            Assert.DoesNotContain("87774444", $"{row.ActorId} {row.Recurso} {row.CodigoError}");
+        });
     }
 
     [Fact]
@@ -680,7 +728,9 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         }
         foreach (var client in new[] { visitor, staff })
         {
-            Assert.DoesNotContain("Solicitar partida", await client.GetStringAsync(publicSearch));
+            var sinConsulta = await client.GetStringAsync(publicSearch);
+            Assert.DoesNotContain("action=\"/RegistroCivil/IniciarSolicitud\"", sinConsulta);
+            Assert.DoesNotMatch("<a[^>]*href=\"/RegistroCivil/BuscarAutenticada\"[^>]*>(?:(?!</a>)[\\s\\S])*Solicitar partida[\\s\\S]*?</a>", sinConsulta);
             using var denied = await client.GetAsync(legacy + "?Dni=80000100");
             Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
             var redirect = Uri.UnescapeDataString(denied.Headers.Location!.OriginalString);
@@ -774,6 +824,28 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.DoesNotContain("Panel administrativo", adminMenu);
         Assert.DoesNotContain("Verificar documento", adminMenu);
 
+        const string tareas = "/Home/TareasMunicipales";
+        Assert.Equal(HttpStatusCode.Redirect, (await visitor.GetAsync(tareas)).StatusCode);
+        using var citizen = await isolated.SignInAsync("80000001", LoginProfile.Ciudadano);
+        Assert.Equal(HttpStatusCode.Redirect, (await citizen.GetAsync(tareas)).StatusCode);
+        Assert.Contains("\"firma\"", await signer.GetStringAsync(tareas));
+        Assert.DoesNotContain("\"firma\"", await withoutGrant.GetStringAsync(tareas));
+        using var mesaSinAsignacion = await worker.GetFromJsonAsync<JsonDocument>(tareas);
+        Assert.Empty(mesaSinAsignacion!.RootElement.GetProperty("bandejas").GetProperty("mesa").EnumerateArray());
+        using var operador = await isolated.SignInAsync("operador", LoginProfile.PersonalMunicipal);
+        var tareasAsignadas = await operador.GetStringAsync(tareas);
+        using var mesaAsignada = JsonDocument.Parse(tareasAsignadas);
+        Assert.Single(mesaAsignada.RootElement.GetProperty("bandejas").GetProperty("mesa").EnumerateArray());
+        Assert.DoesNotContain(isolated.Request.ToString(), tareasAsignadas, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"atencion\"", await worker.GetStringAsync(tareas));
+        Assert.Contains("\"imposibilidades\"", await admin.GetStringAsync(tareas));
+        await isolated.UpdateAdministratorAsync(async (users, user) =>
+        {
+            Assert.True((await users.RemoveClaimAsync(user,
+                new Claim(PortalPolicies.TipoPermiso, PortalPolicies.ResolverImposibilidadEmision))).Succeeded);
+        });
+        Assert.DoesNotContain("\"imposibilidades\"", await admin.GetStringAsync(tareas));
+
         await isolated.RevokeMaintenanceAsync();
         Assert.DoesNotContain("Catálogo registral", Menu(await worker.GetStringAsync("/")));
         using var denied = await worker.GetAsync("/RegistroCivil/Index");
@@ -854,6 +926,9 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var fragmento = await NavigateAsync(maintainer, ruta + "&fragmento=true");
         Assert.Contains("904 / 2026", await fragmento.Content.ReadAsStringAsync());
         Assert.Contains("\"restante\":60", await maintainer.GetStringAsync("/Cuenta/EstadoSesion"));
+        using var automatico = await NavigateAsync(maintainer, "/Home/TareasMunicipales");
+        Assert.Equal(HttpStatusCode.OK, automatico.StatusCode);
+        Assert.Contains("\"restante\":60", await maintainer.GetStringAsync("/Cuenta/EstadoSesion"));
         Assert.Equal(HttpStatusCode.BadRequest, (await maintainer.GetAsync(ruta + "&cursor=incorrecto")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await maintainer.GetAsync("/RegistroCivil/Index?TipoActa=500")).StatusCode);
         await isolated.RevokeMaintenanceAsync();
@@ -879,6 +954,15 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         using var another = await disabled.SignInAsync("80000001", LoginProfile.Ciudadano);
         Assert.Equal(HttpStatusCode.NotFound, (await another.GetAsync("/RegistroCivil/BuscarAutenticada")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await another.GetAsync("/RegistroCivil/Buscar")).StatusCode);
+        using var visitante = disabled.Client();
+        var portada = await visitante.GetStringAsync("/");
+        Assert.DoesNotContain("action=\"/RegistroCivil/ConsultarPartida\"", portada);
+        var loginPublico = await visitante.GetStringAsync("/Cuenta/Login");
+        using var consultaDeshabilitada = await Portal.PostAsync(visitante, "/RegistroCivil/ConsultarPartida", new()
+        {
+            ["__RequestVerificationToken"] = Portal.Token(loginPublico), ["Tipo"] = "0", ["Dni"] = "80000100"
+        });
+        Assert.Equal(HttpStatusCode.NotFound, consultaDeshabilitada.StatusCode);
     }
 
     [Fact]
@@ -949,14 +1033,22 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
             Assert.DoesNotContain("Existe una coincidencia", await invalid.Content.ReadAsStringAsync());
             fields["NumeroActa"] = "900";
-            for (var attempt = 6; attempt < 30; attempt++)
+            for (var attempt = 6; attempt < 29; attempt++)
             {
                 fields["Criterio"] = (attempt % 2).ToString();
                 using var permitted = await Portal.PostAsync(anonymous, route, fields);
                 Assert.Equal(HttpStatusCode.OK, permitted.StatusCode);
             }
+            var rapida = new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = fields["__RequestVerificationToken"], ["Tipo"] = "0", ["Dni"] = "80000100"
+            };
+            using var last = await Portal.PostAsync(anonymous, "/RegistroCivil/ConsultarPartida", rapida);
+            Assert.Equal(HttpStatusCode.OK, last.StatusCode);
             using var limited = await Portal.PostAsync(anonymous, route, fields);
             Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+            using var quickLimited = await Portal.PostAsync(anonymous, "/RegistroCivil/ConsultarPartida", rapida);
+            Assert.Equal(HttpStatusCode.TooManyRequests, quickLimited.StatusCode);
             using var emission = await anonymous.GetAsync("/MesaPartes/Validar");
             Assert.Contains("No hay una emisión verificable", await emission.Content.ReadAsStringAsync());
         }
@@ -1234,6 +1326,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         var expiredLink = portal.MailFor(email, IdentityChallengePurpose.ResetPassword);
         portal.Clock.Advance(TimeSpan.FromMinutes(30));
         using var expired = await PostLinkAsync(formBrowser, expiredLink, password: "ExpiradaFicticia!345");
+        Assert.Contains("No se pudo actualizar", WebUtility.HtmlDecode(await expired.Content.ReadAsStringAsync()));
         using var stillAuthorized = await prior.GetAsync("/RegistroCivil/Seguimiento");
         Assert.Equal(HttpStatusCode.OK, stillAuthorized.StatusCode);
         fields["Email"] = email;
@@ -1245,6 +1338,7 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         Assert.Equal(HttpStatusCode.OK, weak.StatusCode);
         using var changed = await PostLinkAsync(formBrowser, link, password: newPassword);
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Contains("Tu contraseña quedó actualizada", WebUtility.HtmlDecode(await changed.Content.ReadAsStringAsync()));
         using var revoked = await prior.GetAsync("/RegistroCivil/Solicitar");
         Assert.Equal("/Cuenta/Login", revoked.Headers.Location?.AbsolutePath);
         using var reused = await PostLinkAsync(formBrowser, link, password: "CambioFicticio!456");
@@ -1729,10 +1823,11 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
         internal const string PrivateName = "Titular ficticio reservado";
         internal const string Password = "Ficticio!123";
         internal static readonly byte[] Version = [1, 2, 3, 4, 5, 6, 7, 8];
+        // Los nombres por fixture aíslan los datos. Una raíz compartida permite reutilizar el proveedor de EF.
+        private static readonly InMemoryDatabaseRoot DatabaseRoot = new();
         private WebApplication app = null!;
         private Uri address = null!;
         private readonly string database = Guid.NewGuid().ToString();
-        private readonly InMemoryDatabaseRoot databaseRoot = new();
         private readonly IDataProtectionProvider keyRing = new EphemeralDataProtectionProvider();
         private readonly Assignments assignments = new();
         private readonly AuditInterceptor auditInterceptor = new();
@@ -1759,6 +1854,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
 
         public Task InitializeAsync() => StartAsync(seed: true);
 
+        internal Task InitializeWithExistingDataAsync() => StartAsync(seed: false);
+
         internal async Task RestartAsync()
         {
             await app.DisposeAsync();
@@ -1783,8 +1880,8 @@ public sealed class SecurityWorkflowTests : IClassFixture<SecurityWorkflowTests.
             }
             else
             {
-                builder.Services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(database + "-identity", databaseRoot));
-                builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseInMemoryDatabase(database + "-business", databaseRoot).AddInterceptors(auditInterceptor));
+                builder.Services.AddDbContext<IdentityDbContext>(options => options.UseInMemoryDatabase(database + "-identity", DatabaseRoot));
+                builder.Services.AddDbContext<AuditoriaDbContext>(options => options.UseInMemoryDatabase(database + "-business", DatabaseRoot).AddInterceptors(auditInterceptor));
             }
             builder.Services.AddSingleton(keyRing);
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>

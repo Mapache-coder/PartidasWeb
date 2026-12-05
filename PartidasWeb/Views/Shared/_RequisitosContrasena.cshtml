@@ -1,0 +1,15 @@
+@using Microsoft.AspNetCore.Identity
+@inject Microsoft.Extensions.Options.IOptions<IdentityOptions> Identidad
+@{
+    var politica = Identidad.Value.Password;
+    var requisitos = new List<string> { $"al menos {politica.RequiredLength} caracteres" };
+    if (politica.RequireUppercase) requisitos.Add("una mayúscula");
+    if (politica.RequireLowercase) requisitos.Add("una minúscula");
+    if (politica.RequireDigit) requisitos.Add("un número");
+    if (politica.RequireNonAlphanumeric) requisitos.Add("un carácter especial");
+    if (politica.RequiredUniqueChars > 1) requisitos.Add($"{politica.RequiredUniqueChars} caracteres diferentes");
+}
+<p class="portal-requisitos-contrasena" id="requisitos-contrasena">
+    <strong>Requisitos de contraseña</strong><br />
+    Usa @string.Join(", ", requisitos).
+</p>

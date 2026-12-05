@@ -1,0 +1,82 @@
+{
+  "inicio": "2026-12-05T05:20:53.175Z",
+  "fin": "2026-12-05T05:21:01.175Z",
+  "duracion": 9.4065593,
+  "medidas": [
+    {
+      "nombre": "concurrencia",
+      "segundos": 9.41,
+      "portal": 30,
+      "rps": 3.189,
+      "promedioMs": 359.14,
+      "p50": 286.4,
+      "p90": 548.51,
+      "p95": 867.86,
+      "p99": 1066.1,
+      "comprobaciones": 26,
+      "aprobadas": 26,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {
+        "duplicado": 1,
+        "cupo_agotado": 1
+      },
+      "vuMin": 1,
+      "vuMax": 1,
+      "cpuPromedio": 13,
+      "cpuPico": 13,
+      "ramLibreMin": 4.29,
+      "muestrasRecursos": 1,
+      "byOp": {
+        "acceso_clave": {
+          "n": 1,
+          "p95": 1081.97
+        },
+        "acceso_formulario": {
+          "n": 1,
+          "p95": 482.94
+        },
+        "acceso_otp": {
+          "n": 1,
+          "p95": 449.71
+        },
+        "busqueda_autenticada": {
+          "n": 5,
+          "p95": 286.93
+        },
+        "busqueda_formulario": {
+          "n": 5,
+          "p95": 368.77
+        },
+        "carrera_cupos": {
+          "n": 3,
+          "p95": 271.46
+        },
+        "carrera_duplicidad": {
+          "n": 2,
+          "p95": 441.85
+        },
+        "estado_pago": {
+          "n": 1,
+          "p95": 85.03
+        },
+        "orden_pago": {
+          "n": 1,
+          "p95": 488.96
+        },
+        "pago_concurrente": {
+          "n": 2,
+          "p95": 1002.62
+        },
+        "seguimiento": {
+          "n": 3,
+          "p95": 658.38
+        },
+        "seleccion_acta": {
+          "n": 5,
+          "p95": 328.39
+        }
+      }
+    }
+  ]
+}

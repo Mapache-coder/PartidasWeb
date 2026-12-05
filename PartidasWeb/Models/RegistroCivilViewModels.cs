@@ -9,6 +9,11 @@ public sealed class InicioConsultaPartidaViewModel
 
     [Required, StringLength(8), Display(Name = "DNI")]
     public string? Dni { get; set; }
+    public bool DesdeInicio { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public bool? Encontrada { get; set; }
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public string? Continuacion { get; set; }
 }
 
 public sealed class ActaSearchViewModel
@@ -243,10 +248,12 @@ public sealed record ActaListItemViewModel(
     string TitularPrincipal, bool Suspendida, bool OriginalVigente, DateTimeOffset FechaRegistroUtc);
 
 public sealed record CatalogoCursor(TipoActa? TipoActa, bool? OriginalVigente, bool? Suspendida,
-    DateTimeOffset FechaRegistroUtc, Guid ActaId);
+    DateTimeOffset FechaRegistroUtc, Guid ActaId, string? NumeroActa = null, short? AnioInscripcion = null);
 
 public sealed class ActaListViewModel
 {
+    public string? NumeroActa { get; set; }
+    public short? AnioInscripcion { get; set; }
     public TipoActa? TipoActa { get; set; }
     public bool? OriginalVigente { get; set; }
     public bool? Suspendida { get; set; }

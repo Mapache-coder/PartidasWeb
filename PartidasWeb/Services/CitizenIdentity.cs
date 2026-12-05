@@ -42,13 +42,13 @@ public sealed class CitizenIdentity(
     public const string ProfileClaim = "partidasweb:access-profile";
     public const string CitizenProfile = "citizen-otp";
     public const string InstitutionalProfile = "institutional";
-    private const int MaxAttempts = 5;
+    internal const int MaxAttempts = 5;
     internal static readonly TimeSpan ConfirmationLifetime = TimeSpan.FromHours(24);
     internal static readonly TimeSpan RecoveryLifetime = TimeSpan.FromMinutes(30);
     internal static readonly TimeSpan OtpLifetime = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan OtpResendInterval = TimeSpan.FromSeconds(60);
+    internal static readonly TimeSpan OtpResendInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan LinkResendInterval = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan OtpBlockDuration = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan OtpBlockDuration = TimeSpan.FromMinutes(15);
     private readonly IDataProtector loginContext = protection.CreateProtector("MiPartida.V2.LoginContext");
 
     public bool Enabled => options.Value.Enabled;

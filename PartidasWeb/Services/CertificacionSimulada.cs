@@ -121,6 +121,10 @@ public sealed class CertificacionSimulada(AuditoriaDbContext db, IdentityDbConte
     public async Task<int> ContarBandejaAsync(string actor, CancellationToken ct) =>
         await Firmantes().AnyAsync(x => x == actor, ct) ? await FirmasPendientes(actor).CountAsync(ct) : 0;
 
+    internal async Task<List<Guid>> TareasBandejaAsync(string actor, CancellationToken ct) =>
+        await Firmantes().AnyAsync(x => x == actor, ct)
+            ? await FirmasPendientes(actor).Select(x => x.Id).ToListAsync(ct) : [];
+
     private IQueryable<EmisionSimulada> FirmasPendientes(string actor) =>
         db.EmisionesSimuladas.AsNoTracking().Where(x => x.FirmanteId == actor &&
                 x.Estado != EstadoEmisionSimulada.Publicada && x.Estado != EstadoEmisionSimulada.Invalidada &&

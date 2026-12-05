@@ -3,7 +3,7 @@
     @foreach (var indicador in Model)
     {
         <div class="card card-body">
-            <dt class="text-muted">
+            <dt class="text-muted portal-reference">
                 @if (indicador.Icono is { } icono)
                 {
                     <span class="text-primary me-1"><partial name="_IconoNavegacion" model="icono" /></span>

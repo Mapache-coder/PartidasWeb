@@ -5,8 +5,11 @@
     @await Html.PartialAsync("~/Views/Cuenta/_AccountLinkToken.cshtml", Model)
     <div asp-validation-summary="ModelOnly"></div>
     <label asp-for="Password" class="form-label"></label>
-    <input asp-for="Password" class="form-control" autocomplete="new-password" />
+    <partial name="_RequisitosContrasena" />
+    <input asp-for="Password" class="form-control" autocomplete="new-password" aria-describedby="requisitos-contrasena" />
+    <span asp-validation-for="Password" class="text-danger"></span>
     <label asp-for="ConfirmPassword" class="form-label mt-2"></label>
     <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
     <button type="submit" class="btn btn-primary mt-3">Guardar contraseña</button>
 </form>

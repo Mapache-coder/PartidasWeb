@@ -1,0 +1,19 @@
+﻿{
+    "Catalogo":  "MiPartidaDigitalV2_Rendimiento_1140cadd73b04f3eaf68bedd8137b172",
+    "MigracionesNegocio":  14,
+    "MigracionesIdentidad":  5,
+    "Ciudadanos":  102,
+    "Actas":  102,
+    "Originales":  0,
+    "Solicitudes":  3,
+    "Cupos":  3,
+    "Cobros":  1,
+    "Ordenes":  1,
+    "AvisosPago":  1,
+    "ReservasValidas":  2,
+    "ActasDuplicadas":  0,
+    "TitularesSobreCupo":  0,
+    "CuposValidos":  3,
+    "PagadasValidas":  1,
+    "CobrosValidos":  1
+}

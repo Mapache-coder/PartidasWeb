@@ -42,13 +42,14 @@
                        autocomplete="off" spellcheck="false" aria-describedby="asistente-privacidad" />
                 <button type="button" class="btn btn-primary" data-asistente-enviar>Consultar</button>
             </div>
-            <div class="asistente-respuesta" data-asistente-respuesta aria-live="polite" aria-atomic="true"></div>
+            <div class="asistente-respuesta" data-asistente-respuesta aria-label="Conversación temporal"></div>
+            <p class="visually-hidden" data-asistente-anuncio role="status"></p>
         </div>
         <h3 class="h6" id="asistente-faq">Preguntas frecuentes</h3>
         <div role="group" aria-labelledby="asistente-faq">
             @foreach (var tema in CatalogoAsistente.Temas)
             {
-                <details class="asistente-tema" data-asistente-claves="@tema.Claves">
+                <details class="asistente-tema" data-asistente-claves="@tema.Claves" data-asistente-prioritario="@(tema.Prioritario ? "true" : "false")">
                     <summary>@tema.Pregunta</summary>
                     <div class="asistente-tema-respuesta">
                         <p>@tema.Respuesta</p>

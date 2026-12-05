@@ -8,7 +8,7 @@
 </form>
 @if (Model is { } orden)
 {
-    <p>@orden.Caso.Importe.ToString("0.00") @orden.Caso.Moneda · Simulada</p>
+    <p>@SolicitudesCiudadanas.MostrarImporte(orden.Caso.Importe, orden.Caso.Moneda) · Simulada</p>
     <form asp-action="Ejecutar" method="post">
         <input type="hidden" name="referencia" value="@orden.Referencia" />
         <input type="hidden" name="clave" value="@orden.ClaveEjecucion" />

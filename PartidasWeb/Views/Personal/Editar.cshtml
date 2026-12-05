@@ -4,7 +4,14 @@
     ViewData["Title"] = alta ? "Nueva cuenta municipal" : "Editar cuenta municipal";
 }
 <h1 class="h2">@ViewData["Title"]</h1>
-@if (TempData["AccesoEnviado"] is string estado) { <p role="status">@estado</p> }
+@if (ViewData["PersonalExito"] is string exito)
+{
+    @await Html.PartialAsync("_Mensaje", (exito, "success", "status"))
+}
+@if (ViewData["PersonalError"] is string error)
+{
+    <partial name="_ErrorMessage" model="error" />
+}
 <form asp-action="Guardar" method="post" class="card card-body mb-3">
     <input asp-for="Id" type="hidden" /><input asp-for="Revision" type="hidden" />
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>

@@ -62,6 +62,10 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
     public Task<int> ContarMesaPartesAsync(IReadOnlyCollection<Guid> assignedIds, CancellationToken ct) =>
         assignedIds.Count == 0 ? Task.FromResult(0) : AssignedWork(assignedIds).CountAsync(ct);
 
+    internal Task<List<Guid>> TareasMesaPartesAsync(IReadOnlyCollection<Guid> assignedIds, CancellationToken ct) =>
+        assignedIds.Count == 0 ? Task.FromResult(new List<Guid>()) :
+        AssignedWork(assignedIds).Select(x => x.ExpedienteId).ToListAsync(ct);
+
     public async Task<HomeDashboardViewModel> GetDashboardAsync(bool isOperator, bool canReadReports, CancellationToken cancellationToken = default)
     {
         if (!canReadReports)
@@ -101,11 +105,15 @@ public sealed class MvcWorkflowServices(AuditoriaDbContext db)
     internal const int TamanoPaginaCatalogo = 25;
 
     public Task<List<ActaListItemViewModel>> GetActasAsync(TipoActa? tipo, bool? originalVigente, bool? suspendida,
-        CatalogoCursor? cursor, CancellationToken cancellationToken = default)
+        CatalogoCursor? cursor, CancellationToken cancellationToken = default, string? numeroActa = null, short? anioInscripcion = null)
     {
         var consulta = db.ActasRegistrales.AsNoTracking()
             .Where(x => !tipo.HasValue || x.TipoActa == tipo)
             .Where(x => !suspendida.HasValue || x.Suspendida == suspendida);
+        if (numeroActa is not null)
+            consulta = RegistryKey.FilterByNumber(db, consulta, numeroActa);
+        if (anioInscripcion.HasValue)
+            consulta = consulta.Where(x => x.Anio == anioInscripcion);
         if (originalVigente is { } conOriginal)
             consulta = consulta.Where(x =>
                 db.OriginalesDigitales.Any(o => o.ActaRegistralId == x.ActaRegistralId && o.Vigente) == conOriginal);

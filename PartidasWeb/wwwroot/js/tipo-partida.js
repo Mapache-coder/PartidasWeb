@@ -53,3 +53,11 @@ document.querySelectorAll("[data-tipo-partida]").forEach(tipo => {
     criterio?.addEventListener("change", actualizar);
     actualizar();
 });
+
+const busquedaCiudadana = document.querySelector("[data-busqueda-ciudadana]");
+const resultadosRegistro = document.querySelector("[data-resultados-registro]");
+if (busquedaCiudadana && resultadosRegistro) {
+    const descartarResultados = () => resultadosRegistro.replaceChildren();
+    busquedaCiudadana.addEventListener("input", descartarResultados);
+    busquedaCiudadana.addEventListener("change", descartarResultados);
+}

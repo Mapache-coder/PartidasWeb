@@ -29,15 +29,16 @@ public sealed record IndicadoresAdmin(int Solicitudes, int Entregas, int Activos
     public decimal Neta => Bruta - Devuelta;
 }
 public sealed record FilaAdmin(DateTimeOffset Fecha, string Entidad, string Evento, string Estado, string? Actor,
-    Guid? Expediente, Guid? Correlacion, decimal? Importe = null, int? Intentos = null);
-public sealed record CargaAdmin(string? Responsable, int Expedientes);
+    Guid? Expediente, Guid? Correlacion, decimal? Importe = null, int? Intentos = null, string? ReferenciaActor = null);
+public sealed record CargaAdmin(string? Responsable, int Expedientes, string? Etiqueta = null);
 public sealed record PanelAdmin(FiltroAdmin Filtro, IndicadoresAdmin Indicadores);
 public sealed record ConsultaAdmin(string Titulo, FiltroAdmin Filtro, int Pagina, IReadOnlyList<FilaAdmin> Filas,
     string? Actor = null, string? Accion = null, string? Entidad = null, ResultadoAuditoria? Resultado = null);
 public sealed record SupervisionAdmin(FiltroAdmin Filtro, int Pagina, IReadOnlyList<CargaAdmin> Carga, IReadOnlyList<FilaAdmin> Expedientes);
 
-public sealed class ConsultasAdministrativas(AuditoriaDbContext db, TimeProvider clock)
+public sealed class ConsultasAdministrativas(AuditoriaDbContext db, IdentityDbContext identity, TimeProvider clock)
 {
+    public const int LongitudFiltroActor = 200;
     private static readonly HashSet<string> Controladores = typeof(Controllers.AdministracionController).Assembly.GetTypes()
         .Where(t => t.IsSubclassOf(typeof(Controller)) && t.Name.EndsWith("Controller", StringComparison.Ordinal))
         .Select(t => t.Name[..^10]).ToHashSet(StringComparer.Ordinal);
@@ -86,16 +87,23 @@ public sealed class ConsultasAdministrativas(AuditoriaDbContext db, TimeProvider
                 : DestinatariosHitos.TrabajoVigente(db).Where(t => t.ExpedienteId == x.ExpedienteId).Select(t => t.TrabajadorId).FirstOrDefault()
         });
         var trabajadores = await DestinatariosHitos.TrabajoVigente(db).Where(t => t.TrabajadorId != null && activos.Any(x => x.ExpedienteId == t.ExpedienteId))
-            .GroupBy(t => t.TrabajadorId).Select(g => new CargaAdmin(g.Key, g.Count())).ToListAsync(ct);
+            .GroupBy(t => t.TrabajadorId).Select(g => new CargaAdmin(g.Key, g.Count(), null)).ToListAsync(ct);
         var firmantes = await DestinatariosHitos.FirmaVigente(db).Where(t => activos.Any(x => x.ExpedienteId == t.ExpedienteId))
-            .GroupBy(t => t.FirmanteId).Select(g => new CargaAdmin(g.Key, g.Count())).ToListAsync(ct);
+            .GroupBy(t => t.FirmanteId).Select(g => new CargaAdmin(g.Key, g.Count(), null)).ToListAsync(ct);
         var carga = trabajadores.Concat(firmantes).GroupBy(x => x.Responsable)
-            .Select(g => new CargaAdmin(Pseudonimo(g.Key), g.Sum(x => x.Expedientes))).OrderByDescending(x => x.Expedientes).ToList();
+            .Select(g => new CargaAdmin(g.Key, g.Sum(x => x.Expedientes))).OrderByDescending(x => x.Expedientes).ToList();
         var sinAsignacion = await activos.CountAsync(ct) - carga.Sum(x => x.Expedientes);
         if (sinAsignacion > 0) carga.Add(new(null, sinAsignacion));
         var rows = await resumen.OrderBy(x => x.PlazoHastaUtc).ThenBy(x => x.ExpedienteId).Skip(Saltar(pagina)).Take(26).ToListAsync(ct);
-        return new(filtro, pagina, carga, rows.Select(x => new FilaAdmin(x.PlazoHastaUtc ?? x.FechaCreacionUtc,
-            "Expediente", x.PlazoHastaUtc.HasValue ? "Plazo original" : "Registro sin plazo", x.Estado.ToString(), Pseudonimo(x.Responsable), x.ExpedienteId, null)).ToList());
+        var ids = carga.Select(x => x.Responsable).Concat(rows.Select(x => x.Responsable))
+            .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        var responsables = await IdentidadMunicipal.Etiquetas(IdentidadMunicipal.Cuentas(identity).Where(u => ids.Contains(u.Id)))
+            .ToDictionaryAsync(u => u.Id, u => u.Etiqueta, StringComparer.Ordinal, ct);
+        string EtiquetaResponsable(string? id) => id is null ? "Sin asignación" : responsables.GetValueOrDefault(id, "Cuenta no disponible");
+        return new(filtro, pagina, carga.Select(x => x with { Etiqueta = EtiquetaResponsable(x.Responsable) }).ToList(),
+            rows.Select(x => new FilaAdmin(x.PlazoHastaUtc ?? x.FechaCreacionUtc,
+                "Expediente", x.PlazoHastaUtc.HasValue ? "Plazo original" : "Registro sin plazo", x.Estado.ToString(),
+                EtiquetaResponsable(x.Responsable), x.ExpedienteId, null)).ToList());
     }
 
     public async Task<List<FilaAdmin>> PagosAsync(FiltroAdmin filtro, int pagina, CancellationToken ct)
@@ -146,10 +154,23 @@ public sealed class ConsultasAdministrativas(AuditoriaDbContext db, TimeProvider
         var solicitudes = Solicitudes(filtro);
         var logs = db.AuditoriaLogs.AsNoTracking().Where(x => x.FechaUtc >= desde && x.FechaUtc < hasta &&
             (!filtro.Tipo.HasValue || solicitudes.Any(s => s.ExpedienteId == x.ExpedienteId)));
-        if (!string.IsNullOrWhiteSpace(actor) && ActorSeguro(actor) is null ||
+        if (actor?.Length > LongitudFiltroActor ||
             !string.IsNullOrWhiteSpace(accion) && !OperacionSegura(accion) ||
             !string.IsNullOrWhiteSpace(entidad) && !EntidadSegura(entidad, null)) return [];
-        if (!string.IsNullOrWhiteSpace(actor)) logs = logs.Where(x => x.ActorId == actor);
+        // Los eventos guardan seudónimos. Solo se calcula la correspondencia para cuentas municipales, sin leer perfiles ciudadanos.
+        var municipales = await IdentidadMunicipal.Etiquetas(IdentidadMunicipal.Cuentas(identity)).ToListAsync(ct);
+        var porReferencia = municipales.ToLookup(u => Filters.PortalAuditMiddleware.PseudonimoActor(u.Id), StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(actor))
+        {
+            var criterio = actor.Trim();
+            var referencias = porReferencia.Where(grupo => grupo.Any(u =>
+                    string.Equals(u.NombreCompleto, criterio, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(u.Usuario, criterio, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(u.Id, criterio, StringComparison.OrdinalIgnoreCase)))
+                .Select(grupo => grupo.Key).Append(ActorSeguro(criterio)).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+            if (referencias.Length == 0) return [];
+            logs = logs.Where(x => x.ActorId != null && referencias.Contains(x.ActorId));
+        }
         if (!string.IsNullOrWhiteSpace(accion)) logs = logs.Where(x => x.Operacion == accion);
         if (!string.IsNullOrWhiteSpace(entidad)) logs = logs.Where(x => x.Recurso == entidad || x.Recurso.StartsWith(entidad + ":"));
         if (resultado.HasValue) logs = logs.Where(x => x.Resultado == resultado);
@@ -157,7 +178,15 @@ public sealed class ConsultasAdministrativas(AuditoriaDbContext db, TimeProvider
             .Skip(Saltar(pagina)).Take(26).Select(x => new { x.FechaUtc, x.Recurso, x.Operacion, x.Resultado, x.ActorId, x.ExpedienteId, x.CorrelationId }).ToListAsync(ct);
         return rows.Select(x => new FilaAdmin(x.FechaUtc, EntidadSegura(x.Recurso, x.ExpedienteId) ? x.Recurso : "Entidad registrada",
             OperacionSegura(x.Operacion) ? x.Operacion : "Operación registrada", x.Resultado.ToString(),
-            ActorSeguro(x.ActorId), x.ExpedienteId, x.CorrelationId)).ToList();
+            EtiquetaActor(x.ActorId), x.ExpedienteId, x.CorrelationId, ReferenciaActor: ActorSeguro(x.ActorId))).ToList();
+
+        string EtiquetaActor(string? referencia)
+        {
+            if (string.IsNullOrWhiteSpace(referencia)) return "Anónimo";
+            if (EsModulo(referencia)) return "Sistema";
+            var cuentas = porReferencia[referencia];
+            return cuentas.Count() == 1 ? cuentas.First().Etiqueta : "Identidad reservada o cuenta no disponible";
+        }
     }
 
     private IQueryable<SolicitudCiudadana> Solicitudes(FiltroAdmin filtro) => db.SolicitudesCiudadanas.AsNoTracking()
@@ -165,9 +194,9 @@ public sealed class ConsultasAdministrativas(AuditoriaDbContext db, TimeProvider
     private IQueryable<DevolucionSatV2> Devoluciones(FiltroAdmin filtro) => db.DevolucionesSatV2.AsNoTracking()
         .Where(x => !filtro.Tipo.HasValue || x.Solicitud.Expediente.TipoActa == filtro.Tipo);
     private static int Saltar(int pagina) => (Math.Clamp(pagina, 1, 10_000) - 1) * 25;
-    private static string? Pseudonimo(string? id) => id is null ? null : Filters.PortalAuditMiddleware.PseudonimoActor(id);
+    private static bool EsModulo(string? id) => id is "M01" or "M02" or "M03" or "M04" or "M05" or "M06" or "M07" or "M08";
     private static string? ActorSeguro(string? id) => id is { Length: 20 } && id.All(EsCaracterDePseudonimo) ||
-        id is "M01" or "M02" or "M03" or "M04" or "M05" or "M06" or "M07" or "M08" ? id : null;
+        EsModulo(id) ? id : null;
     private static bool EntidadSegura(string valor, Guid? expediente) => Controladores.Contains(valor) ||
         valor is "M01" or "M02" or "M03" or "M04" or "M05" or "M06" or "M07" or "M08" or "CuentaMunicipal" ||
         valor.StartsWith("CuentaMunicipal:", StringComparison.Ordinal) && valor.Length == 36 && valor[16..].All(EsCaracterDePseudonimo) ||

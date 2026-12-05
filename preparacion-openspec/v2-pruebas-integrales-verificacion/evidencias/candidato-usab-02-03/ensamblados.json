@@ -1,0 +1,10 @@
+﻿[
+    {
+        "Hash":  "E828201D8756713F589B677714E345948BD561B3DCD1457959BA91757DEAFF8C",
+        "Ensamblado":  "PartidasWeb.dll"
+    },
+    {
+        "Hash":  "FEC93619B45B708D0F328031B478058C3828DB5FE5735A661B27419505C52237",
+        "Ensamblado":  "PartidasWeb.Tests.dll"
+    }
+]

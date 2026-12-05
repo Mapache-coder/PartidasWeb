@@ -1,6 +1,6 @@
 @model IReadOnlyList<PortalNavLink>
 <aside class="offcanvas-lg offcanvas-start portal-sidebar" id="menu-municipal" tabindex="-1"
-       aria-labelledby="titulo-menu-municipal">
+       aria-labelledby="titulo-menu-municipal" data-tareas-url="@Url.Action("TareasMunicipales", "Home")">
     <div class="offcanvas-header">
         <h2 class="offcanvas-title h5" id="titulo-menu-municipal">Menú municipal</h2>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#menu-municipal"
@@ -14,3 +14,4 @@
         </nav>
     </div>
 </aside>
+<script src="~/js/tareas-municipales.js" asp-append-version="true" defer></script>

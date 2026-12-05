@@ -101,7 +101,7 @@ Propuesta de control aritmético: 10 solicitudes en un mismo periodo, de las cua
 | Emisión simulada | PDF ficticio marcado, QR y aprobación por firmante asignado | Evidencia SIMULADO, versión, actor interno, fecha, correlación y SHA-256 final. |
 | Resultado incoherente | Copia alterada, firmante distinto, versión antigua o PDF distinto | No emitir; conservar evidencia privada. |
 | SAT simulado | Resultados deterministas: confirmado, rechazado, incierto, repetido, tardío | Sin dinero, una confirmación; conciliación antes de reintentar. |
-| RENIEC simulado | Coincidente, no coincidente, indisponible | No verificar identidad sin resultado coincidente. |
+| RENIEC simulado | En Development, `99999991` con fecha de emisión del DNI `2020-01-15` y `99999992` con fecha de emisión `2021-02-16`. | Usar un DNI o fecha distintos para probar el rechazo. La indisponibilidad se simula por separado. |
 | Correo | Mailpit local, fallo controlado; envío real únicamente a buzón autorizado | Confirmación, segundo paso y recuperación; sin secretos en logs. |
 | IA | Base de conocimiento controlada: S/ 13.40, 48 horas consecutivas, máximo tres, guía de uso; doble fallido | Responder o fallback, sin acceso privado ni acciones privilegiadas. |
 | Almacenamiento | Directorio/Blob privado; fallo de escritura y lectura controlado | No publicar sin archivo recuperable; restauración verificable. |

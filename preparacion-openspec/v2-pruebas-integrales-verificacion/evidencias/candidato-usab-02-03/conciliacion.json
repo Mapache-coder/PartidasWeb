@@ -1,0 +1,29 @@
+{
+    "Descubiertas":  140,
+    "UnicasDescubrimiento":  140,
+    "RegistrosTRX":  140,
+    "UnicosTRX":  140,
+    "Ejecutadas":  140,
+    "Aprobadas":  140,
+    "Fallidas":  0,
+    "Omitidas":  0,
+    "SinResultado":  0,
+    "Diferencias":  0,
+    "Outcome":  "Completed",
+    "DuracionSegundos":  275.24,
+    "DirigidasAprobadas":  5,
+    "SMTP":  [
+                 {
+                     "Caso":  "PartidasWeb.Tests.SecurityWorkflowTests.MailpitCapturesConfirmationOtpAndRecoveryFromTheHttpWorkflow",
+                     "Resultado":  "Passed"
+                 },
+                 {
+                     "Caso":  "PartidasWeb.Tests.CitizenRequestsSqlTests.FunctionalClosureMailpitReceivesNewLinkAndNoticeAtOldDestination",
+                     "Resultado":  "Passed"
+                 },
+                 {
+                     "Caso":  "PartidasWeb.Tests.CitizenRequestsSqlTests.CommunicationsMailpitReceivesMinimalOperationalEmailAfterCommittedPayment",
+                     "Resultado":  "Passed"
+                 }
+             ]
+}

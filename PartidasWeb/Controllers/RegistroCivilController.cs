@@ -19,10 +19,15 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
     CatalogoRegistral catalogo, RegistryCatalogOptions catalogoOptions, IDataProtectionProvider protection) : Controller
 {
     private const string CookieConsulta = "MiPartida.ConsultaPendiente";
+    private static readonly TimeSpan VigenciaConsulta = TimeSpan.FromMinutes(10);
+    private sealed record CriteriosConsulta(TipoActa Tipo, string Dni);
     private sealed record SeleccionActa(string Ciudadano, Guid Sesion, Guid Acta, Guid Clave, byte[] Version);
 
     private ITimeLimitedDataProtector ProteccionConsulta() =>
-        protection.CreateProtector("RegistroCivil.ConsultaPendiente.v1").ToTimeLimitedDataProtector();
+        protection.CreateProtector("RegistroCivil.ConsultaPendiente.v2").ToTimeLimitedDataProtector();
+
+    private ITimeLimitedDataProtector ProteccionContinuacion() =>
+        protection.CreateProtector("RegistroCivil.ContinuacionPublica.v1").ToTimeLimitedDataProtector();
 
     private CookieOptions OpcionesConsulta() => new()
     {
@@ -65,28 +70,64 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
 
     [HttpPost]
     [AllowAnonymous]
+    [EnableRateLimiting(RegistryCatalogRegistration.PublicQuery)]
     [ValidateAntiForgeryToken]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> ConsultarPartida([FromForm] InicioConsultaPartidaViewModel model)
+    public async Task<IActionResult> ConsultarPartida([FromForm] InicioConsultaPartidaViewModel model, CancellationToken ct)
     {
         if (!catalogoOptions.FictionalCitizenSearch)
             return NotFound();
         if (ConsultaConDatosEnUrl())
             return RechazarDatosDeBusquedaEnUrl();
-        if (!FormularioDeConsultaValido(["__RequestVerificationToken", "Tipo", "Dni"]) ||
+        if (!FormularioDeConsultaValido(["__RequestVerificationToken", "Tipo", "Dni", "DesdeInicio"]) ||
             !ModelState.IsValid || model.Tipo is not { } tipo || !Enum.IsDefined(tipo) || !CatalogoRegistral.DniValido(model.Dni))
         {
             PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, "CRITERIO_REGISTRAL_INVALIDO");
             ModelState.Clear();
             ModelState.AddModelError(string.Empty, "Selecciona el tipo de partida e ingresa un DNI de ocho dígitos.");
             Response.StatusCode = StatusCodes.Status400BadRequest;
-            return View(nameof(Buscar), new InicioConsultaPartidaViewModel());
+            return MostrarConsultaRapida(new InicioConsultaPartidaViewModel
+            {
+                Tipo = model.Tipo is { } anterior && Enum.IsDefined(anterior) ? anterior : null,
+                Dni = CatalogoRegistral.DniValido(model.Dni) ? model.Dni : null,
+                DesdeInicio = model.DesdeInicio
+            });
         }
 
-        var vigencia = TimeSpan.FromMinutes(10);
+        var criterios = new CriteriosConsulta(tipo, model.Dni!);
+        var elegible = await catalogo.ConsultarRapidaAsync(tipo, criterios.Dni, ct);
+        ModelState.Clear();
+        PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Exito, "CONSULTA_RAPIDA");
+        return MostrarConsultaRapida(new InicioConsultaPartidaViewModel
+        {
+            Tipo = tipo,
+            DesdeInicio = model.DesdeInicio,
+            Encontrada = elegible.HasValue,
+            Continuacion = elegible == true
+                ? ProteccionContinuacion().Protect(JsonSerializer.Serialize(criterios), VigenciaConsulta) : null
+        });
+    }
+
+    private IActionResult MostrarConsultaRapida(InicioConsultaPartidaViewModel model)
+    {
+        if (!model.DesdeInicio || User.Identity?.IsAuthenticated == true) return View(nameof(Buscar), model);
+        ViewData["ConsultaRapida"] = model;
+        return View("~/Views/Home/Index.cshtml", new HomeDashboardViewModel());
+    }
+
+    [HttpPost, AllowAnonymous, ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> IniciarSolicitud([FromForm] string? continuacion)
+    {
+        if (!catalogoOptions.FictionalCitizenSearch) return NotFound();
+        if (ConsultaConDatosEnUrl()) return RechazarDatosDeBusquedaEnUrl();
+        if (!FormularioDeConsultaValido(["__RequestVerificationToken", "continuacion"]) ||
+            LeerCriterios(continuacion, ProteccionContinuacion()) is not { } criterios)
+            return BadRequest("La consulta ya no está disponible. Realiza una nueva consulta.");
+
         var opciones = OpcionesConsulta();
-        opciones.MaxAge = vigencia;
-        Response.Cookies.Append(CookieConsulta, ProteccionConsulta().Protect(JsonSerializer.Serialize(model), vigencia), opciones);
+        opciones.MaxAge = VigenciaConsulta;
+        Response.Cookies.Append(CookieConsulta, ProteccionConsulta().Protect(JsonSerializer.Serialize(criterios), VigenciaConsulta), opciones);
         var destino = Url.Action(nameof(BuscarAutenticada));
         return (await authorization.AuthorizeAsync(User, PortalPolicies.Ciudadano)).Succeeded
             ? RedirectToAction(nameof(BuscarAutenticada))
@@ -151,15 +192,20 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
         if (!Request.Cookies.TryGetValue(CookieConsulta, out var protegida))
             return new();
         Response.Cookies.Delete(CookieConsulta, OpcionesConsulta());
-        if (protegida.Length is 0 or > 4096)
-            return new();
+        var consulta = LeerCriterios(protegida, ProteccionConsulta());
+        return new() { Tipo = consulta?.Tipo, Dni = consulta?.Dni };
+    }
+
+    private static CriteriosConsulta? LeerCriterios(string? token, ITimeLimitedDataProtector protector)
+    {
+        if (token is not { Length: > 0 and <= 4096 }) return null;
         try
         {
-            var consulta = JsonSerializer.Deserialize<InicioConsultaPartidaViewModel>(ProteccionConsulta().Unprotect(protegida));
-            return new() { Tipo = consulta?.Tipo, Dni = consulta?.Dni };
+            var consulta = JsonSerializer.Deserialize<CriteriosConsulta>(protector.Unprotect(token));
+            return consulta is not null && Enum.IsDefined(consulta.Tipo) && CatalogoRegistral.DniValido(consulta.Dni) ? consulta : null;
         }
-        catch (CryptographicException) { return new(); }
-        catch (JsonException) { return new(); }
+        catch (CryptographicException) { return null; }
+        catch (JsonException) { return null; }
     }
 
     private bool FormularioDeConsultaValido(string[] permitidos) =>
@@ -185,15 +231,29 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
             return RechazarDatosDeBusquedaEnUrl();
 
         string[] criteriosAnteriores = ["Numero", "AnioRegistral", "NumeroActa", "Anio"];
-        if (!Request.HasFormContentType || !ModelState.IsValid || model.Tipo is not { } tipo || !Enum.IsDefined(tipo) ||
-            !CatalogoRegistral.DniValido(model.Dni) || model.AnioHecho is not (>= 1 and <= 9999) ||
-            criteriosAnteriores.Any(Request.Form.ContainsKey))
+        var formularioValido = Request.HasFormContentType && !criteriosAnteriores.Any(Request.Form.ContainsKey);
+        var tipoValido = model.Tipo is { } tipo && Enum.IsDefined(tipo);
+        var dniValido = CatalogoRegistral.DniValido(model.Dni);
+        var anioValido = model.AnioHecho is >= 1 and <= 9999;
+        if (!formularioValido || !ModelState.IsValid || !tipoValido || !dniValido || !anioValido)
         {
             PortalAuditMiddleware.SetOutcome(HttpContext, ResultadoAuditoria.Rechazo, "CRITERIO_REGISTRAL_INVALIDO");
             ModelState.Clear();
-            ModelState.AddModelError(string.Empty, "Selecciona el tipo de partida e ingresa el DNI y el año del hecho.");
             Response.StatusCode = StatusCodes.Status400BadRequest;
-            return View(new BusquedaRegistral());
+            if (!formularioValido)
+            {
+                ModelState.AddModelError(string.Empty, "Selecciona el tipo de partida e ingresa el DNI y el año del hecho.");
+                return View(new BusquedaRegistral());
+            }
+            if (!tipoValido) ModelState.AddModelError(nameof(model.Tipo), "Selecciona un tipo de partida.");
+            if (!dniValido) ModelState.AddModelError(nameof(model.Dni), "Ingresa un DNI de ocho dígitos.");
+            if (!anioValido) ModelState.AddModelError(nameof(model.AnioHecho), "Ingresa un año válido entre 1 y 9999.");
+            return View(new BusquedaRegistral
+            {
+                Tipo = tipoValido ? model.Tipo : null,
+                Dni = dniValido ? model.Dni : null,
+                AnioHecho = anioValido ? model.AnioHecho : null
+            });
         }
         var protector = ProteccionSeleccion(false);
         model.Resultados = (await catalogo.BuscarAsync(model, ct)).Select(a => a with
@@ -361,9 +421,11 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
     [Authorize(Policy = PortalPolicies.CatalogoLectura)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Index(TipoActa? tipoActa, bool? originalVigente, bool? suspendida,
-        string? cursor, bool fragmento, CancellationToken cancellationToken)
+        string? cursor, bool fragmento, CancellationToken cancellationToken, string? numeroActa = null, short? anioInscripcion = null)
     {
-        if (!ModelState.IsValid || tipoActa.HasValue && !Enum.IsDefined(tipoActa.Value))
+        numeroActa = string.IsNullOrWhiteSpace(numeroActa) ? null : numeroActa.Trim();
+        if (!ModelState.IsValid || tipoActa.HasValue && !Enum.IsDefined(tipoActa.Value) ||
+            numeroActa is { Length: > 40 } || anioInscripcion is < 1 or > 9999)
             return BadRequest("Los filtros no son válidos.");
         var protector = protection.CreateProtector("RegistroCivil.PaginaCatalogo.v1");
         CatalogoCursor? posicion = null;
@@ -377,24 +439,26 @@ public sealed class RegistroCivilController(MvcWorkflowServices workflows, Porta
             catch (CryptographicException) { }
             catch (JsonException) { }
             if (posicion is null || posicion.TipoActa != tipoActa || posicion.OriginalVigente != originalVigente ||
-                posicion.Suspendida != suspendida)
+                posicion.Suspendida != suspendida || posicion.NumeroActa != numeroActa || posicion.AnioInscripcion != anioInscripcion)
                 return BadRequest("La página ya no corresponde a los filtros. Aplica los filtros nuevamente.");
         }
 
-        var items = await workflows.GetActasAsync(tipoActa, originalVigente, suspendida, posicion, cancellationToken);
+        var items = await workflows.GetActasAsync(tipoActa, originalVigente, suspendida, posicion, cancellationToken, numeroActa, anioInscripcion);
         string? siguiente = null;
         if (items.Count > MvcWorkflowServices.TamanoPaginaCatalogo)
         {
             items.RemoveAt(items.Count - 1);
             var ultima = items[^1];
             siguiente = protector.Protect(JsonSerializer.Serialize(new CatalogoCursor(tipoActa, originalVigente, suspendida,
-                ultima.FechaRegistroUtc, ultima.ActaRegistralId)));
+                ultima.FechaRegistroUtc, ultima.ActaRegistralId, numeroActa, anioInscripcion)));
         }
         var model = new ActaListViewModel
         {
             TipoActa = tipoActa,
             OriginalVigente = originalVigente,
             Suspendida = suspendida,
+            NumeroActa = numeroActa,
+            AnioInscripcion = anioInscripcion,
             Siguiente = siguiente,
             CanEdit = (await authorization.AuthorizeAsync(User, PortalPolicies.CatalogoEscritura)).Succeeded,
             Items = items

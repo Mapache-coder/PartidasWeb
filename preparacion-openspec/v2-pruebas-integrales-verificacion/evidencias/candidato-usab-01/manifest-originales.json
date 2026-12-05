@@ -1,0 +1,57 @@
+[
+    {
+        "archivo":  "antes-usab-01.trx",
+        "bytes":  10323,
+        "sha256":  "F5A802D029C3AF5200F27476E5EAC63FFDCC47A6EAFE3BBD4C1078D1E90CE0CC"
+    },
+    {
+        "archivo":  "regresiones-dirigidas.trx",
+        "bytes":  11535,
+        "sha256":  "6896C1979AFB1F2EFC7EE3BC99E24252FFCAEC3F1999E9E8DB3B373A5C7EED7D"
+    },
+    {
+        "archivo":  "candidato-final-usab-01.trx",
+        "bytes":  198352,
+        "sha256":  "1721DDBBA2124D9108959F9E33CBBF28F06E3539C38A3B7375E594E43831D05F"
+    },
+    {
+        "archivo":  "descubrimiento.txt",
+        "bytes":  31276,
+        "sha256":  "54D9431FB424CBE8CFE5BC7296E253297FFAE9F1AF6CE9B8D5F6AB2FF64A8111"
+    },
+    {
+        "archivo":  "ensamblados.json",
+        "bytes":  300,
+        "sha256":  "F3344CEB680633FA1D369B1366FA5DA671C8F4494CBD06D766F8BE18AEDE796F"
+    },
+    {
+        "archivo":  "compilacion.txt",
+        "bytes":  640,
+        "sha256":  "6AA4A61B4023EFC60BF52300821B3FA4F6610A7A67BA39727E7198F10A4049B1"
+    },
+    {
+        "archivo":  "mailpit.stdout",
+        "bytes":  375,
+        "sha256":  "5B9E4641CD0C9096911E5777F2DDD302CA800639D3C63E838BFB8659F9C8B55A"
+    },
+    {
+        "archivo":  "mailpit.stderr",
+        "bytes":  0,
+        "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+        "archivo":  "nuget-auditoria.log",
+        "bytes":  2372494,
+        "sha256":  "B64E1662247A6C04CD950F9BB8ABA9D6B5AF5003BB9DF6B6AA8EE3DF2CB8391D"
+    },
+    {
+        "archivo":  "usab-01-Edge.json",
+        "bytes":  3079,
+        "sha256":  "DFACF1459954C3CFDA2E12531848B3F44BF4D3AC66AF06CF471142EFBEB7D1DC"
+    },
+    {
+        "archivo":  "usab-01-Chrome.json",
+        "bytes":  3070,
+        "sha256":  "71C11D135858859D0BF62DD092C90E87B2AA1D260AF1532D008D3EDC5C4B317D"
+    }
+]

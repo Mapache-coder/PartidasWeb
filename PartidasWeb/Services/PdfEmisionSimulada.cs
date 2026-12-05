@@ -150,6 +150,7 @@ public sealed class PdfEmisionSimulada
             new(margenX + x * escala, margenY + y * escala, ancho * escala, alto * escala);
 
         var titulo = FuenteConstancia.Fuente(23 * escala);
+        var enlace = Area(44, 602, 145, 25);
         var etiqueta = FuenteConstancia.Fuente(12 * escala);
         var cuerpo = FuenteConstancia.Fuente(15 * escala);
         using (var lienzo = XGraphics.FromPdfPage(pagina))
@@ -170,12 +171,15 @@ public sealed class PdfEmisionSimulada
             lienzo.DrawString(aprobacion, cuerpo, XBrushes.Black, Area(44, 282, 524, 25), XStringFormats.CenterLeft);
             lienzo.DrawString("Referencia de emisión", etiqueta, VerdePetroleo, Area(44, 321, 524, 23), XStringFormats.CenterLeft);
             lienzo.DrawString(datos.Referencia, cuerpo, XBrushes.Black, Area(44, 345, 524, 25), XStringFormats.CenterLeft);
-            lienzo.DrawString("Consultar emisión", etiqueta, VerdePetroleo, Area(44, 602, 524, 25), XStringFormats.CenterLeft);
+            lienzo.DrawString("Consultar emisión", etiqueta, VerdePetroleo, enlace, XStringFormats.CenterLeft);
             lienzo.DrawRectangle(VerdePetroleo, Area(44, 666, 524, 2));
             new XTextFormatter(lienzo).DrawString(Leyenda, etiqueta, VerdePetroleo, Area(44, 684, 524, 49));
         }
 
         var cuadroQr = Area(44, 398, 196, 196);
+        pagina.AddWebLink(new PdfRectangle(
+            new XPoint(enlace.Left, pagina.Height.Point - enlace.Bottom),
+            new XPoint(enlace.Right, pagina.Height.Point - enlace.Top)), url.AbsoluteUri);
         IncorporarQr(documento, pagina, url);
         var comando = FormattableString.Invariant($"q {cuadroQr.Width:0.###} 0 0 {cuadroQr.Height:0.###} {cuadroQr.X:0.###} {pagina.Height.Point - cuadroQr.Bottom:0.###} cm /QR Do Q\n");
         pagina.Contents.AppendContent().CreateStream(Encoding.ASCII.GetBytes(comando));

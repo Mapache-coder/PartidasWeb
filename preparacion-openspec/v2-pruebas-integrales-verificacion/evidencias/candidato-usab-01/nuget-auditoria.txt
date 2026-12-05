@@ -1,0 +1,7 @@
+﻿dotnet restore PartidasWeb.sln --force-evaluate -p:NuGetAudit=true -p:NuGetAuditMode=all -v:diag
+
+OK https://api.nuget.org/v3/vulnerabilities/index.json 122 ms  (TaskId:45)
+OK https://api.nuget.org/v3-vulnerabilities/2026.12.03.23.44.28/vulnerability.base.json 132 ms  (TaskId:45)
+OK https://api.nuget.org/v3-vulnerabilities/2026.12.03.23.44.28/2026.12.05.05.44.36/vulnerability.update.json 230 ms  (TaskId:45)
+
+Advertencias de auditoría NU1900–NU1905: 0.

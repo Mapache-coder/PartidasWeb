@@ -8,6 +8,7 @@
     const enviar = widget.querySelector("[data-asistente-enviar]");
     const cerrar = widget.querySelector("[data-asistente-cerrar]");
     const respuesta = widget.querySelector("[data-asistente-respuesta]");
+    const anuncio = widget.querySelector("[data-asistente-anuncio]");
     const orientacion = widget.querySelector("[data-asistente-orientacion]").textContent;
 
     function normalizar(texto) {
@@ -19,6 +20,10 @@
         nodo,
         claves: nodo.dataset.asistenteClaves.split("|").map(normalizar)
     }));
+    const vocabulario = new Set(temas.flatMap(tema =>
+        [...tema.claves, normalizar(tema.nodo.querySelector("summary").textContent)].flatMap(frase => frase.split(" "))));
+    for (const palabra of "a al algo alguna algunas algun algunos ante como con de del donde el en es esta este esto fue hay la las lo los me mi mis ni no o para pero por puedo puede pueden quiero se si sin sobre su sus te tengo tiene un una unas unos y ya".split(" "))
+        vocabulario.add(palabra);
 
     // Para palabras largas, admitir una inserción, eliminación, sustitución o transposición.
     function admiteErrata(palabra, clave) {
@@ -44,7 +49,8 @@
             let puntaje = 0;
             for (const clave of tema.claves) {
                 if (frase.includes(` ${clave} `))
-                    puntaje = Math.max(puntaje, clave.split(" ").length + 1);
+                    puntaje = Math.max(puntaje, clave.split(" ").length + 1 +
+                        (tema.nodo.dataset.asistentePrioritario === "true" ? 100 : 0));
                 else if (!clave.includes(" ") && palabras.some(palabra => admiteErrata(palabra, clave)))
                     puntaje = Math.max(puntaje, 1);
             }
@@ -57,13 +63,31 @@
     }
 
     function responder() {
-        const texto = pregunta.value;
+        const texto = pregunta.value.trim();
         pregunta.value = "";
-        const palabras = texto.length <= pregunta.maxLength ? normalizar(texto).split(" ").filter(Boolean) : [];
+        if (!texto || texto.length > pregunta.maxLength) {
+            anuncio.textContent = "Escribe una pregunta general o selecciona una pregunta frecuente.";
+            return;
+        }
+        const turno = document.createElement("div");
+        const entrada = document.createElement("p");
+        const salida = document.createElement("div");
+        const palabras = normalizar(texto).split(" ").filter(Boolean);
+        const quedaOculta = /[^\p{L}\p{M}\s¿?¡!,.]/u.test(texto) ||
+            palabras.some(palabra => !vocabulario.has(palabra));
+        entrada.textContent = quedaOculta ? "Texto de la consulta oculto por privacidad." : texto;
+        turno.append(entrada, salida);
+        respuesta.append(turno);
+        if (respuesta.children.length > 10) respuesta.firstElementChild.remove();
+        const publicar = (...nodos) => {
+            salida.replaceChildren(...nodos);
+            anuncio.textContent = salida.textContent;
+            turno.scrollIntoView({ block: "nearest" });
+        };
         const coincidencias = mejoresCoincidencias(palabras);
         if (coincidencias.length === 1) {
             const contenido = coincidencias[0].querySelector(".asistente-tema-respuesta");
-            respuesta.replaceChildren(...Array.from(contenido.children, nodo => nodo.cloneNode(true)));
+            publicar(...Array.from(contenido.children, nodo => nodo.cloneNode(true)));
             return;
         }
 
@@ -84,18 +108,17 @@
                 elemento.append(opcion);
                 lista.append(elemento);
             }
-            respuesta.replaceChildren(mensaje, lista);
+            publicar(mensaje, lista);
             return;
         }
 
-        respuesta.textContent = texto.trim()
-            ? `No encontré un tema que coincida. Revisa las preguntas frecuentes. ${orientacion}`
-            : "Escribe una pregunta general o selecciona una pregunta frecuente.";
+        publicar(`No encontré un tema que coincida. Revisa las preguntas frecuentes. ${orientacion}`);
     }
 
     function limpiarConsulta() {
         pregunta.value = "";
         respuesta.replaceChildren();
+        anuncio.textContent = "";
         for (const tema of temas) tema.nodo.open = false;
     }
 
@@ -132,6 +155,7 @@
             limpiarConsulta();
         }
     });
+    window.addEventListener("pagehide", limpiarConsulta);
     consulta.hidden = false;
     cerrar.hidden = false;
 })();

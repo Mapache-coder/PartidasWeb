@@ -39,10 +39,10 @@ public sealed class RegisterViewModel
     [Required, EmailAddress, StringLength(254), Display(Name = "Correo electrónico")]
     public string Email { get; set; } = string.Empty;
 
-    [Required, StringLength(100, MinimumLength = 12), DataType(DataType.Password), Display(Name = "Contraseña")]
+    [Required(ErrorMessage = "Ingresa la contraseña."), StringLength(100, MinimumLength = 12, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres."), DataType(DataType.Password), Display(Name = "Contraseña")]
     public string Password { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password), Compare(nameof(Password)), Display(Name = "Confirmar contraseña")]
+    [Required(ErrorMessage = "Confirma la contraseña."), DataType(DataType.Password), Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden."), Display(Name = "Confirmar contraseña")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
 
@@ -69,9 +69,9 @@ public class AccountLinkViewModel
 
 public sealed class ResetPasswordViewModel : AccountLinkViewModel
 {
-    [Required, StringLength(100, MinimumLength = 12), DataType(DataType.Password), Display(Name = "Nueva contraseña")]
+    [Required(ErrorMessage = "Ingresa la nueva contraseña."), StringLength(100, MinimumLength = 12, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres."), DataType(DataType.Password), Display(Name = "Nueva contraseña")]
     public string Password { get; set; } = string.Empty;
 
-    [Required, DataType(DataType.Password), Compare(nameof(Password)), Display(Name = "Confirmar contraseña")]
+    [Required(ErrorMessage = "Confirma la contraseña."), DataType(DataType.Password), Compare(nameof(Password), ErrorMessage = "Las contraseñas no coinciden."), Display(Name = "Confirmar contraseña")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }

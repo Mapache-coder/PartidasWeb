@@ -7,9 +7,14 @@
 {
     <li class="nav-item">
         <a class="nav-link" asp-controller="@link.Controller" asp-action="@link.Action" asp-route-id=""
-           aria-current="@link.Current(controller, action)" data-portal-nav-link>
+           aria-current="@link.Current(controller, action)" data-portal-nav-link data-tareas-modulo="@link.Bandeja">
             <partial name="_IconoNavegacion" model="link.Icon" />
             <span class="portal-nav-label">@link.Label</span>
+            @if (link.Bandeja is not null)
+            {
+                <span class="portal-tareas-contador" data-tareas-contador hidden aria-hidden="true"></span>
+                <span class="visually-hidden" data-tareas-aviso></span>
+            }
         </a>
     </li>
 }

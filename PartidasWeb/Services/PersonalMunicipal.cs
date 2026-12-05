@@ -226,13 +226,7 @@ public sealed class PersonalMunicipal(IdentityDbContext db, UserManager<Applicat
         return true;
     }
 
-    private IQueryable<ApplicationUser> Municipales()
-    {
-        var rolesMunicipales = Capacidades.Keys.ToArray();
-        return db.Users.Where(u => u.Dni == null && (u.PersonalMunicipalGestionado || db.UserRoles.Any(ur => ur.UserId == u.Id &&
-            db.Roles.Any(r => r.Id == ur.RoleId && rolesMunicipales.Contains(r.Name!)))) &&
-            !db.UserRoles.Any(ur => ur.UserId == u.Id && db.Roles.Any(r => r.Id == ur.RoleId && r.Name == ApplicationRoles.Ciudadano)));
-    }
+    private IQueryable<ApplicationUser> Municipales() => IdentidadMunicipal.Cuentas(db);
 
     private async Task<HashSet<string>?> AutorizadorAsync(string id)
     {

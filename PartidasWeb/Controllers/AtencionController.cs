@@ -116,7 +116,7 @@ public sealed class AtencionController(AtencionPagadaService service, PortalAcco
     [HttpGet]
     [Authorize(Policy = PortalPolicies.ReasignarExpediente)]
     public async Task<IActionResult> Supervision(CancellationToken ct) =>
-        View(new SupervisionAtencion(await service.SupervisarAsync(ct, incluirPreparadas: true), await service.TrabajadoresDisponiblesAsync(ct)));
+        View(new SupervisionAtencion(await service.SupervisarAsync(ct, incluirPreparadas: true), await service.OpcionesReasignacionAsync(ct)));
 
     [HttpPost]
     [Authorize(Policy = PortalPolicies.ReasignarExpediente)]
@@ -159,4 +159,4 @@ public sealed class AtencionController(AtencionPagadaService service, PortalAcco
 
 public sealed record BandejaAtencion(bool Disponible, IReadOnlyList<AtencionResumen> Tareas, IReadOnlyList<AtencionResumen> Preparadas);
 public sealed record DetalleAtencion(AtencionResumen Tarea, IReadOnlyList<OriginalListItem> Versiones);
-public sealed record SupervisionAtencion(IReadOnlyList<AtencionResumen> Tareas, IReadOnlyList<string> Trabajadores);
+public sealed record SupervisionAtencion(IReadOnlyList<AtencionResumen> Tareas, IReadOnlyList<IdentidadMunicipal> Trabajadores);

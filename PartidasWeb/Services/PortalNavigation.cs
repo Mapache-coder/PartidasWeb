@@ -5,7 +5,7 @@ using PartidasWeb.Models;
 namespace PartidasWeb.Services;
 
 public sealed record PortalNavLink(string Label, string Controller, string Action, string Icon,
-    string? Policy = null, bool Quick = false, string[]? RelatedActions = null)
+    string? Policy = null, bool Quick = false, string[]? RelatedActions = null, string? Bandeja = null)
 {
     public string? Current(string? controller, string? action)
     {
@@ -38,18 +38,18 @@ public sealed class PortalNavigation(IAuthorizationService authorization, Portal
     [
         Home,
         new("Mesa de partes", "MesaPartes", "Bandeja", "expedientes", PortalPolicies.Trabajador, true,
-            ["Revisar", "Observaciones", "Duplicidad"]),
+            ["Revisar", "Observaciones", "Duplicidad"], "mesa"),
         new("Catálogo registral", "RegistroCivil", "Index", "catalogo", PortalPolicies.CatalogoLectura, true,
             ["Create", "Edit", "Details", "Importar", "Originales", "EvaluarOriginal", "CargarOriginal", "CambiarSuspension"]),
         new("Reportes asignados", "MesaPartes", "ReportesAsignados", "reportes", PortalPolicies.Trabajador),
         new("Atención pagada", "Atencion", "Bandeja", "atencion", PortalPolicies.AtenderExpediente, true,
-            ["Detalle", "Disponibilidad", "Cargar", "Revisar", "Preparar", "Subsanar"]),
+            ["Detalle", "Disponibilidad", "Cargar", "Revisar", "Preparar", "Subsanar"], "atencion"),
         new("Pendientes de firma", "Certificacion", "Bandeja", "firma", PortalPolicies.FirmarEmisionSimulada, true,
-            ["Firmar", "Original"]),
+            ["Firmar", "Original"], "firma"),
         new("Caja SAT simulada", "PagosSat", "Caja", "pagos", PortalPolicies.CajaSatPago, true,
             ["RecibirEvidencia", "Registrar"]),
         new("Devoluciones SAT", "Devoluciones", "Bandeja", "devoluciones", PortalPolicies.EjecutarDevolucionSat, true,
-            ["Caja", "Ejecutar", "EjecutarVirtual"]),
+            ["Caja", "Ejecutar", "EjecutarVirtual"], "caja"),
         new("Panel administrativo", "Administracion", "Index", "reportes", PortalPolicies.ConsultarPanelAdministrativo, true),
         new("Personal y permisos", "Personal", "Index", "personal", PortalPolicies.GestionarPersonal, true,
             ["Editar", "Guardar", "EnviarAcceso"]),
@@ -57,9 +57,9 @@ public sealed class PortalNavigation(IAuthorizationService authorization, Portal
         new("Reasignación", "Atencion", "Supervision", "personal", PortalPolicies.ReasignarExpediente,
             RelatedActions: ["Reasignar"]),
         new("Evaluar devoluciones", "Devoluciones", "Administracion", "devoluciones", PortalPolicies.AutorizarDevolucionSat, true,
-            ["Revision", "Conciliar", "Gestionar"]),
+            ["Revision", "Conciliar", "Gestionar"], "devoluciones"),
         new("Evaluar imposibilidades", "Devoluciones", "Imposibilidades", "aviso", PortalPolicies.ResolverImposibilidadEmision, true,
-            ["ResolverImposibilidad"]),
+            ["ResolverImposibilidad"], "imposibilidades"),
         new("Consulta de pagos", "Administracion", "Pagos", "pagos", PortalPolicies.ConsultarFinanzas),
         new("Consulta de devoluciones", "Administracion", "Devoluciones", "devoluciones", PortalPolicies.ConsultarFinanzas),
         new("Incidencias", "Administracion", "Incidencias", "aviso", PortalPolicies.ConsultarIncidencias),

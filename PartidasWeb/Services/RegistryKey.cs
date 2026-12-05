@@ -15,9 +15,11 @@ internal static class RegistryKey
     internal static IQueryable<ActaRegistral> Find(AuditoriaDbContext db, TipoActa tipo, string numero, short anio) =>
         FindByNumber(db, tipo, numero).Where(x => x.Anio == anio);
 
-    internal static IQueryable<ActaRegistral> FindByNumber(AuditoriaDbContext db, TipoActa tipo, string numero)
+    internal static IQueryable<ActaRegistral> FindByNumber(AuditoriaDbContext db, TipoActa tipo, string numero) =>
+        FilterByNumber(db, db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo), numero);
+
+    internal static IQueryable<ActaRegistral> FilterByNumber(AuditoriaDbContext db, IQueryable<ActaRegistral> query, string numero)
     {
-        var query = db.ActasRegistrales.AsNoTracking().Where(x => x.TipoActa == tipo);
         if (!db.Database.IsRelational())
         {
             var key = Normalize(numero);

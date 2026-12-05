@@ -3,6 +3,10 @@
     ViewData["Title"] = "Acceso al sistema";
 }
 <div class="row justify-content-center">
+    @if (ViewData["CuentaEstado"] is string estadoCuenta)
+    {
+        @await Html.PartialAsync("_Mensaje", (estadoCuenta, "success", "status"))
+    }
     <div class="col-md-8 col-lg-6">
         <div class="card shadow-sm">
             <div class="card-body p-4">
@@ -40,6 +44,7 @@
                 <div class="d-flex flex-wrap gap-3 mt-4">
                     <a asp-action="Register">Crear cuenta ciudadana</a>
                     <a asp-action="ForgotPassword">Recuperar contraseña</a>
+                    <p class="form-text">Si cambiaron tus permisos institucionales, inicia sesión nuevamente para aplicarlos.</p>
                     <a asp-action="ResendConfirmation">Reenviar confirmación de correo</a>
                 </div>
             </div>

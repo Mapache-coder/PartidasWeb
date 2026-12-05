@@ -118,6 +118,10 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
     public async Task<int> ContarBandejaAsync(string worker, CancellationToken ct) =>
         await EsTrabajadorAsync(worker, ct) ? await BandejaTrabajador(worker, false).CountAsync(ct) : 0;
 
+    internal async Task<List<Guid>> TareasBandejaAsync(string worker, CancellationToken ct) =>
+        await EsTrabajadorAsync(worker, ct)
+            ? await BandejaTrabajador(worker, false).Select(x => x.ExpedienteId).ToListAsync(ct) : [];
+
     private IQueryable<AtencionPagada> BandejaTrabajador(string worker, bool preparadas) =>
         TareasPagadas().Where(x => x.TrabajadorId == worker && (preparadas
             ? x.Solicitud.Expediente.Estado == EstadoExpediente.Preparacion
@@ -408,6 +412,13 @@ public sealed class AtencionPagadaService(AuditoriaDbContext db, IdentityDbConte
     {
         var available = await db.DisponibilidadAtencion.Where(x => x.Disponible).Select(x => x.TrabajadorId).ToListAsync(ct);
         return await Personal(PortalPolicies.Trabajador, PortalPolicies.AtenderExpediente).Where(x => available.Contains(x)).ToListAsync(ct);
+    }
+
+    public async Task<List<IdentidadMunicipal>> OpcionesReasignacionAsync(CancellationToken ct)
+    {
+        var elegibles = await TrabajadoresDisponiblesAsync(ct);
+        return await IdentidadMunicipal.Etiquetas(identity.Users.Where(usuario => elegibles.Contains(usuario.Id))
+            .OrderBy(usuario => usuario.NombreCompleto ?? usuario.UserName).ThenBy(usuario => usuario.UserName)).ToListAsync(ct);
     }
 
     private Task<bool> EsTrabajadorAsync(string id, CancellationToken ct) =>

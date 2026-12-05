@@ -13,7 +13,7 @@
     var enVerificacion = caso.Estado == EstadoDevolucionSat.EnEjecucion;
     <form asp-action="EjecutarVirtual" asp-route-id="@caso.Id" method="post" class="card card-body mt-3">
         <input type="hidden" name="clave" value="@pendiente.Clave" />
-        <p class="portal-reference">Expediente @caso.ExpedienteId · S/ @caso.Importe.ToString("0.00") @caso.Moneda</p>
+        <p class="portal-reference">Expediente @caso.ExpedienteId · @SolicitudesCiudadanas.MostrarImporte(caso.Importe, caso.Moneda)</p>
         <p>@(enVerificacion ? "Pendiente de conciliación" : "Autorizada") · @caso.MotivoControlado?.Nombre()</p>
         <button type="submit" class="btn btn-primary align-self-start">@(enVerificacion ? "Recuperar devolución" : "Ejecutar devolución simulada")</button>
     </form>

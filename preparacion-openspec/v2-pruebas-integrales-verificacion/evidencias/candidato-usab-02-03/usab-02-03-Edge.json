@@ -1,0 +1,659 @@
+{
+  "navegador": {
+    "protocolVersion": "1.3",
+    "product": "Edg/158.0.4370.45",
+    "revision": "@b68f961247905cbca598f78f879145c09aacc1cf",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "jsVersion": "15.8.13.4"
+  },
+  "axe": [
+    {
+      "pantalla": "Bitácora",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 28,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 28,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "light",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 27,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "light",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(2) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(2) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 28,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 28,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "dark",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 27,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "dark",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(2) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Bitácora",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(2) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "h1",
+            "select[name=\"tipo\"]",
+            "select[name=\"resultado\"]",
+            "button[name=\"pagina\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "light",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "light",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "light",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 28,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "light",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[href$=\"Auditoria\"] > .portal-nav-label",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "light",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "#selector-tema > span",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[href$=\"Auditoria\"] > .portal-nav-label",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "dark",
+      "width": 320,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "dark",
+      "width": 375,
+      "version": "4.11.1",
+      "pass": 29,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "dark",
+      "width": 768,
+      "version": "4.11.1",
+      "pass": 28,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "dark",
+      "width": 1024,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[href$=\"Auditoria\"] > .portal-nav-label",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    },
+    {
+      "pantalla": "Supervisión",
+      "modo": "dark",
+      "width": 1440,
+      "version": "4.11.1",
+      "pass": 30,
+      "fallos": [],
+      "revision": [
+        {
+          "id": "color-contrast",
+          "nodos": [
+            ".portal-brand > span",
+            ".portal-section",
+            "span[data-unread-count=\"\"]",
+            ".portal-user-label",
+            ".nav-link[href=\"/\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "li:nth-child(3) > .nav-link[href$=\"Supervision\"][data-portal-nav-link=\"\"] > .portal-nav-label",
+            "a[href$=\"Auditoria\"] > .portal-nav-label",
+            "h1",
+            ".btn-outline-primary[href$=\"Supervision\"]",
+            "select",
+            "button[name=\"pagina\"]",
+            ".h4:nth-child(5)",
+            ".h4:nth-child(7)"
+          ]
+        }
+      ]
+    }
+  ],
+  "responsive": [
+    {
+      "titulo": "Bitácora",
+      "modo": "light",
+      "width": 320,
+      "viewport": 320,
+      "documento": 320
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "light",
+      "width": 375,
+      "viewport": 375,
+      "documento": 375
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "light",
+      "width": 768,
+      "viewport": 753,
+      "documento": 753
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "light",
+      "width": 1024,
+      "viewport": 1009,
+      "documento": 1009
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "light",
+      "width": 1440,
+      "viewport": 1440,
+      "documento": 1440
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "dark",
+      "width": 320,
+      "viewport": 320,
+      "documento": 320
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "dark",
+      "width": 375,
+      "viewport": 375,
+      "documento": 375
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "dark",
+      "width": 768,
+      "viewport": 753,
+      "documento": 753
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "dark",
+      "width": 1024,
+      "viewport": 1009,
+      "documento": 1009
+    },
+    {
+      "titulo": "Bitácora",
+      "modo": "dark",
+      "width": 1440,
+      "viewport": 1440,
+      "documento": 1440
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "light",
+      "width": 320,
+      "viewport": 320,
+      "documento": 320
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "light",
+      "width": 375,
+      "viewport": 375,
+      "documento": 375
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "light",
+      "width": 768,
+      "viewport": 768,
+      "documento": 768
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "light",
+      "width": 1024,
+      "viewport": 1024,
+      "documento": 1024
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "light",
+      "width": 1440,
+      "viewport": 1440,
+      "documento": 1440
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "dark",
+      "width": 320,
+      "viewport": 320,
+      "documento": 320
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "dark",
+      "width": 375,
+      "viewport": 375,
+      "documento": 375
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "dark",
+      "width": 768,
+      "viewport": 768,
+      "documento": 768
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "dark",
+      "width": 1024,
+      "viewport": 1024,
+      "documento": 1024
+    },
+    {
+      "titulo": "Supervisión",
+      "modo": "dark",
+      "width": 1440,
+      "viewport": 1440,
+      "documento": 1440
+    }
+  ],
+  "contraste": [],
+  "teclado": [],
+  "movimiento": [],
+  "hallazgos": []
+}

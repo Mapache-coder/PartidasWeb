@@ -119,3 +119,12 @@ El sistema SHALL auditar búsquedas autenticadas, mantenimiento, importaciones y
 - **WHEN** personal autorizado consulta la trazabilidad o un ciudadano autorizado descarga una emisión
 - **THEN** se pueden correlacionar el solicitante, los hitos existentes y la fecha de la descarga autorizada
 - **AND** los registros de las operaciones excluyen DNI, nombres, contenidos de archivos y secretos innecesarios
+
+### Requirement: Buscar actas mediante filtros institucionales
+
+El sistema SHALL aplicar esta corrección registrada en la ronda integral (HAL-015).
+
+#### Scenario: Número y año combinados con paginación
+
+- **WHEN** el personal autorizado filtra por número de acta o año de inscripción
+- **THEN** la consulta MUST mantener estos criterios durante la paginación SQL y permitir combinarlos con los filtros existentes

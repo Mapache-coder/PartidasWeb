@@ -1,6 +1,10 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using PartidasWeb.Filters;
 using PartidasWeb.Models;
 using PartidasWeb.Services;
 
@@ -59,6 +63,39 @@ namespace PartidasWeb.Controllers
         public IActionResult Privacy()
         {
             return View();
+        }
+
+        [HttpGet, Authorize, SinRenovacionCiudadana, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> TareasMunicipales([FromServices] IAssignedExpedientes assignments,
+            [FromServices] AtencionPagadaService atencion, [FromServices] CertificacionSimulada certificacion,
+            [FromServices] DevolucionesSat devoluciones, [FromServices] ImposibilidadEmision imposibilidad, CancellationToken ct)
+        {
+            var nav = await _navigation.ForAsync(User);
+            if (!nav.Municipal || nav.UserId is not { } actor) return Forbid();
+            var ticket = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+            if (CitizenSessionStore.ReadId(ticket.Properties) is not { } sesion) return Forbid();
+
+            var clave = sesion.ToByteArray();
+            var bandejas = new Dictionary<string, string[]>();
+            foreach (var link in nav.Links)
+            {
+                if (link.Bandeja is not { } bandeja) continue;
+                List<Guid> tareas = bandeja switch
+                {
+                    "mesa" => await _workflows.TareasMesaPartesAsync(await assignments.GetActiveAsync(actor, ct), ct),
+                    "atencion" => await atencion.TareasBandejaAsync(actor, ct),
+                    "firma" => await certificacion.TareasBandejaAsync(actor, ct),
+                    "caja" => await devoluciones.TareasBandejaVirtualAsync(actor, ct),
+                    "devoluciones" => await devoluciones.TareasEvaluacionAsync(actor, ct),
+                    "imposibilidades" => await imposibilidad.TareasPendientesAsync(actor, ct),
+                    _ => []
+                };
+                // Las marcas de una sesión permiten detectar sustituciones sin publicar identificadores.
+                bandejas[bandeja] = tareas.Select(id =>
+                    Convert.ToHexString(HMACSHA256.HashData(clave, id.ToByteArray()).AsSpan(0, 16))).ToArray();
+            }
+            var ambito = Convert.ToHexString(HMACSHA256.HashData(clave, "bandejas-municipales"u8).AsSpan(0, 16));
+            return Json(new { ambito, bandejas });
         }
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

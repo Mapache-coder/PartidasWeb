@@ -87,6 +87,21 @@
   scroll-padding: var(--mp-space-4);
 }
 
+@media (max-width: 1199.98px) {
+  .asistente-informativo {
+    position: static;
+    align-self: flex-end;
+    margin: 0 var(--mp-space-4) var(--mp-space-4);
+    text-align: end;
+  }
+
+  .asistente-panel {
+    position: static;
+    margin-block-start: var(--mp-space-2);
+    text-align: start;
+  }
+}
+
 .asistente-encabezado {
   display: flex;
   flex-wrap: wrap;
@@ -116,6 +131,17 @@
   background: var(--mp-canvas);
   border-inline-start: 2px solid var(--mp-link);
   border-radius: var(--mp-radius);
+  overflow-wrap: anywhere;
+}
+
+.asistente-respuesta > div + div {
+  border-block-start: 1px solid var(--mp-border);
+  margin-block-start: var(--mp-space-3);
+  padding-block-start: var(--mp-space-3);
+}
+
+.asistente-respuesta > div > p {
+  font-weight: 600;
 }
 
 .asistente-tema {

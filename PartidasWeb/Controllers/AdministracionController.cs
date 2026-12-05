@@ -40,7 +40,7 @@ public sealed class AdministracionController(ConsultasAdministrativas consultas,
         string? accion, string? entidad, ResultadoAuditoria? resultado, CancellationToken ct)
     {
         var filtro = Filtro(desde, hasta, tipo);
-        if (!EsValido(filtro) || actor?.Length > 20 || accion?.Length > 80 || entidad?.Length > 120 ||
+        if (!EsValido(filtro) || actor?.Length > ConsultasAdministrativas.LongitudFiltroActor || accion?.Length > 80 || entidad?.Length > 120 ||
             resultado.HasValue && !Enum.IsDefined(resultado.Value)) return BadRequest();
         pagina = Limitar(pagina);
         var filas = await consultas.AuditoriaAsync(filtro, pagina, actor, accion, entidad, resultado, ct);

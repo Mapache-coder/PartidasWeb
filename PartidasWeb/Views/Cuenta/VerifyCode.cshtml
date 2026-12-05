@@ -4,6 +4,8 @@
 }
 <section class="portal-narrow card card-body p-4">
 <h1 class="h2">Verificar acceso ciudadano</h1>
+<p>El código vence en @CitizenIdentity.OtpLifetime.TotalMinutes minutos desde su envío. Puedes solicitar un reenvío después de @CitizenIdentity.OtpResendInterval.TotalSeconds segundos.</p>
+<p>Después de @CitizenIdentity.MaxAttempts intentos fallidos, espera @CitizenIdentity.OtpBlockDuration.TotalMinutes minutos y vuelve a iniciar sesión. Reenviar el código no restablece los intentos.</p>
 @if (ViewData["Status"] is string status)
 {
     <partial name="_Alert" model="status" />

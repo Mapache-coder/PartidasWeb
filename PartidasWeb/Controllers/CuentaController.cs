@@ -24,8 +24,22 @@ public sealed class CuentaController(
 
     [HttpGet]
     [AllowAnonymous]
-    public IActionResult Login(string? returnUrl = null, LoginProfile? profile = null) =>
-        View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null, Profile = profile ?? LoginProfile.Ciudadano });
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Login(string? returnUrl = null, LoginProfile? profile = null, Guid? aviso = null)
+    {
+        if (aviso.HasValue)
+        {
+            var clave = profile == LoginProfile.PersonalMunicipal ? "ActivacionMunicipal" : "CambioContrasena";
+            if (TempData.Peek(clave) as string == aviso.Value.ToString("N"))
+            {
+                TempData.Remove(clave);
+                ViewData["CuentaEstado"] = profile == LoginProfile.PersonalMunicipal
+                    ? "Tu contraseña quedó establecida. Ya puedes iniciar sesión."
+                    : "Tu contraseña quedó actualizada. Inicia sesión con la nueva contraseña.";
+            }
+        }
+        return View(new LoginViewModel { ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null, Profile = profile ?? LoginProfile.Ciudadano });
+    }
 
     [HttpPost]
     [AllowAnonymous]
@@ -230,6 +244,7 @@ public sealed class CuentaController(
         Report(changed ? ResultadoAuditoria.Exito : ResultadoAuditoria.Rechazo,
             changed ? "CONTRASENA_RESTABLECIDA" : "RECUPERACION_RECHAZADA");
         ViewData["PasswordSubmitted"] = true;
+        ViewData["PasswordChanged"] = changed;
         return View("ForgotPasswordConfirmation");
     }
 
@@ -263,7 +278,9 @@ public sealed class CuentaController(
             return RedirectToAction(nameof(Perfil));
         }
         await signInManager.SignOutAsync();
-        return RedirectToAction(nameof(Login));
+        var aviso = Guid.NewGuid();
+        TempData["CambioContrasena"] = aviso.ToString("N");
+        return RedirectToAction(nameof(Login), new { aviso });
     }
 
     [HttpPost, Authorize(Policy = PortalPolicies.Ciudadano), ValidateAntiForgeryToken]

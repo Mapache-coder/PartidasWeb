@@ -42,7 +42,16 @@ else
                         @if (esAuditoria) { <small class="d-block text-muted">@fila.Fecha.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss") UTC</small> }
                     </td>
                     <td>@fila.Entidad</td><td class="portal-reference">@fila.Evento</td><td>@fila.Estado</td>
-                    @if (muestraActor) { <td>@(fila.Actor ?? "—")</td> }
+                    @if (muestraActor)
+                    {
+                        <td class="portal-reference">
+                            @(fila.Actor ?? "—")
+                            @if (esAuditoria && fila.ReferenciaActor is { } referencia)
+                            {
+                                <small class="d-block text-muted">Referencia técnica: @referencia</small>
+                            }
+                        </td>
+                    }
                     <td class="portal-reference">@(fila.Expediente?.ToString() ?? "—")</td>
                     @if (!supervision) { <td class="portal-reference">@(fila.Correlacion?.ToString() ?? "—")</td> }
                     @if (muestraImporte) { <td>@(fila.Importe?.ToString("0.00") ?? "—")</td> }

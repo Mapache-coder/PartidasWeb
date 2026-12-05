@@ -1,0 +1,217 @@
+[
+    {
+        "archivo":  "suite-final/integral-candidato-final.trx",
+        "bytes":  196923,
+        "sha256":  "EBAE411EBC139F74A927F9F869269F5E69C2AC5DEC20569115A618385C044A37"
+    },
+    {
+        "archivo":  "suite-final/descubrimiento.txt",
+        "bytes":  15521,
+        "sha256":  "DC884B63BA6A9DA85241ACC2AAD8C085BF96601B58C91A52CBFF3C4223CA995F"
+    },
+    {
+        "archivo":  "suite-final/conciliacion.json",
+        "bytes":  1016,
+        "sha256":  "980253EA57468052B2FFE0A55C7207DBFD03DCD3C6C9C209A3D7228827C2179D"
+    },
+    {
+        "archivo":  "suite-final/ensamblados.json",
+        "bytes":  300,
+        "sha256":  "E0BEE287964E34333493C6F93C0E961B202733FF7E544D648FCDBAD7E685E525"
+    },
+    {
+        "archivo":  "suite-final/mailpit.stdout",
+        "bytes":  375,
+        "sha256":  "7A9E1134B1909220CD93C67D229B21378206F889D0DE4EE5E8ED0814443FDC77"
+    },
+    {
+        "archivo":  "rendimiento/humo/equipo.json",
+        "bytes":  206,
+        "sha256":  "8D299D3D147C0EFF109C291D910DA2B8AC8921BFBA8296F686602C1E87CB88BC"
+    },
+    {
+        "archivo":  "rendimiento/humo/metricas.json",
+        "bytes":  3036,
+        "sha256":  "B836B049737F2443899753F07449836CAF312990228E09DC0E8214C54B61AED7"
+    },
+    {
+        "archivo":  "rendimiento/humo/muestras.ndjson",
+        "bytes":  47089,
+        "sha256":  "EAF900B4A9FDDF7E1313BDF8F1108C86487F8CDEBB168D10EA88D07800D257BB"
+    },
+    {
+        "archivo":  "rendimiento/humo/antes.json",
+        "bytes":  383,
+        "sha256":  "D63FCB9959BE50A57757A9CCBD849AD28166450DED15F8BFD240262B323FD14C"
+    },
+    {
+        "archivo":  "rendimiento/humo/despues.json",
+        "bytes":  383,
+        "sha256":  "17D613DDF200A77AB21511B9426E9377C7298681228C94400FE73B7E1B233739"
+    },
+    {
+        "archivo":  "rendimiento/humo/k6.log",
+        "bytes":  2660,
+        "sha256":  "32EC03872BD33DAF5D133BC7D457D18212766320EC961115BAC738B7E3145ED4"
+    },
+    {
+        "archivo":  "rendimiento/nominal/equipo.json",
+        "bytes":  206,
+        "sha256":  "6FDDC6CA940EF9278EF240B7E20CD69ACD46814E7479D34B5F7DA670EF53E037"
+    },
+    {
+        "archivo":  "rendimiento/nominal/metricas.json",
+        "bytes":  3406,
+        "sha256":  "603981EFE3023D853C9189F18F150CC5504E5EE9855D0D7C424CE4F28343BDC6"
+    },
+    {
+        "archivo":  "rendimiento/nominal/muestras.ndjson",
+        "bytes":  3087749,
+        "sha256":  "29468E19F8350CF524061ABFCD2ADE06EF1C5EE2266240BC880146EA01CC1E53"
+    },
+    {
+        "archivo":  "rendimiento/nominal/antes.json",
+        "bytes":  383,
+        "sha256":  "4B1130394A9DD9619E257ADCD70104E32CD6AFBFE0DD7695E3B7FA62D379037C"
+    },
+    {
+        "archivo":  "rendimiento/nominal/despues.json",
+        "bytes":  383,
+        "sha256":  "4B1130394A9DD9619E257ADCD70104E32CD6AFBFE0DD7695E3B7FA62D379037C"
+    },
+    {
+        "archivo":  "rendimiento/nominal/k6.log",
+        "bytes":  77977,
+        "sha256":  "E2C67DB5E29E56CEA7F82BA36D246F4DC3C95000985B2654C117E755DE5C23D7"
+    },
+    {
+        "archivo":  "rendimiento/nominal/recursos.csv",
+        "bytes":  6908,
+        "sha256":  "E9BEDA87EA2B5A05807D1C9DA23833A82F47AB09BAB0AD4D8FD476564929F75B"
+    },
+    {
+        "archivo":  "rendimiento/nominal/resumen-52.json",
+        "bytes":  2255,
+        "sha256":  "9201C5396576D207835E028A0829DE9428F9C1E2AB86583B5CD972CE050E9E78"
+    },
+    {
+        "archivo":  "rendimiento/estres/equipo.json",
+        "bytes":  206,
+        "sha256":  "1B50C8909DE488FBD81DD9FC05AF635C5054DC5D402086AA80CBEE9B29422744"
+    },
+    {
+        "archivo":  "rendimiento/estres/metricas.json",
+        "bytes":  2850,
+        "sha256":  "C8C1EBC28A0D0A3ED14D640D8ECADB89EB6C7416061C243743FC039F1A5973BF"
+    },
+    {
+        "archivo":  "rendimiento/estres/muestras.ndjson",
+        "bytes":  2721319,
+        "sha256":  "F4034C0441ADF7EBD6A16F81132F9C3FD98EF09DAA3E67242941BA9D3EE67C91"
+    },
+    {
+        "archivo":  "rendimiento/estres/antes.json",
+        "bytes":  495,
+        "sha256":  "04C199E086AF53D73636A60BE8D21BAC116D7FAA62F93EAF7827F8A70DDBE5A2"
+    },
+    {
+        "archivo":  "rendimiento/estres/despues.json",
+        "bytes":  495,
+        "sha256":  "04C199E086AF53D73636A60BE8D21BAC116D7FAA62F93EAF7827F8A70DDBE5A2"
+    },
+    {
+        "archivo":  "rendimiento/estres/k6.log",
+        "bytes":  44488,
+        "sha256":  "CFD7AD70C272AB4E88BAEAC3B2273E33EC1D364F46C512D5223B7FBA467D3C2A"
+    },
+    {
+        "archivo":  "rendimiento/estres/recursos.csv",
+        "bytes":  3929,
+        "sha256":  "509A92EBADF16AC7A313AFC7CF2C2433A195F76037FF32E9C60AD1A539C75271"
+    },
+    {
+        "archivo":  "rendimiento/estres/resumen-52.json",
+        "bytes":  4866,
+        "sha256":  "4E61842FF9DA08154AFD03D9CF415B85B2A307A149054037D1438D404AA86229"
+    },
+    {
+        "archivo":  "rendimiento/estres/recuperacion-observada.csv",
+        "bytes":  629,
+        "sha256":  "0FAB853738A212CB36CBD9E953F2BD282CFFEC5FD411B2CA41427571A83F334F"
+    },
+    {
+        "archivo":  "rendimiento/estres/recuperacion.json",
+        "bytes":  72,
+        "sha256":  "F1BCFEEF5432C8962F77F8B912CED0017129EFE7ABD15502F3FCEBDBA1B6E7C6"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/equipo.json",
+        "bytes":  207,
+        "sha256":  "B99409CA97953E95920AF74877FE0B3E9FC27D651B64E8119559C766704E03F4"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/metricas.json",
+        "bytes":  2971,
+        "sha256":  "DCED1F6337382C578A38AC3B7CF2FBC375DA3FB52681F739AE95D0310D465558"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/muestras.ndjson",
+        "bytes":  91862,
+        "sha256":  "DC6A354349E0EE32D0AC7D9B360739B0D3C586D9D075220AEEAD87CEFE741C75"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/antes.json",
+        "bytes":  495,
+        "sha256":  "AF1E3EF164D6EB73C5DD3AAC30D5990AE4DF78C36C1D0D61BAD7DC87E157477D"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/despues.json",
+        "bytes":  495,
+        "sha256":  "DD47931A51B0651C3018004321B45477F02F15959294C175625132571158265E"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/k6.log",
+        "bytes":  3140,
+        "sha256":  "B83C0641C8D0B98F400FFA430D5B88B6D72B073C393861D0B622D762475DBE04"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/recursos.csv",
+        "bytes":  104,
+        "sha256":  "AD8A53A1DAB9E464F6145891243789E7EFCF0131861809F96E9DE42E53F00553"
+    },
+    {
+        "archivo":  "rendimiento/concurrencia/resumen-52.json",
+        "bytes":  1659,
+        "sha256":  "2518C61C87D1B25764BDB64BB2992A02B26F71F9E1FE5EE72299B9EB3AE77744"
+    },
+    {
+        "archivo":  "accesibilidad/portada/axe-Chrome.json",
+        "bytes":  9391,
+        "sha256":  "FB75E862F3490D4E24176FA7D9A74985E194F069FBF0A72AF63D1C34F4DD47E8"
+    },
+    {
+        "archivo":  "accesibilidad/portada/axe-Edge.json",
+        "bytes":  9391,
+        "sha256":  "FB75E862F3490D4E24176FA7D9A74985E194F069FBF0A72AF63D1C34F4DD47E8"
+    },
+    {
+        "archivo":  "accesibilidad/fase6/fase6-Chrome.json",
+        "bytes":  28258,
+        "sha256":  "984815F69DE5076B456ABA7BF617C9D1E7CEF92F59830E31DFA9952C2E4FD217"
+    },
+    {
+        "archivo":  "accesibilidad/fase6/fase6-Edge.json",
+        "bytes":  28267,
+        "sha256":  "83442E2D5612C0CBC73449AF31BD6FD5A598048A90C5409E65749B326AB24010"
+    },
+    {
+        "archivo":  "regresiones/seguridad/fase4-seguridad-integridad.trx",
+        "bytes":  19921,
+        "sha256":  "EF394721CE01A289F31C71853C13D59E347FAD8589061BEE38185AAA49FC681E"
+    },
+    {
+        "archivo":  "regresiones/accesibilidad/fase6-regresiones.trx",
+        "bytes":  5864,
+        "sha256":  "AF34F05D7E2C7E164A16C2F751A011B94DA3C3E2FB78B13BEB5004D154D9E9C4"
+    }
+]

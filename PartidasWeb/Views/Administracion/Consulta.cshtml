@@ -6,7 +6,12 @@
     @if (accion == "Auditoria")
     {
         <div class="d-flex flex-wrap gap-3 mt-2">
-            <label>Actor <input class="form-control" name="actor" maxlength="20" value="@Model.Actor" /></label>
+            <div>
+                <label for="filtro-actor">Actor</label>
+                <input id="filtro-actor" class="form-control" name="actor" maxlength="@ConsultasAdministrativas.LongitudFiltroActor"
+                       value="@Model.Actor" aria-describedby="filtro-actor-ayuda" />
+                <small id="filtro-actor-ayuda" class="form-text">Nombre completo, usuario institucional o identificador exacto.</small>
+            </div>
             <label>Acción <input class="form-control" name="accion" maxlength="80" value="@Model.Accion" /></label>
             <label>Entidad <input class="form-control" name="entidad" maxlength="120" value="@Model.Entidad" /></label>
             <label>Resultado

@@ -1,0 +1,62 @@
+[
+    {
+        "archivo":  "regresiones-dirigidas.trx",
+        "bytes":  8754,
+        "sha256":  "85D65708F02C7DDD2DF4A2711979D2AF1CD5CBCA7641E09AD6AF67C24A0BDDD7"
+    },
+    {
+        "archivo":  "candidato-final.trx",
+        "bytes":  199782,
+        "sha256":  "009088D2E0378805705054C9CB64A23F5F9B6EA61F01153A36BBA874C4380F37"
+    },
+    {
+        "archivo":  "descubrimiento.txt",
+        "bytes":  31516,
+        "sha256":  "06F9EB6D18FB89DE56BB4966229B6FA1846092F917E3B2B66160F1C9A053FC61"
+    },
+    {
+        "archivo":  "ensamblados.json",
+        "bytes":  300,
+        "sha256":  "4B0349A39ABFC7EEC55558B77299CB4F821EF0D053045A3EEEE7F49E00BA2E2E"
+    },
+    {
+        "archivo":  "compilacion.txt",
+        "bytes":  640,
+        "sha256":  "609B1BA4B0E2D1AAFE1EE9E27F8546087458367B875C79499144FDEAF90BEA3A"
+    },
+    {
+        "archivo":  "mailpit.stdout",
+        "bytes":  375,
+        "sha256":  "17566915FBA5D22BDB4264815FC183FF86158B84C48FF8733326D5C35CC92D5E"
+    },
+    {
+        "archivo":  "mailpit.stderr",
+        "bytes":  0,
+        "sha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+        "archivo":  "nuget-auditoria.log",
+        "bytes":  2359754,
+        "sha256":  "41F2D4271373CB1996B2FDCB7C070869B86B6E92CA08FFDFFDA48FCBBCCBF77B"
+    },
+    {
+        "archivo":  "usab-02-03-Edge.json",
+        "bytes":  16948,
+        "sha256":  "E17F1B5E350FA96B406A858DFC19929246EFA3118E79209A8BD3FA60D334CC75"
+    },
+    {
+        "archivo":  "usab-02-03-Chrome.json",
+        "bytes":  16939,
+        "sha256":  "89C88B445981127479463CE29211E2DA35D31313B0FC50B4523A144BA808E225"
+    },
+    {
+        "archivo":  "antes-Edge.json",
+        "bytes":  135,
+        "sha256":  "F991BF1D6DB212EB330D3C60FFF9EE3B9DFBF6E782DC542F45CB45D4FFD953AC"
+    },
+    {
+        "archivo":  "antes-Chrome.json",
+        "bytes":  135,
+        "sha256":  "F991BF1D6DB212EB330D3C60FFF9EE3B9DFBF6E782DC542F45CB45D4FFD953AC"
+    }
+]

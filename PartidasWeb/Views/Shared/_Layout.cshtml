@@ -59,6 +59,10 @@
                 }
                 @RenderBody()
             </main>
+            @if (mostrarAsistente)
+            {
+                <partial name="_AsistenteInformativo" model="nav" />
+            }
             <footer class="footer portal-pie">
                 <div class="container d-flex flex-wrap align-items-center gap-3">
                     <img class="portal-logotipo" src="~/images/logotipo-huamanga.jpg" asp-append-version="true"
@@ -73,7 +77,6 @@
     </div>
     @if (mostrarAsistente)
     {
-        <partial name="_AsistenteInformativo" model="nav" />
         <script src="~/js/asistente.js" asp-append-version="true" defer></script>
     }
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

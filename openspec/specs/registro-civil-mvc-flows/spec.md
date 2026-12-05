@@ -15,7 +15,7 @@ La aplicación SHALL presentar navegación en español, adaptable y accesible, d
 - **WHEN** una persona no autenticada abre el portal
 - **THEN** la cabecera muestra Inicio, Consultar partida, Verificar documento, Acceso ciudadano, un acceso institucional discreto y el selector de tema
 - **AND** el inicio presenta solicitud, seguimiento y verificación, tarifa vigente por una copia, plazo desde pago confirmado, carácter simulado y pie institucional con recursos autorizados
-- **AND** si la búsqueda ciudadana está habilitada, el formulario principal recibe tipo y DNI para la continuación protegida, con búsqueda efectiva después de autenticarse. La búsqueda avanzada pública sigue disponible aunque esa función esté deshabilitada
+- **AND** si la búsqueda ciudadana está habilitada, el formulario principal ofrece una consulta binaria por tipo y DNI del catálogo ficticio y exige autenticación para iniciar una solicitud. La búsqueda avanzada pública sigue disponible aunque esa función esté deshabilitada
 
 #### Scenario: Ciudadano autenticado
 
@@ -247,7 +247,7 @@ La consulta pública SHALL depender de un registro confiable de emisión y usar 
 
 ### Requirement: Consultar públicamente existencia de actas indexadas
 
-El portal SHALL consultar gratuitamente la existencia indexada por tipo, número normalizado y un año obligatorio, de inscripción o del hecho. La respuesta pública SHALL limitarse a existencia visible u orientación neutral ante ausencia o ambigüedad, separada de la consulta de emisión. El límite inicial SHALL ser configurable con 30 consultas por minuto por IP como valor predeterminado y se aplica conjuntamente a ambos modos (RF-02, RN-01/19/21, PER-01, CP-02).
+El portal SHALL consultar gratuitamente la existencia indexada por tipo, número normalizado y un año obligatorio, de inscripción o del hecho. La respuesta pública SHALL limitarse a existencia visible u orientación neutral ante ausencia o ambigüedad, separada de la consulta de emisión. El límite inicial SHALL ser configurable con 30 consultas por minuto por IP como valor predeterminado y se comparte entre la consulta rápida y ambos modos de la búsqueda avanzada (RF-02, RN-01/19/21, PER-01, CP-02).
 
 #### Scenario: Coincidencia indexada visible
 
@@ -266,7 +266,7 @@ El portal SHALL consultar gratuitamente la existencia indexada por tipo, número
 
 #### Scenario: Búsqueda autenticada aislada de la pública
 
-- **WHEN** se intenta usar DNI o acceder a datos de titulares por la consulta pública, aun con una sesión iniciada
+- **WHEN** se intenta usar DNI en la búsqueda avanzada o acceder a datos de titulares por una consulta pública, aun con una sesión iniciada
 - **THEN** la consulta pública devuelve solo su respuesta mínima para criterios válidos y rechaza criterios ajenos sin exponer información adicional
 
 #### Scenario: Identificar el año del índice
@@ -277,10 +277,12 @@ El portal SHALL consultar gratuitamente la existencia indexada por tipo, número
 
 #### Scenario: Acceso principal a la búsqueda por DNI
 
-- **WHEN** el visitante pulsa «Consultar partida» con tipo y DNI en el formulario principal
-- **THEN** el portal prepara el acceso al formulario autenticado sin consultar el índice ni informar si existen partidas para ese DNI
-- **AND** al completar el acceso ciudadano, precarga los datos si la continuación temporal sigue vigente, mantiene el DNI fuera de la URL y exige el año del hecho antes de buscar
-- **AND** «Búsqueda avanzada» conserva la consulta pública neutral por número y año
+- **WHEN** un visitante envía el formulario POST válido con tipo y DNI de ocho dígitos y el catálogo ficticio está habilitado
+- **THEN** el portal muestra «Partida encontrada» o «Partida no encontrada» debajo del formulario sin nombres, números de acta, fechas, cantidades, documentos ni el DNI consultado en el resultado
+- **AND** ofrece «Solicitar partida» únicamente si hay una coincidencia elegible y la continuación protegida precarga los criterios después de autenticarse durante su vigencia
+- **AND** la búsqueda protegida exige el año del hecho, mientras que la consulta rápida conserva los campos válidos ante errores y excluye el DNI de la URL y registros técnicos o de auditoría
+- **AND** se usa el límite público de frecuencia por IP, se rechazan datos ajenos al formulario y «Búsqueda avanzada» permanece disponible por número y año
+- **AND** la respuesta positiva o negativa recibe el foco inicial en su encabezado después del POST
 
 #### Scenario: Coincidencia pública ambigua por año del hecho
 
@@ -392,3 +394,18 @@ El portal SHALL ofrecer temas claro y oscuro persistentes en el navegador y comp
 - **THEN** las cabeceras muestran el escudo municipal local y acceso y pie presentan el logotipo completo en sus proporciones originales
 - **AND** la portada describe los pasos buscar, confirmar, pagar y descargar con texto e iconos. Los indicadores administrativos conservan sus etiquetas y valores junto con iconos decorativos
 - **AND** la presentación se adapta a pantallas estrechas y mantiene legible el aviso de demostración académica sin valor oficial
+
+### Requirement: Conservar criterios válidos y descartar resultados desactualizados
+
+El sistema SHALL aplicar esta corrección registrada en la ronda integral (HAL-007 a HAL-009).
+
+#### Scenario: Formulario ciudadano con resultados vigentes
+
+- **WHEN** el ciudadano ingresa criterios inválidos, modifica su búsqueda o no obtiene coincidencias
+- **THEN** el portal MUST explicar el formato de DNI y año, conservar datos válidos y retirar resultados anteriores cuando cambien los criterios, manteniendo el POST protegido
+
+#### Scenario: Foco en el resultado de la búsqueda ciudadana
+
+- **WHEN** el servidor responde al POST con coincidencias o sin ellas
+- **THEN** el foco inicial se dirige al encabezado del resultado
+- **AND** los errores de validación conservan su anuncio y asociación con los campos

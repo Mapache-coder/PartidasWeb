@@ -1,0 +1,107 @@
+{
+  "inicio": "2026-12-05T05:02:31.286Z",
+  "fin": "2026-12-05T05:12:58.286Z",
+  "duracion": 628.2005495,
+  "medidas": [
+    {
+      "nombre": "lectura",
+      "segundos": 628.2,
+      "portal": 922,
+      "rps": 1.468,
+      "promedioMs": 262.29,
+      "p50": 221.81,
+      "p90": 433.41,
+      "p95": 522.55,
+      "p99": 680.4,
+      "comprobaciones": 792,
+      "aprobadas": 792,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {},
+      "vuMin": 1,
+      "vuMax": 50,
+      "cpuPromedio": 21.5,
+      "cpuPico": 71,
+      "ramLibreMin": 3.33,
+      "muestrasRecursos": 115,
+      "byOp": {
+        "acceso_clave": {
+          "n": 50,
+          "p95": 333.64
+        },
+        "acceso_formulario": {
+          "n": 50,
+          "p95": 162.69
+        },
+        "acceso_otp": {
+          "n": 50,
+          "p95": 406.12
+        },
+        "busqueda_autenticada": {
+          "n": 61,
+          "p95": 480.61
+        },
+        "busqueda_formulario": {
+          "n": 61,
+          "p95": 350.79
+        },
+        "consulta_publica": {
+          "n": 119,
+          "p95": 484.06
+        },
+        "consulta_publica_formulario": {
+          "n": 119,
+          "p95": 327.71
+        },
+        "seguimiento": {
+          "n": 412,
+          "p95": 595.83
+        }
+      }
+    },
+    {
+      "nombre": "meseta 50 VU",
+      "segundos": 300,
+      "portal": 569,
+      "rps": 1.897,
+      "promedioMs": 288.15,
+      "p50": 240.2,
+      "p90": 480.84,
+      "p95": 562.69,
+      "p99": 688.8,
+      "comprobaciones": 434,
+      "aprobadas": 434,
+      "fallos": 0,
+      "porcentajeFallos": 0,
+      "esperados": {},
+      "vuMin": 50,
+      "vuMax": 50,
+      "cpuPromedio": 25.95,
+      "cpuPico": 71,
+      "ramLibreMin": 3.33,
+      "muestrasRecursos": 56,
+      "byOp": {
+        "busqueda_autenticada": {
+          "n": 44,
+          "p95": 461.97
+        },
+        "busqueda_formulario": {
+          "n": 44,
+          "p95": 359.48
+        },
+        "consulta_publica": {
+          "n": 91,
+          "p95": 485.42
+        },
+        "consulta_publica_formulario": {
+          "n": 91,
+          "p95": 349.18
+        },
+        "seguimiento": {
+          "n": 299,
+          "p95": 637.66
+        }
+      }
+    }
+  ]
+}
