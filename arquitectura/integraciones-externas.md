@@ -1,6 +1,6 @@
 # Integraciones externas — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2` | **Estado:** diseño objetivo.
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main` | **Estado:** diseño objetivo.
 
 ## 1. Alcance y catálogo
 

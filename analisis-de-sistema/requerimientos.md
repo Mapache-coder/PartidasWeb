@@ -1,6 +1,6 @@
 # Requerimientos generales del sistema — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión documental:** 2.0 (v0.8 del análisis) · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión documental:** 2.0 (v0.8 del análisis) · **Rama:** `main`
 
 **Estado:** especificación objetivo en revisión. No certifica la implementación actual. Este documento actualiza el alcance del anterior módulo de Registro Civil y conserva los identificadores REQ-RC, REQ-NF e INT-RC. Las referencias RF, HU, CU, ACT y SEG existentes son antecedentes de trazabilidad que deberán reconciliarse al actualizar sus respectivos archivos; no implican que sus textos anteriores estén vigentes.
 

@@ -1,6 +1,6 @@
 # 18. Matriz de permisos — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** especificación objetivo de autorización. Referencias: `01-actores.md`, RF-12, RF-13, RF-29, RNF-02, RNF-12, `10-flujos-de-seguridad.md`, RN-16, RN-19, RN-28, RN-33, RN-34, RN-37, RN-38, RN-40, RN-42, RN-43 y documentos 14, 16 y 17. No certifica permisos existentes. Las políticas detalladas de PD-01, PD-02, PD-04, PD-05, PD-06 y PD-10 siguen pendientes.
 

@@ -1,6 +1,6 @@
 # 19. Datos de prueba — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** diseño de fixtures y plan de pruebas, no seed ni base de datos creada. Usar exclusivamente datos sintéticos. Referencias: documentos 01–18 y `requerimientos.md`. Las cantidades y los escenarios son propuestas para el ambiente de demostración; no representan inventario municipal real. Los CP son identificadores nuevos, no resultados ejecutados.
 

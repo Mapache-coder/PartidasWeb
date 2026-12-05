@@ -1,6 +1,6 @@
 # 02. Historias de usuario — MiPartida Digital
 
-Versión 2.0. Alcance objetivo de `desarrollo-v2`. No acredita implementación. Referencias principales: `requerimientos.md` y `01-actores.md`. Se conservan HU-01 a HU-14; HU-12 queda diferida. Las referencias RF, CU, RNF y SEG heredadas deberán reconciliarse al actualizar sus documentos; los REQ-RC corresponden al catálogo vigente.
+Versión 2.0. Alcance objetivo de `main`. No acredita implementación. Referencias principales: `requerimientos.md` y `01-actores.md`. Se conservan HU-01 a HU-14; HU-12 queda diferida. Las referencias RF, CU, RNF y SEG heredadas deberán reconciliarse al actualizar sus documentos; los REQ-RC corresponden al catálogo vigente.
 
 ## 1. Historias de usuario
 

@@ -1,6 +1,6 @@
 # 20. Matriz de trazabilidad — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** matriz documental del alcance objetivo. No certifica implementación ni resultados de pruebas. Las relaciones principales provienen de los catálogos v2; las pruebas CP se definen en el documento 19. Cuando no existe una referencia explícita, se indica «—» o una relación derivada de revisión; no se inventa un identificador de vista para una función diferida.
 

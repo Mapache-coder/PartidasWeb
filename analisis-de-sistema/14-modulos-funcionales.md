@@ -1,6 +1,6 @@
 # 14. Módulos funcionales — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** especificación funcional objetivo. Complementa `requerimientos.md`, `03-requisitos-funcionales.md`, `06-drivers-arquitectonicos.md` y `13-reglas-de-negocio.md`. La estructura física y contratos de código son propuestas hasta revisar PD-10. No exige reestructurar ahora la solución ni crear bibliotecas independientes.
 

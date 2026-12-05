@@ -1,6 +1,6 @@
 # C4 - Nivel C3: Componentes
 
-**Proyecto:** MiPartida Digital / PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** MiPartida Digital / PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** diseño lógico objetivo del contenedor C4-C2-02. No prescribe clases existentes ni proyectos nuevos. Fuentes: `c1-contexto.md`, `c2-contenedores.md`, `../estilo-arquitectonico.md`, `../enfoque-arquitectonico.md`, `../../analisis-de-sistema/14-modulos-funcionales.md` y los documentos 03, 16, 18, 20 y 21 de análisis.
 

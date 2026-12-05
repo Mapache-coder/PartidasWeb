@@ -1,6 +1,6 @@
 # Mapeo EF Core — MiPartida Digital
 
-**Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** diseño objetivo para EF Core 9 y SQL Server/Azure SQL. La auditoría estática `812f93e` confirmó los dos contextos y una clave lógica común en ejecución. PD-10 aprueba conservarlos con sus historiales y una BD física por entorno. Esquemas y estrategia de migración quedan pendientes.
 

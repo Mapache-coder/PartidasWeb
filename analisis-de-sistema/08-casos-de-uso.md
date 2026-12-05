@@ -1,6 +1,6 @@
 # 08. Casos de uso — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo. Conserva CU-01 a CU-08 del original (CU-08 incorpora digitalización manual; OCR diferido) y agrega CU-09 a CU-18. Los estados se expresan como etiquetas conceptuales hasta consolidar `16-estados-y-transiciones.md`. No se presuponen enums, migraciones ni implementación existente.
 

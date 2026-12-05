@@ -1,6 +1,6 @@
 # C4 - Nivel C2: Contenedores
 
-**Proyecto:** MiPartida Digital / PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** MiPartida Digital / PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** diseño objetivo. Referencias: `c1-contexto.md`, `../arquitectura-inicial.md`, `../enfoque-arquitectonico.md`, `../estilo-arquitectonico.md`, `../../analisis-de-sistema/14-modulos-funcionales.md` y `21-validacion-del-analisis.md` de la carpeta de análisis.
 

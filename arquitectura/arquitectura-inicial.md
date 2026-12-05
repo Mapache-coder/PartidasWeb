@@ -1,6 +1,6 @@
 # Arquitectura inicial — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** arquitectura objetivo de la demostración académica. No describe una implementación verificada ni autoriza cambios ejecutables. Sustituye la vista conceptual V1 de MuniHuamanga; conserva referencias históricas ARQ e INT.
 

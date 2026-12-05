@@ -1,6 +1,6 @@
 # 15. Procesos de negocio — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** especificación objetivo. Los procesos PN complementan los casos de uso CU sin sustituirlos. Diagramas Mermaid de flujo lógico, no diagramas BPMN formales ni código ejecutable. Las decisiones PD se conservan pendientes. Referencias: `03-requisitos-funcionales.md`, `08-casos-de-uso.md`, `09-gestion-de-errores.md`, `10-flujos-de-seguridad.md`, `12-matriz-de-auditoria.md`, `13-reglas-de-negocio.md` y `14-modulos-funcionales.md`.
 

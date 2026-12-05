@@ -1,8 +1,8 @@
 # 21. Validación del análisis — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama vigente:** `main`
 
-**Estado:** alcance objetivo aprobado y documentación reconciliada en `desarrollo-v2`. La auditoría estática de `812f93e` aporta evidencia del código heredado. Las pruebas de aplicación y el despliegue siguen pendientes.
+**Antecedente de la reconciliación:** alcance objetivo aprobado y documentación reconciliada en `desarrollo-v2`. La auditoría estática de `812f93e` aporta evidencia del código heredado. Las pruebas de aplicación y el despliegue siguen pendientes.
 
 ## 1. Baseline y alcance aprobado
 
@@ -20,7 +20,7 @@
 | Identidad | RENIEC simulado, correo confirmado, OTP de 6 dígitos con 5 min, 5 intentos y 60 s entre reenvíos. Recuperación de 30 min de uso único, revocación y contraseña mínima de 12 caracteres. |
 | Interfaz e IA | Morado, claro/oscuro, diseño minimalista; chatbot informativo, Azure preferido con respaldo. |
 | Despliegue | Azure for Students, demostración de un día, crédito declarado USD 100 sujeto a disponibilidad; no producción. |
-| Método | OpenSpec, Visual Studio y VS Code; rama desarrollo-v2; conservar historial y pruebas existentes. |
+| Método | OpenSpec, Visual Studio 2022 y VS Code; rama main; conservar historial y pruebas existentes. |
 
 No incluir en MVP: tarifa internacional, integración intermunicipal, OCR obligatorio, exportación de reportes, Redis o Azure Functions obligatorios, pagos reales ni acceso a datos civiles reales. La integración oficial con RENIEC/SAT y la base municipal quedan fuera del alcance actual. 
 
@@ -96,4 +96,4 @@ El orden puede ajustarse a dependencias y a la revisión PD-10. No introducir nu
 
 Desde la raíz, verificar la rama y revisar los cambios de documentación. El README original indica el script `scripts/validate-analisis-sistema.ps1`; si existe, inspeccionarlo y ejecutar `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validate-analisis-sistema.ps1` únicamente tras comprobar su contenido y alcance. Registrar salida y código de retorno; no ocultar fallos ni desactivar controles solo para obtener éxito. Revisar diagramas Mermaid en el editor y vínculos de archivos. La ejecución puede detectar referencias obsoletas que deberán corregirse explícitamente.
 
-Conservar ramas `master` y `respaldo-version-anterior`. Los archivos del bloque son solo Markdown. No modificar C#, migraciones, paquetes ni bases de datos durante esta etapa. Reconciliar el README y requerimientos en un commit documental específico antes de generar propuestas de implementación. El cierre requiere revisión del responsable, no solo la generación de los documentos.
+La reconciliación original conservó las ramas `master` y `respaldo-version-anterior`. La línea estable se mantiene en `main`, con el historial previo y el respaldo `v2-pre-despliegue`. Las instrucciones siguientes corresponden a aquella etapa documental. No modificar C#, migraciones, paquetes ni bases de datos durante esta etapa. Reconciliar el README y requerimientos en un commit documental específico antes de generar propuestas de implementación. El cierre requiere revisión del responsable, no solo la generación de los documentos.

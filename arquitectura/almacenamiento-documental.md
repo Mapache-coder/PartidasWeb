@@ -1,6 +1,6 @@
 # Almacenamiento documental — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2` | **Estado:** diseño objetivo, no implementado.
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main` | **Estado:** diseño objetivo, no implementado.
 
 ## 1. Alcance y decisiones
 

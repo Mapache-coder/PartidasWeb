@@ -1,6 +1,6 @@
 # Enfoque arquitectónico — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** registro de decisiones arquitectónicas (ADR resumidos). No autoriza implementar ni migrar datos. A = aprobada por el responsable, D = derivada del análisis, P = propuesta pendiente, H = antecedente diferido. Una decisión puede tener componentes A y P diferenciados.
 

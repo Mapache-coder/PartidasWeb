@@ -1,6 +1,6 @@
 # 11. Respaldo y recuperación — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** estrategia objetivo para la demo restringida. PD-09 aprueba RPO 1 h y RTO 2 h como metas, con medición pendiente. Frecuencias y retención quedan por diseñar.
 

@@ -1,6 +1,6 @@
 # 16. Estados y transiciones — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** especificación objetivo para revisión. Fuentes internas: `03-requisitos-funcionales.md`, `08-casos-de-uso.md` (sección 4), `09-gestion-de-errores.md`, `10-flujos-de-seguridad.md`, `13-reglas-de-negocio.md`, `14-modulos-funcionales.md` y `15-procesos-de-negocio.md`. Los identificadores de estados son nuevos y lógicos, no valores numéricos de enums ni migraciones. Los parámetros PD siguen pendientes.
 

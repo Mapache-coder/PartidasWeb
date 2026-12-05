@@ -1,6 +1,6 @@
 # 17. Diseño de interfaz — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado**. Diseño objetivo con tema claro verde petróleo y blanco y tema oscuro morado. Los tokens, nombres de vistas y distribución quedan por definir en el incremento visual. Referencias RF-01 a RF-34, AC-05, AC-07, RNF-05, RNF-08, RNF-12, documentos 13 a 16 y 18.
 

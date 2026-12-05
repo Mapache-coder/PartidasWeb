@@ -1,6 +1,6 @@
 # Despliegue en Azure — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2` | **Estado:** plan candidato, sin provisión de recursos.
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main` | **Estado:** plan candidato, sin provisión de recursos.
 
 ## 1. Objetivo y restricciones
 

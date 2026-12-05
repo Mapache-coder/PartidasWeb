@@ -1,6 +1,6 @@
 # Estilo arquitectónico — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** reglas de diseño objetivo. La arquitectura de monolito modular con MVC en un proyecto web está aprobada. Las carpetas, interfaces, límites de compilación, persistencia y mecanismos técnicos concretos son candidatos sujetos a PD-10. No ejecutar refactorización ni crear clases desde este documento sin propuesta OpenSpec.
 

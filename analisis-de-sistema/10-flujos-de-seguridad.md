@@ -1,6 +1,6 @@
 # 10. Flujos de seguridad — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo. Conserva SEG-01 a SEG-12; incorpora controles adicionales para las nuevas funciones. Complementa RF-01, RF-11 a RF-13, RF-18, RF-19 y RF-34, RNF-02, RNF-06, RNF-07, RNF-12 y CU-09. No implica que el código heredado ya cumpla estos controles.
 

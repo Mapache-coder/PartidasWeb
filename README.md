@@ -4,7 +4,7 @@
 
 Proyecto de demostración para la Municipalidad Provincial de Huamanga, Ayacucho. Permite consultar la existencia de actas de nacimiento, matrimonio y defunción, solicitar copias certificadas, gestionar pagos simulados y entregar copias de prueba mediante aprobación simulada.
 
-> Estado: redefinición funcional y arquitectónica en la rama `desarrollo-v2`. Las características descritas como alcance objetivo no implican que estén implementadas o verificadas. La demostración utilizará exclusivamente datos ficticios y operaciones financieras simuladas; no emitirá partidas oficiales.
+> Versión estable V2 en `main`, con el incremento 18 archivado y 140/140 pruebas aprobadas. El incremento 19 sigue pendiente. La demostración utiliza datos ficticios, operaciones financieras simuladas y partidas sin valor oficial.
 
 ## Objetivos
 
@@ -127,15 +127,11 @@ PartidasWeb/
 └── README.md
 ```
 
-Documentación de referencia: [análisis del sistema](analisis-de-sistema/), [arquitectura](arquitectura/) y [OpenSpec](openspec/). Estos documentos se reconciliarán progresivamente con el nuevo alcance; mientras tanto pueden contener decisiones anteriores.
+Documentación de referencia disponible en el [análisis del sistema](analisis-de-sistema/), la [arquitectura](arquitectura/) y [OpenSpec](openspec/). El [roadmap](preparacion-openspec/roadmap-v2.md) registra el estado de cada incremento.
 
 ## Metodología y ramas
 
-El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec. Se actualizarán primero el análisis y la arquitectura, luego se reconciliarán las especificaciones existentes y se implementarán cambios incrementales con criterios de aceptación y pruebas.
-
-- `master`: rama principal, sin modificaciones durante la redefinición.
-- `respaldo-version-anterior`: respaldo del trabajo previamente confirmado.
-- `desarrollo-v2`: rama de trabajo de la nueva versión.
+El proyecto utiliza Spec-Driven Development (SDD) con OpenSpec y consolida los incrementos verificados en `main`, la única rama permanente. La etiqueta `v2-pre-despliegue` identifica el candidato verificado al cierre del incremento 18 y conserva el acceso al historial anterior.
 
 Cada propuesta deberá respetar las decisiones aprobadas, identificar requisitos afectados y verificar la compilación y las pruebas antes de archivar el cambio. No se deben inventar reglas de negocio ni introducir dependencias sin justificación.
 

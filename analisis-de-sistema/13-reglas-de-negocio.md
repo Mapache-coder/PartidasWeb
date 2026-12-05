@@ -1,6 +1,6 @@
 # 13. Reglas de negocio — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** especificación objetivo. Complementa `requerimientos.md`, `03-requisitos-funcionales.md`, `08-casos-de-uso.md`, `09-gestion-de-errores.md` y `10-flujos-de-seguridad.md`. No certifica código existente. Se conservan RN-01 a RN-14; las nuevas reglas detallan su aplicación sin reemplazar decisiones aprobadas.
 

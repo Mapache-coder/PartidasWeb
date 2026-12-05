@@ -1,6 +1,6 @@
 # 01. Actores del sistema — MiPartida Digital
 
-**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** desarrollo-v2
+**Proyecto:** PartidasWeb | **Versión:** 2.0 | **Rama:** main
 
 **Estado:** especificación objetivo; no certifica funcionalidades implementadas. Referencia: `requerimientos.md`. Se conservan ACT-01 a ACT-08 del análisis anterior y se agregan nuevos actores sin renumerarlos. Las referencias RF, CU y SEG se reconciliarán al actualizar sus documentos.
 

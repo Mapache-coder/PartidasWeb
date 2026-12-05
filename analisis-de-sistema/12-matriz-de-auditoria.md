@@ -1,6 +1,6 @@
 # 12. Matriz de auditoría documental y operativa — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo. Conserva AUD-01 a AUD-23 como registro de hallazgos y decisiones documentales, agrega AUD-24 a AUD-30 y un catálogo de eventos operativos EVT-01 a EVT-30. No equivale a una auditoría ejecutada ni a una certificación de la implementación.
 

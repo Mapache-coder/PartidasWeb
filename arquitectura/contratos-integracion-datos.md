@@ -1,6 +1,6 @@
 # Contratos de integración de datos — MiPartida Digital
 
-**Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** especificación lógica candidata. Reemplaza los contratos originales OCR/SAT para el nuevo alcance; conserva compatibilidad conceptual de los campos comunes y nombres SAT donde sea útil. No constituye API HTTP nueva ni código C#. Una base física SQL compartida, ocho módulos, un proceso web; los contratos internos son llamadas en memoria, no microservicios. Fuentes: documentos 13–16, 18, 20, 21; DEC-02/03/08/10/12; EST-01/02/05/08/09/10.
 

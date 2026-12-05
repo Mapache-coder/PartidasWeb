@@ -1,6 +1,6 @@
 # 09. Gestión de errores — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo. Conserva ERR-01 a ERR-10; ERR-07 se mantiene diferido (OCR). Agrega errores para autenticación, cupos, pagos, documentos, devoluciones, IA y configuración. No define todavía excepciones C# concretas ni garantiza comportamiento del código existente.
 

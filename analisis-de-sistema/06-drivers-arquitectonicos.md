@@ -1,6 +1,6 @@
 # 06. Drivers arquitectónicos — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** análisis arquitectónicamente significativo; respuestas técnicas objetivo, no verificación de implementación. Se conservan DA-01 a DA-04 y se incorporan DA-05 a DA-09.
 

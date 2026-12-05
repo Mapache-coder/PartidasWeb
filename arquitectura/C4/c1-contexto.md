@@ -1,6 +1,6 @@
 # C4 - Nivel C1: Contexto del sistema
 
-**Proyecto:** MiPartida Digital / PartidasWeb | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** MiPartida Digital / PartidasWeb | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** arquitectura objetivo, no inventario del código. Fuentes internas: `../../analisis-de-sistema/01-actores.md`, `14-modulos-funcionales.md`, `15-procesos-de-negocio.md`, `21-validacion-del-analisis.md` (en la misma carpeta de análisis), `../arquitectura-inicial.md` y `../enfoque-arquitectonico.md`.
 

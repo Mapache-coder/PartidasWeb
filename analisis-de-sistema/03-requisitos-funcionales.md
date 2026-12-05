@@ -1,6 +1,6 @@
 # 03. Requisitos funcionales — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo, no evidencia de implementación. Arquitectura: monolito modular con ASP.NET Core MVC (.NET 9) en un único proyecto web.
 

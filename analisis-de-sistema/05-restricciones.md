@@ -1,6 +1,6 @@
 # 05. Restricciones del sistema — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** alcance objetivo. Se conservan RC-01 a RC-05 y se incorporan RC-06 a RC-13. Las restricciones aprobadas se distinguen de las decisiones técnicas propuestas. No constituyen autorización para modificar el código.
 
@@ -12,7 +12,7 @@
 | RC-02 | Despliegue | Desarrollo local y demostración temporal en Microsoft Azure; una aplicación web. | App Service, Azure SQL y Blob Storage privado como diseño objetivo; configuración por ambiente; comprobar cuotas, runtime y región. | AC-03, AC-10, DA-09 |
 | RC-03 | Persistencia | SQL Server local y Azure SQL en nube, datos ficticios. | Catálogo de actas independiente de solicitudes; EF Core; metadatos y auditoría persistentes; archivos privados separados. No imponer el nombre histórico `AuditoriaDB` ni rediseñar migraciones sin revisión. | RF-13, RF-17, AC-06, DA-02, DA-07 |
 | RC-04 | Privacidad y firma | Aplicar privacidad y emitir únicamente PDF ficticio con aprobación simulada. Las referencias legales se conservan como contexto. | Minimización, autorización, HTTPS, leyenda visible e integridad SHA-256. La demo carece de valor oficial. | RF-06, RF-07, RF-12, RF-27, AC-01, DA-06, DA-07 |
-| RC-05 | Metodológica | Git, SDD con OpenSpec y cambios incrementales trazables; conservar trabajo anterior. | Trabajar en `desarrollo-v2`; mantener `master` y respaldo sin cambios; Conventional Commits como convención; revisar propuestas y pruebas antes de aplicar. | AC-04, AC-09, DA-03, DA-09 |
+| RC-05 | Metodológica | Git, SDD con OpenSpec y cambios incrementales trazables; conservar trabajo anterior. | Mantener `main` como única rama permanente y conservar el historial y la etiqueta de respaldo `v2-pre-despliegue`; Conventional Commits como convención; revisar propuestas y pruebas antes de aplicar. | AC-04, AC-09, DA-03, DA-09 |
 | RC-06 | Arquitectónica | Monolito modular con MVC en un único proyecto web `PartidasWeb` y un único despliegue; ocho módulos funcionales. | Límites de responsabilidad, contratos e inyección de dependencias; controladores delegan lógica; sin ciclos ni acceso arbitrario a persistencia ajena. `PartidasWeb.Tests` sigue separado. | AC-04, AC-10, DA-03 |
 | RC-07 | Integraciones y datos | SAT y RENIEC simulados; no conectarse a base municipal ni operar dinero real. IA Azure sujeta a disponibilidad; Mailpit local, correo autorizado en Azure y aprobación simulada de PDF ficticio. | Adaptadores sustituibles; configuración explícita de ambiente de demostración, incluso en Azure; impedir uso de credenciales o datos municipales reales. | RF-01, RF-04, RF-28, RF-34, AC-08, DA-04 |
 | RC-08 | Económica y operativa | Azure for Students, crédito declarado USD 100, demostración prevista de un día. | Minimizar recursos, verificar saldo/cuotas/precios antes de crear recursos; alertas de presupuesto no equivalen a límites de gasto; retirar recursos facturables después de respaldar lo necesario. | AC-02, AC-03, AC-10, DA-09 |

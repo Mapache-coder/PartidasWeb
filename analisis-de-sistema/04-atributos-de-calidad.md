@@ -1,6 +1,6 @@
 # 04. Atributos de calidad — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo. PD-09 aprueba 50 usuarios virtuales, p95 < 2 s, WCAG 2.2 AA, RPO 1 h y RTO 2 h. Medición pendiente. Disponibilidad, tasa de fallos, duración y mezcla siguen como propuestas.
 

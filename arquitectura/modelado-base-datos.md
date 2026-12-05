@@ -1,6 +1,6 @@
 # Modelado de base de datos — MiPartida Digital
 
-**Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · MiPartida Digital | **Versión:** 2.0 | **Rama:** `main`
 
 **Estado:** una base física por ambiente aprobada por el usuario; modelo lógico candidato, no DDL ni migración. Sustituye el diseño original de `AuditoriaDB` de cuatro tablas. Fuentes internas: modelo original, README original, `13-reglas-de-negocio.md`, `14-modulos-funcionales.md`, `16-estados-y-transiciones.md`, `18-matriz-de-permisos.md`, `19-datos-de-prueba.md`, `21-validacion-del-analisis.md`, DEC-05, DEC-07, DEC-08, DEC-10 y DEC-11.
 

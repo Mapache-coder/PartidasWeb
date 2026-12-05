@@ -1,6 +1,6 @@
 # 07. Requisitos no funcionales — MiPartida Digital
 
-**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `desarrollo-v2`
+**Proyecto:** PartidasWeb · **Versión:** 2.0 · **Rama:** `main`
 
 **Estado:** especificación objetivo del MVP. Conserva RNF-01 a RNF-05 y añade RNF-06 a RNF-12. Las metas cuantitativas no aprobadas se identifican como propuestas PD-09; no constituyen resultados, garantías ni SLA institucionales. Arquitectura: monolito modular con ASP.NET Core MVC en un único proyecto web .NET 9.
 
